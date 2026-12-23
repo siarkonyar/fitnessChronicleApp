@@ -50,7 +50,7 @@ Unless the user says otherwise, commit your work without being asked:
 - Run the checks that fit the changed files before each commit. Do not commit work you know is broken; if you have to stop there, say so.
 - Use `<type>: <description>` messages that say what changed and why, with the types listed under GitHub issues.
 - Stage only your own changes. Leave edits that were already in the working tree uncommitted, and mention them if they share a file with yours.
-- Do not commit directly on `main`; create a branch first.
+- Create a branch for each change. Submit changes to `main` through a pull request. GitHub requires both `App CI` and `Functions CI` to pass. Keep these job names unique and run both jobs on every pull request.
 - This covers commits only. Push, open pull requests, or rewrite history only when the user asks.
 
 ## Commands
