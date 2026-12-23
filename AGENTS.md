@@ -41,6 +41,12 @@ Issue titles become branch names: `git issue <number>` creates the branch `<titl
 - Leave the issue number out of the title; the alias appends it.
 - Put the readable explanation and details in the issue body.
 
+Classify every issue by platform with labels:
+
+- Add the `ios` or `android` label only when the user says the issue is for that platform alone.
+- Otherwise add neither label: an issue with no platform label applies to both platforms.
+- Do not infer the platform from where a bug was seen or tested. Record that in the issue body, and ask if it looks platform-specific.
+
 ## Commits
 
 Unless the user says otherwise, commit your work without being asked:
