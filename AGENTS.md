@@ -53,6 +53,26 @@ Unless the user says otherwise, commit your work without being asked:
 - Create a branch for each change. Submit changes to `main` and version branches such as `v1.1.1` through a pull request. GitHub requires both `App CI` and `Functions CI` to pass. Keep these job names unique and run both jobs on every pull request.
 - This covers commits only. Push, open pull requests, or rewrite history only when the user asks.
 
+## Decision records (ADRs)
+
+`docs/adr/` is the project's history of what was decided and why. It is an archive, not context: write to it on every task, but do not read it by default.
+
+**Writing**
+
+- Every task that changes the project gets one record, covering all of that task's decisions and changes. Also write one when a decision is made without a code change. Skip only edits with no decision behind them, such as typo or formatting fixes.
+- Copy `docs/adr/template.md` to `docs/adr/YYYY-MM-DD-<short-description>.md`. Keep it under about 40 lines, and record only reasons and alternatives that were actually discussed or found.
+- Commit the record with the work it describes, at the latest in the task's final commit.
+- Do not rewrite an old decision. Write a new record that names the one it replaces, and change only the old record's status line to `Superseded by <file name>`.
+- In MemPalace, store the decision as one or two sentences plus the record's path, not a second full copy.
+- Never include secrets or personal data.
+
+**Reading**
+
+- Do not list, search, or open `docs/adr/` at session start or as routine research.
+- Open a record only when the user asks about a past decision, when you are about to reverse or replace one, or when a MemPalace result points to it and you need the reasoning.
+- Find it by file name or keyword search, then open only the matching file. Never read the whole folder.
+- Records describe the past. Current code and this file win when they disagree.
+
 ## Commands
 
 ```bash

@@ -62,7 +62,8 @@ mempalace.yaml
 entities.json
 
 #
-docs/
+docs/*
+!docs/adr/
 
 # firebase emulator data (npm run emulators)
 emulator-data/
