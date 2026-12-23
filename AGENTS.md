@@ -31,6 +31,28 @@ If MemPalace is unavailable, say so rather than silently skipping it, then inves
 
 When Claude Code and Codex use the same local palace concurrently, use one shared loopback hub (`mempalace serve --host 127.0.0.1 --port 8765`). Their stdio MCP connections automatically forward to a live registered hub. A direct server in another client can hold the palace's writer lock and block saves; check the owning process before restarting it. Do not bypass the single-writer protection or create a replacement palace to work around it.
 
+## GitHub issues
+
+Issue titles become branch names: `git issue <number>` creates the branch `<title>-#<number>`. When creating an issue, write its title as a branch name:
+
+- Format: `<type>/<short-description>`, for example `feat/add-rest-timer` or `fix/streak-reset-on-sunday`.
+- Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`.
+- Write the description in lowercase kebab-case, about 2-5 words, using only letters, numbers, and hyphens.
+- Leave the issue number out of the title; the alias appends it.
+- Put the readable explanation and details in the issue body.
+
+## Commits
+
+Unless the user says otherwise, commit your work without being asked:
+
+- Commit as you progress: one commit for each meaningful, self-contained step, not one large commit at the end.
+- When the task is finished, commit whatever remains so none of your changes are left uncommitted.
+- Run the checks that fit the changed files before each commit. Do not commit work you know is broken; if you have to stop there, say so.
+- Use `<type>: <description>` messages that say what changed and why, with the types listed under GitHub issues.
+- Stage only your own changes. Leave edits that were already in the working tree uncommitted, and mention them if they share a file with yours.
+- Do not commit directly on `main`; create a branch first.
+- This covers commits only. Push, open pull requests, or rewrite history only when the user asks.
+
 ## Commands
 
 ```bash
