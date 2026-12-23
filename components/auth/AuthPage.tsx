@@ -18,7 +18,12 @@ import AuthButtons from "./AuthButtons";
 
 const queryClient = new QueryClient();
 
-export default function AuthPage() {
+type AuthPageProps = {
+  /** Shows the page to someone already signed in, without redirecting them. */
+  isPreview?: boolean;
+};
+
+export default function AuthPage({ isPreview = false }: AuthPageProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
   const [initializing, setInitializing] = useState(true);
@@ -35,7 +40,7 @@ export default function AuthPage() {
   useEffect(() => {
     let isActive = true;
 
-    if (user) {
+    if (user && !isPreview) {
       // A newly created account has no name or gender yet, so it lands on
       // onboarding; a returning user goes straight into the app. replace()
       // rather than push(), so sign-in is not left on the back stack for the
@@ -58,7 +63,7 @@ export default function AuthPage() {
       isActive = false;
       subscriber();
     };
-  }, [user, handleAuthStateChanged]);
+  }, [user, isPreview, handleAuthStateChanged]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -108,7 +113,7 @@ export default function AuthPage() {
               glance.
             </Text>
 
-            <AuthButtons />
+            <AuthButtons disabled={isPreview} />
 
             <View className="mt-5 flex-row flex-wrap justify-center gap-2">
               {["Workout logging", "Daily labels"].map((feature) => (

@@ -179,7 +179,16 @@ Inside `(tabs)/_layout.tsx`, tab screens are additionally wrapped in `ChatProvid
 | `(screens)/editProgram/` | Edit an existing program |
 | `(screens)/settings/` | Plan/AI usage card, profile, analytics consent, measurement and rep preferences |
 | `(screens)/deleteAccount/` | Account deletion flow |
+| `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
 | `offline/` | Offline home screen + offline `logExercise`, queued via AsyncStorage |
+
+### Developer Tools (`app/(screens)/devTools/`)
+
+Settings shows a Developer Tools row in development builds (`__DEV__`). It lists every screen that is hard to reach on demand.
+
+- **Whenever you add a screen, modal, or prompt that users see only once or only in some situations** (onboarding, a tutorial, a what's-new page, a permission or consent prompt, an error or offline screen), add a button for it to `DEV_SCREENS` in `app/(screens)/devTools/index.tsx` in the same change. Remove the button when the screen is removed.
+- If the screen saves data, records that it was seen, or redirects, give it a preview mode: open it with `DEV_PREVIEW_PARAMS`, check `useIsDevPreview()` in the screen, and skip those effects. Show `ClosePreviewButton` if it has no way back.
+- Keep all of this behind `__DEV__`, including the route itself, because Expo Router registers every file in `app/`.
 
 ### Data layer (`lib/firebase/`)
 

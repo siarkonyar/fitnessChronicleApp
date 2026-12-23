@@ -1,9 +1,13 @@
 // App.tsx
 import AuthPage from "@/components/auth/AuthPage";
+import { ClosePreviewButton } from "@/components/dev/ClosePreviewButton";
+import { useIsDevPreview } from "@/hooks/useIsDevPreview";
 import React from "react";
 import { ImageBackground, View } from "react-native";
 
 export default function SignIn() {
+  const isPreview = useIsDevPreview();
+
   return (
     <ImageBackground
       source={require("../assets/images/signin/signin-background.png")}
@@ -34,7 +38,8 @@ export default function SignIn() {
         }}
       />
       {/* Render the actual content inside the providers */}
-      <AuthPage />
+      <AuthPage isPreview={isPreview} />
+      {isPreview && <ClosePreviewButton />}
     </ImageBackground>
   );
 }

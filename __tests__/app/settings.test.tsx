@@ -47,7 +47,10 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
   default: { clear: jest.fn() },
 }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { push: (href: string) => mockPush(href), replace: jest.fn() },
+}));
 jest.mock("expo-updates", () => ({ reloadAsync: jest.fn() }));
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -68,7 +71,10 @@ beforeEach(() => {
   mockRefreshUser.mockResolvedValue(undefined);
 });
 
+const globalWithDev = global as typeof global & { __DEV__: boolean };
+
 afterEach(() => {
+  globalWithDev.__DEV__ = true;
   jest.clearAllMocks();
 });
 
@@ -122,4 +128,20 @@ test("opens the birthday editor on the stored birthday", async () => {
   expect(screen.getByDisplayValue("12")).toBeTruthy();
   expect(screen.getByDisplayValue("04")).toBeTruthy();
   expect(screen.getByDisplayValue("1995")).toBeTruthy();
+});
+
+test("opens Developer Tools in a development build", async () => {
+  await renderSettings();
+
+  await fireEvent.press(screen.getByText("Developer Tools"));
+
+  expect(mockPush).toHaveBeenCalledWith("/devTools");
+});
+
+test("hides Developer Tools in a release build", async () => {
+  globalWithDev.__DEV__ = false;
+
+  await renderSettings();
+
+  expect(screen.queryByText("Developer Tools")).toBeNull();
 });

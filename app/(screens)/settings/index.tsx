@@ -652,6 +652,33 @@ export default function Settings() {
               />
             </TouchableOpacity>
           </SectionCard>
+
+          {/* ── Developer ── */}
+          {__DEV__ && (
+            <>
+              <ThemedText type="label" className="mb-3 ml-2 mt-6">
+                Developer
+              </ThemedText>
+
+              <SectionCard>
+                <TouchableOpacity
+                  className="flex-row items-center px-4 py-4"
+                  onPress={() => router.push("/devTools")}
+                  activeOpacity={0.7}
+                >
+                  <IconBox name="build" color={Colors[theme].accentPurple} />
+                  <ThemedText className="ml-3 flex-1 text-base">
+                    Developer Tools
+                  </ThemedText>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={22}
+                    color={Colors[theme].mutedText}
+                  />
+                </TouchableOpacity>
+              </SectionCard>
+            </>
+          )}
         </ScrollView>
       </ThemedView>
 
