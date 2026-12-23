@@ -26,6 +26,7 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
+  type ScrollViewInstance,
 } from "react-native";
 import Animated, {
   Easing,
@@ -42,7 +43,7 @@ type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
 
 export default function Index() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const theme = useColorScheme() ?? "light";
   const queryClient = useQueryClient();
   const { handleQueryError, handleMutationError } = useServerErrorHandler();

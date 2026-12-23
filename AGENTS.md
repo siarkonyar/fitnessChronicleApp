@@ -120,7 +120,7 @@ The Firestore fake captures immutable read-time snapshots; keep its fidelity tes
 
 ## Architecture
 
-**Hercule** is a React Native fitness tracker built with Expo SDK 57, React Native 0.86, React 19, Expo Router (file-based routing), React Native Firebase 26 (auth + Firestore + Cloud Functions), TanStack Query (server state, persisted to AsyncStorage), NativeWind (Tailwind CSS for RN), and an AI coach backed by Genkit running on Cloud Functions.
+**Hercule** is a React Native fitness tracker built with Expo SDK 58, React Native 0.88, React 19, Expo Router (file-based routing), React Native Firebase 27 (auth + Firestore + Cloud Functions), TanStack Query (server state, persisted to AsyncStorage), NativeWind (Tailwind CSS for RN), and an AI coach backed by Genkit running on Cloud Functions.
 
 The mobile app and `functions/` have separate package manifests, lockfiles, TypeScript configurations, and test runners. App imports use `@/`; server imports use relative paths with `.js` extensions for NodeNext resolution.
 
@@ -174,7 +174,9 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 
 Use React Native Firebase's modular API only (`getFirestore()`, `doc()`, `getDoc()`, `getAuth()`, and so on). The namespaced API (`firestore()`, `auth()`, `appCheck()`, `Firebase*Types`) is removed in v26. Build document references from the root (`doc(getFirestore(), "users", uid, ...)`), as the data layer does throughout.
 
-Stay on React Native Firebase 26 with `ios.disableSPM: true` in `app.config.js`, which keeps Firebase on CocoaPods next to our static frameworks. Version 27 needs Firebase Apple 13 and App Check 12, while the free `@react-native-google-signin/google-signin` 16 pins GoogleSignIn 9 (App Check 11); Expo SDK 58 needs version 27. Move up only when the free Google Sign-In package supports Firebase 13 (PR react-native-google-signin/google-signin#1529 or later). Since v26, `logEvent` is fire-and-forget and returns nothing, so `lib/analytics/client.ts` catches only its synchronous throws.
+React Native Firebase 27 uses Firebase Apple 13, which ships only through Swift Package Manager. `app.config.js` therefore sets `useFrameworks: "dynamic"` and gives `@react-native-google-signin/google-signin` `iosDependencyManager: "spm"`, so Firebase and GoogleSignIn share one copy of Google's libraries. Keep both settings: static frameworks or CocoaPods GoogleSignIn break that. Keep the `firebase` devDependency on the version `@react-native-firebase/app` pins. `logEvent` is fire-and-forget and returns nothing, so `lib/analytics/client.ts` catches only its synchronous throws.
+
+React Native's strict TypeScript API types refs by instance: use `useRef<ScrollViewInstance>`, `TextInputInstance` and `ViewInstance`, not the component names. `types/react-native-masked-view.d.ts` replaces masked-view's outdated types.
 
 Day assignments use the local calendar date as the document ID. Assignment and deletion helpers transactionally update the assignment and all affected label `dates` arrays. Reassignment folds existing random-ID records for that date into the canonical document and removes their former owners' date references. Keep all ownership writes in the transaction; old clients that still create random IDs do not participate in this concurrency contract.
 

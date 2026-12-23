@@ -45,9 +45,9 @@ import {
   Alert,
   ScrollView,
   Switch,
-  TextInput,
   TouchableOpacity,
   View,
+  type TextInputInstance,
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -72,8 +72,8 @@ export default function Settings() {
   const [isEditingBirthday, setIsEditingBirthday] = useState(false);
   const [birthdayError, setBirthdayError] = useState<string | null>(null);
 
-  const monthRef = useRef<TextInput>(null);
-  const yearRef = useRef<TextInput>(null);
+  const monthRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
 
   const genderSheetRef = useRef<BottomSheetModal>(null);
 

@@ -20,6 +20,7 @@ import {
   Platform,
   ScrollView,
   Text,
+  type ScrollViewInstance,
 } from "react-native";
 import { z } from "zod";
 
@@ -47,7 +48,7 @@ export default function ProgramForm({
   isSubmitting,
   onSubmit,
 }: ProgramFormProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const theme = useColorScheme() ?? "light";
   const [programName, setProgramName] = useState(initialName);
   const [nameError, setNameError] = useState(false);

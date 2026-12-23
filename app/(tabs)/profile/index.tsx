@@ -20,6 +20,7 @@ import {
   ScrollView,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 
@@ -35,7 +36,7 @@ function calculateAge(birthday: string): number {
 export default function Profile() {
   const [refreshing, setRefreshing] = useState(false);
   const theme = useColorScheme() ?? "light";
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [programsY, setProgramsY] = useState(0);
   const { user } = useAuth();
 

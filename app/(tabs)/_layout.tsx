@@ -55,7 +55,7 @@ export default function TabLayout() {
             options={{
               title: "",
               tabBarIcon: ({ color }) => (
-                <Ionicons size={28} name="sparkles-outline" color={color} />
+                <Ionicons size={28} name="sparkles-outline" color={color as string} />
               ),
             }}
           />
@@ -64,7 +64,7 @@ export default function TabLayout() {
             options={{
               title: "",
               tabBarIcon: ({ color }) => (
-                <Ionicons size={28} name="calendar-outline" color={color} />
+                <Ionicons size={28} name="calendar-outline" color={color as string} />
               ),
             }}
           />
@@ -73,7 +73,7 @@ export default function TabLayout() {
             options={{
               title: "",
               tabBarIcon: ({ color }) => (
-                <Ionicons size={28} name="person-outline" color={color} />
+                <Ionicons size={28} name="person-outline" color={color as string} />
               ),
             }}
           />

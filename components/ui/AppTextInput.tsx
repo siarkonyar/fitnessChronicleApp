@@ -1,11 +1,11 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { forwardRef, useState } from "react";
-import { TextInput, type TextInputProps } from "react-native";
+import { TextInput, type TextInputProps, type TextInputInstance } from "react-native";
 
 type AppTextInputProps = TextInputProps;
 
-const AppTextInput = forwardRef<TextInput, AppTextInputProps>(
+const AppTextInput = forwardRef<TextInputInstance, AppTextInputProps>(
   function AppTextInput(
     { style, className, onFocus, onBlur, ...props },
     ref,

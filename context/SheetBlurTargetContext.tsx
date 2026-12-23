@@ -1,9 +1,9 @@
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { BlurTargetView } from "expo-blur";
 import React, { createContext, useContext, useRef, type RefObject } from "react";
-import type { View } from "react-native";
+import type { ViewInstance } from "react-native";
 
-const SheetBlurTargetContext = createContext<RefObject<View | null> | null>(
+const SheetBlurTargetContext = createContext<RefObject<ViewInstance | null> | null>(
   null,
 );
 
@@ -24,7 +24,7 @@ export function SheetModalProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const blurTarget = useRef<View>(null);
+  const blurTarget = useRef<ViewInstance>(null);
 
   return (
     <SheetBlurTargetContext.Provider value={blurTarget}>
@@ -38,6 +38,6 @@ export function SheetModalProvider({
 }
 
 /** The blur target of the nearest SheetModalProvider, or null outside one. */
-export function useSheetBlurTarget(): RefObject<View | null> | null {
+export function useSheetBlurTarget(): RefObject<ViewInstance | null> | null {
   return useContext(SheetBlurTargetContext);
 }

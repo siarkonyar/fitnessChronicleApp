@@ -26,13 +26,14 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { z } from "zod";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 
 export default function Index() {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const theme = useColorScheme() ?? "light";
   const queryClient = useQueryClient();
   const { handleQueryError, handleMutationError } = useServerErrorHandler();

@@ -17,8 +17,8 @@ import {
   BackHandler,
   Keyboard,
   Pressable,
-  TextInput,
   View,
+  type TextInputInstance,
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import Animated, { Easing, FadeInDown } from "react-native-reanimated";
@@ -66,8 +66,8 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState<FocusableField>(null);
 
-  const monthRef = useRef<TextInput>(null);
-  const yearRef = useRef<TextInput>(null);
+  const monthRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
 
   const goToApp = useCallback(() => router.replace("/(tabs)"), []);
 
@@ -474,7 +474,7 @@ function DatePart({
   onFocus,
   onBlur,
 }: {
-  inputRef?: React.RefObject<TextInput | null>;
+  inputRef?: React.RefObject<TextInputInstance | null>;
   value: string;
   placeholder: string;
   width: string;

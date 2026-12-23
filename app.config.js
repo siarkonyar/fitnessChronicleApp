@@ -55,14 +55,16 @@ export default {
     },
     plugins: [
       "expo-router",
-      // Firebase stays on CocoaPods: SPM needs dynamic frameworks (we use
-      // static), and Google Sign-In's CocoaPods GoogleSignIn 9 must share the
-      // same Google libraries as Firebase.
-      ["@react-native-firebase/app", { ios: { disableSPM: true } }],
+      "@react-native-firebase/app",
       "@react-native-firebase/auth",
       "@react-native-firebase/app-check",
       "@react-native-firebase/crashlytics",
-      "@react-native-google-signin/google-signin",
+      // Firebase 13 ships only through Swift Package Manager. Google Sign-In
+      // must come from there too, so both share one copy of Google's libraries.
+      [
+        "@react-native-google-signin/google-signin",
+        { iosDependencyManager: "spm" }
+      ],
       "./plugins/ios/withFmtFix",
       [
         "expo-splash-screen",
@@ -77,7 +79,8 @@ export default {
         "expo-build-properties",
         {
           ios: {
-            useFrameworks: "static",
+            // Required by React Native Firebase 27 (SPM Firebase).
+            useFrameworks: "dynamic",
             buildReactNativeFromSource: true
           }
         }

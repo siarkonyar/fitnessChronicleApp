@@ -19,7 +19,7 @@ import { ProgramSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { z } from "zod";
 
@@ -28,7 +28,7 @@ type Program = z.infer<typeof ProgramSchema>;
 export default function AIScreen() {
   const theme = useColorScheme() ?? "light";
   const [draft, setDraft] = useState("");
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const {
     messages,
     sendMessage,
