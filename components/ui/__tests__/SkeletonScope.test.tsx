@@ -4,7 +4,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { SkeletonScope, useIsSkeleton } from "@/components/ui/SkeletonScope";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React, { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { AccessibilityInfo, Pressable, Text } from "react-native";
 import { layoutOf, readableText, type RenderedTree } from "./skeletonTestUtils";
 
 const tree = () => screen.toJSON() as unknown as RenderedTree;
@@ -66,6 +66,23 @@ test("announces loading once and hides the blocks from screen readers", async ()
   expect(
     screen.getByText("Save", { includeHiddenElements: true }),
   ).toBeTruthy();
+});
+
+test("announces the start of loading once, however many scopes load", async () => {
+  const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+  announce.mockClear();
+  const nested = (loading: boolean) => (
+    <SkeletonScope loading={loading}>
+      <SkeletonScope loading={loading}>
+        <ThemedText>Title</ThemedText>
+      </SkeletonScope>
+    </SkeletonScope>
+  );
+
+  const view = await render(nested(true));
+  await view.rerender(nested(false));
+
+  expect(announce.mock.calls).toEqual([["Loading"]]);
 });
 
 test("ignores presses while loading", async () => {

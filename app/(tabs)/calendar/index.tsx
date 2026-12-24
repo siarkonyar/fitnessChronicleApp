@@ -3,6 +3,7 @@ import ExerciseLogByDate from "@/components/calendar/ExerciseLogByDate";
 import {
   SkeletonMode,
   SkeletonScope,
+  useLoadingAnnouncement,
   useSkeletonPulse,
 } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
@@ -74,7 +75,9 @@ export default function CalendarScreen() {
   const isPageLoading = !hasAppeared && (isGridLoading || isDayLoading);
   if (!hasAppeared && !isPageLoading) setHasAppeared(true);
 
-  const gridPulse = useSkeletonPulse(isGridLoading && !isPageLoading);
+  const isOnlyGridLoading = isGridLoading && !isPageLoading;
+  const gridPulse = useSkeletonPulse(isOnlyGridLoading);
+  useLoadingAnnouncement(isOnlyGridLoading);
 
   useEffect(() => {
     if (logsError) {

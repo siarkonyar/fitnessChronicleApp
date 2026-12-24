@@ -17,9 +17,9 @@ import type { z } from "zod";
 const SAMPLE_DATE = "2026-01-01";
 
 const SAMPLE_SETS = [
-  { measure: "kg", setType: "normal", value: "60", reps: "8-10" },
-  { measure: "kg", setType: "normal", value: "60", reps: "8-10" },
-  { measure: "kg", setType: "normal", value: "60", reps: "8-10" },
+  { measure: "kg", setType: "normal", value: "60", reps: "9-10" },
+  { measure: "kg", setType: "normal", value: "60", reps: "9-10" },
+  { measure: "kg", setType: "normal", value: "60", reps: "9-10" },
 ] as const;
 
 export const SAMPLE_EXERCISE_LOGS: z.infer<typeof ExerciseLogWithIdSchema>[] = [
@@ -51,7 +51,7 @@ export const SAMPLE_FORM_SETS = SAMPLE_SETS.map(({ setType, value }, id) => ({
   id,
   setType,
   value,
-  reps: "8-10",
+  reps: "9-10",
 }));
 
 export const SAMPLE_LABELS: z.infer<typeof LabelWithIdSchema>[] = [

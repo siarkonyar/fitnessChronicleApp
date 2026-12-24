@@ -292,7 +292,8 @@ A loading screen is the real screen drawn as a skeleton, never a second layout, 
 - `loading` means the first load only: use `useFirstLoad([...])` with the query options in `lib/queries/`, or `isLoading`; never `isFetching`. Cached data, errors, and offline show the normal screen.
 - While loading, render the same components with samples from `constants/skeletonSamples.ts`. Samples must never reach form state, the query cache, or a mutation.
 - Inside a scope use `ThemedText`, `SkeletonText` instead of `Text`, the icons in `components/ui/Icons.tsx`, `ThemedSwitch`, and the shared buttons and inputs. Any other coloured element adds `useSkeletonBlock()` last in its `style`, in a component below the scope rather than the one that renders it.
-- Add new screens to `PAGES` in `__tests__/app/skeletons.test.tsx`. It fails when text or an accent colour shows through, or when the skeleton and the loaded layout differ.
+- Add new screens to `PAGES` in `__tests__/app/skeletons.test.tsx`. It fails when text or an accent colour shows through, or when the skeleton and the loaded layout differ. Also list each request the page waits for in the "waits for each request it needs" test.
+- A read that a screen waits for must not wait for a write: without a connection, Firestore writes settle only after reconnecting.
 
 ### Styling
 

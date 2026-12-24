@@ -49,7 +49,8 @@ export function Button({
         block,
       ]}
       className="active:opacity-70"
-      disabled={disabled}
+      // The scope blocks touches; this also stops a hardware keyboard.
+      disabled={disabled || block !== null}
       {...rest}
     >
       <SkeletonText

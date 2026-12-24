@@ -38,7 +38,6 @@ export default function Profile() {
   const { scrollTo } = useLocalSearchParams<{ scrollTo?: string }>();
 
   useEffect(() => {
-    // A skeleton's lists are not the user's, so their position would be wrong.
     if (scrollTo !== "programs" || programsY === 0 || isPageLoading) return;
 
     scrollRef.current?.scrollTo({ y: programsY, animated: true });
@@ -71,13 +70,16 @@ export default function Profile() {
 
         <UserLabelList labelOnPress={() => {}} />
 
+        {/* Marks where the programs start. A skeleton's lists are not the
+            user's, so the new key measures again once the real ones are in. */}
         <View
+          key={isPageLoading ? "skeleton" : "loaded"}
+          testID="programs-start"
           onLayout={(event: LayoutChangeEvent) => {
-            setProgramsY(event.nativeEvent.layout.y);
+            if (!isPageLoading) setProgramsY(event.nativeEvent.layout.y);
           }}
-        >
-          <ProgramList />
-        </View>
+        />
+        <ProgramList />
       </ScrollView>
     </SkeletonScope>
   );

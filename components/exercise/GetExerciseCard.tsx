@@ -1,4 +1,5 @@
 import { Feather } from "@/components/ui/Icons";
+import { useIsSkeleton } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
@@ -37,6 +38,7 @@ export default function GetExerciseCard({
   offline,
 }: GetExerciseCardProps) {
   const theme = useColorScheme() ?? "light";
+  const isSkeleton = useIsSkeleton();
   const { handleMutationError } = useServerErrorHandler();
   const queryClient = useQueryClient();
   const deleteExerciseMutation = useMutation({
@@ -94,6 +96,7 @@ export default function GetExerciseCard({
     <TouchableOpacity
       activeOpacity={copyable ? 0.7 : 1}
       onPress={copyable ? handleCopy : undefined}
+      disabled={isSkeleton}
       className="w-full"
     >
       <Card type="exercise">
@@ -104,6 +107,7 @@ export default function GetExerciseCard({
           <ThemedView className="z-10 flex-row items-center gap-3 m-0 p-0">
             {editable && (
               <TouchableOpacity
+                disabled={isSkeleton}
                 onPress={() =>
                   router.push({
                     pathname: "/(screens)/editExercise",
@@ -120,7 +124,7 @@ export default function GetExerciseCard({
               </TouchableOpacity>
             )}
             {deletable && (
-              <TouchableOpacity onPress={handleDeletion}>
+              <TouchableOpacity onPress={handleDeletion} disabled={isSkeleton}>
                 <ThemedText
                   darkColor={Colors.dark.danger}
                   lightColor={Colors.light.danger}

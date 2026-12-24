@@ -64,6 +64,18 @@ describe("getUserSettings", () => {
     expect(readDoc(USER)).toEqual({ measure: "kg" });
   });
 
+  test("does not wait for the default unit to be saved", async () => {
+    // Without a connection a write settles only after reconnecting.
+    const firestore = jest.requireMock("@react-native-firebase/firestore");
+    const setDoc = jest
+      .spyOn(firestore, "setDoc")
+      .mockReturnValue(new Promise(() => undefined));
+
+    expect(await getUserSettings()).toEqual({ measure: "kg" });
+    expect(setDoc).toHaveBeenCalled();
+    setDoc.mockRestore();
+  });
+
   test("repairs an unknown unit to kg without losing other fields", async () => {
     seedDoc(USER, { measure: "stone", name: "Sam", streakWeeks: 4 });
 

@@ -51,7 +51,8 @@ export function TintedButton({
         style as ViewStyle,
         block,
       ]}
-      disabled={disabled}
+      // The scope blocks touches; this also stops a hardware keyboard.
+      disabled={disabled || block !== null}
       {...rest}
     >
       {fixedWidth ? (

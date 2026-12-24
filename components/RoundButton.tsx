@@ -23,6 +23,7 @@ export function RoundedButton({
   icon,
   textStyle,
   onPress,
+  disabled = false,
   ...rest
 }: RoundedButtonProps) {
   const block = useSkeletonBlock();
@@ -30,6 +31,8 @@ export function RoundedButton({
   return (
     <Pressable
       onPress={onPress}
+      // The scope blocks touches; this also stops a hardware keyboard.
+      disabled={disabled || block !== null}
       style={[
         styles.baseButton,
         type === "default" && styles.defaultButton,

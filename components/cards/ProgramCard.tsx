@@ -57,7 +57,7 @@ export default function ProgramCard({
       <TouchableOpacity
         activeOpacity={onPress ? 0.7 : 1}
         onPress={() => onPress?.(program.id)}
-        disabled={!onPress}
+        disabled={!onPress || block !== null}
       >
         <ThemedView className="flex-row items-center w-full">
           <ThemedView className="flex-row items-center flex-1 min-w-0">
@@ -104,6 +104,7 @@ export default function ProgramCard({
         {totalDays > 0 && (
           <TouchableOpacity
             activeOpacity={0.7}
+            disabled={block !== null}
             onPress={() => programDetailRef.current?.present()}
             className="flex-row items-center mt-3 pt-3 border-t"
             style={{ borderTopColor: Colors[theme].separator }}

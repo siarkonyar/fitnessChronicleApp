@@ -44,19 +44,19 @@ export function readableText(
 }
 
 /**
- * The nesting of host elements, ignoring colours and wording. Text and
+ * The nesting and layout classes of host elements, ignoring colours and wording. Text and
  * drawings count as one leaf: a skeleton draws its bar inside the text it
  * replaces, and a plain block in place of an SVG.
  */
 export function layoutOf(tree: RenderedTree): unknown[] {
   return toNodes(tree).map((node) => {
     if (node.type === "Text") return "Text";
-    if (node.type === "RNSVGSvgView") return ["View", []];
+    if (node.type === "RNSVGSvgView") return ["View", "", []];
 
     const elements = (node.children ?? []).filter(
       (child): child is HostNode => typeof child !== "string",
     );
-    return [node.type, layoutOf(elements)];
+    return [node.type, node.props.className ?? "", layoutOf(elements)];
   });
 }
 
@@ -79,14 +79,11 @@ const SURFACE_COLORS: unknown[] = [
 
 /**
  * Elements still painted in one of the app's accent colours. Empty in a
- * skeleton, whose blocks are all one grey. Card surfaces and their faint
- * decorations are left out.
+ * skeleton, whose blocks are all one grey. Card surfaces are left out.
  */
 export function accentedElements(tree: RenderedTree): string[] {
   return toNodes(tree).flatMap((node) => {
     const className = String(node.props.className ?? "");
-    if (className.includes("opacity-10")) return [];
-
     const style = styleOf(node);
     const isAccented = [style.backgroundColor, style.borderColor].some(
       (color) =>

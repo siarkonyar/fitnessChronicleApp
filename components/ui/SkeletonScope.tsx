@@ -44,8 +44,9 @@ export function useSkeletonBlock(): (ViewStyle & TextStyle) | null {
   };
 }
 
-function useReduceMotion(): boolean {
-  const [isReduced, setIsReduced] = useState(false);
+/** Null until the system has answered. */
+function useReduceMotion(): boolean | null {
+  const [isReduced, setIsReduced] = useState<boolean | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,8 +54,10 @@ function useReduceMotion(): boolean {
       .then((isEnabled) => {
         if (isMounted) setIsReduced(isEnabled);
       })
-      // Unknown means the default: the pulse is gentle enough to keep.
-      .catch(() => undefined);
+      // No answer means the default: the pulse is gentle enough to keep.
+      .catch(() => {
+        if (isMounted) setIsReduced(false);
+      });
 
     const subscription = AccessibilityInfo.addEventListener(
       "reduceMotionChanged",
@@ -76,7 +79,7 @@ export function useSkeletonPulse(isActive: boolean): Animated.Value {
   const isReducedMotion = useReduceMotion();
 
   useEffect(() => {
-    if (!isActive || isReducedMotion) return;
+    if (!isActive || isReducedMotion !== false) return;
 
     const fadeTo = (toValue: number) =>
       Animated.timing(opacity, {
@@ -101,6 +104,13 @@ export function useSkeletonPulse(isActive: boolean): Animated.Value {
   }, [isActive, isReducedMotion, opacity]);
 
   return opacity;
+}
+
+/** Tells a screen reader once each time loading starts. */
+export function useLoadingAnnouncement(isActive: boolean, label = "Loading") {
+  useEffect(() => {
+    if (isActive) AccessibilityInfo.announceForAccessibility(label);
+  }, [isActive, label]);
 }
 
 /** Puts children in skeleton mode without a wrapper view or a pulse. */
@@ -155,6 +165,7 @@ export function SkeletonScope({
   // A scope inside a loading one leaves the pulse and the announcement to it.
   const isOutermost = loading && !isInsideSkeleton;
   const opacity = useSkeletonPulse(isOutermost);
+  useLoadingAnnouncement(isOutermost, label);
 
   return (
     <View

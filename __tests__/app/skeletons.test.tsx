@@ -26,10 +26,12 @@ import {
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import React from "react";
+import { AccessibilityInfo } from "react-native";
 
-/** Backend answers wait until a test lets them through. */
-let mockAnswer: (value: unknown) => Promise<unknown>;
+/** Backend answers, by request name, wait until a test lets them through. */
+let mockAnswer: (name: string, value: unknown) => Promise<unknown>;
 const mockLogs = jest.fn();
 const mockMonth = jest.fn();
 const mockAssignment = jest.fn();
@@ -39,10 +41,11 @@ const mockUpdateUserSettings = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock("@/lib/firebase/exercise", () => ({
-  getExerciseLogByDate: (date: string) => mockAnswer(mockLogs(date)),
-  getExerciseLogsByMonth: (month: string) => mockAnswer(mockMonth(month)),
+  getExerciseLogByDate: (date: string) => mockAnswer("logs", mockLogs(date)),
+  getExerciseLogsByMonth: (month: string) =>
+    mockAnswer("month", mockMonth(month)),
   getExerciseLogById: () =>
-    mockAnswer({
+    mockAnswer("exercise", {
       ...jest.requireActual("@/constants/skeletonSamples")
         .SAMPLE_EXERCISE_LOGS[0],
       // Without a name the previous sessions stay away. They load after the
@@ -51,36 +54,49 @@ jest.mock("@/lib/firebase/exercise", () => ({
     }),
   getLatestExercisesByName: () =>
     mockAnswer(
+      "previous",
       jest.requireActual("@/constants/skeletonSamples").SAMPLE_EXERCISE_LOGS,
     ),
   getAllExerciseNames: () => Promise.resolve([]),
 }));
 jest.mock("@/lib/firebase/label", () => ({
   getAllLabels: () =>
-    mockAnswer(jest.requireActual("@/constants/skeletonSamples").SAMPLE_LABELS),
-  getLabelAsignmentByDate: (date: string) => mockAnswer(mockAssignment(date)),
-  getAllLabelsFromMonth: () => mockAnswer([]),
+    mockAnswer(
+      "labels",
+      jest.requireActual("@/constants/skeletonSamples").SAMPLE_LABELS,
+    ),
+  getLabelAsignmentByDate: (date: string) =>
+    mockAnswer("label", mockAssignment(date)),
+  getAllLabelsFromMonth: () => mockAnswer("monthLabels", []),
   getPrevExercisesFromLabel: () => mockLastSession(),
 }));
 jest.mock("@/lib/firebase/program", () => ({
   getPrograms: () =>
     mockAnswer(
+      "programs",
       jest.requireActual("@/constants/skeletonSamples").SAMPLE_PROGRAMS,
     ),
 }));
-jest.mock("@/lib/firebase/streaks", () => ({ getStreak: () => mockAnswer(0) }));
+jest.mock("@/lib/firebase/streaks", () => ({
+  getStreak: () => mockAnswer("streak", 0),
+}));
 jest.mock("@/lib/firebase/user", () => ({
   getUserProfile: () =>
     mockAnswer(
+      "profile",
       jest.requireActual("@/constants/skeletonSamples").SAMPLE_USER_PROFILE,
     ),
   getUserSettings: () =>
-    mockAnswer({ activeProgramId: "skeleton-0", activeProgramDay: 0 }),
+    mockAnswer("settings", {
+      activeProgramId: "skeleton-0",
+      activeProgramDay: 0,
+    }),
   updateUserSettings: (settings: unknown) => mockUpdateUserSettings(settings),
 }));
 jest.mock("@/lib/offlineStorage", () => ({
   getOfflineExercises: () =>
     mockAnswer(
+      "offline",
       jest.requireActual("@/constants/skeletonSamples")
         .SAMPLE_OFFLINE_EXERCISES,
     ),
@@ -95,7 +111,7 @@ jest.mock("@react-native-firebase/firestore", () => ({
 jest.mock("@react-native-firebase/functions", () => ({
   getFunctions: jest.fn(),
   httpsCallable: () => () =>
-    mockAnswer({
+    mockAnswer("usage", {
       data: {
         percentUsed: 40,
         resetsAt: "2026-10-14T00:00:00.000Z",
@@ -175,10 +191,11 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 
 let release: () => void;
 
-/** Holds every backend answer from now on; returns what lets them through. */
-function holdAnswers() {
+/** Holds every backend answer from now on, or only the named one. */
+function holdAnswers(only?: string) {
   const gate = new Promise<void>((resolve) => (release = resolve));
-  mockAnswer = (value) => gate.then(() => value);
+  mockAnswer = (name, value) =>
+    !only || only === name ? gate.then(() => value) : Promise.resolve(value);
 }
 
 /** Holds the last session alone, which loads after the page. */
@@ -191,11 +208,15 @@ function holdLastSession() {
 }
 
 const tree = () => screen.toJSON() as unknown as RenderedTree;
-const settle = () =>
+/** Time for every answer that is not held to arrive and render. */
+const pause = () =>
   act(async () => {
-    release();
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
+const settle = () => {
+  release();
+  return pause();
+};
 
 const show = (page: React.ReactElement) =>
   render(page, { wrapper: queryWrapper(createTestQueryClient()) });
@@ -245,6 +266,54 @@ describe.each(PAGES)("%s", (_name, page, textOnceLoaded) => {
     expect(readableText(tree())).toContain(textOnceLoaded);
     expect(layoutOf(tree())).toEqual(skeleton);
   });
+});
+
+test.each([
+  [
+    "Home",
+    home,
+    "Log the work",
+    ["logs", "streak", "label", "settings", "programs"],
+  ],
+  [
+    "Calendar",
+    <CalendarScreen key="calendar" />,
+    "Exercise Log",
+    ["month", "monthLabels", "labels", "logs", "label"],
+  ],
+  [
+    "Profile",
+    <Profile key="profile" />,
+    "Ada",
+    ["profile", "streak", "labels", "programs"],
+  ],
+  ["Settings", <Settings key="settings" />, "Haptics", ["profile", "settings"]],
+])(
+  "%s waits for each request it needs",
+  async (_name, page, text, requests) => {
+    for (const request of requests) {
+      holdAnswers(request);
+      const view = await show(page);
+      await pause();
+      expect([request, screen.queryByText(text)]).toEqual([request, null]);
+
+      await settle();
+      expect(screen.getByText(text)).toBeTruthy();
+      await view.unmount();
+    }
+  },
+);
+
+test.each([
+  ["Profile", <Profile key="profile" />, "Ada"],
+  ["Settings", <Settings key="settings" />, "Haptics"],
+])("%s does not wait for the plan", async (_name, page, text) => {
+  holdAnswers("usage");
+  await show(page);
+  await pause();
+
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.queryByText("FREE")).toBeNull();
 });
 
 const hidden = { includeHiddenElements: true };
@@ -347,10 +416,55 @@ test("keeps the page while cached data refreshes", async () => {
   expect(screen.getByText("Log the work")).toBeTruthy();
 });
 
-test("never saves sample data", async () => {
-  await show(home);
-  await fireEvent.press(screen.getByText("Tap to change", hidden));
-  await show(<EditExercise />);
+test("announces a month change to screen readers", async () => {
+  const announce = jest.mocked(AccessibilityInfo.announceForAccessibility);
+  announce.mockClear();
+  // The calendar library announces the new month's name by itself.
+  const loadingAnnouncements = () =>
+    announce.mock.calls.filter(([message]) => message === "Loading").length;
+  await show(<CalendarScreen />);
+  await settle();
+  expect(loadingAnnouncements()).toBe(1);
+  holdAnswers();
 
+  await fireEvent.press(nextMonthArrow());
+
+  expect(loadingAnnouncements()).toBe(2);
+});
+
+test("scrolls to the programs where they are once loaded", async () => {
+  mockParams = { scrollTo: "programs" };
+  await show(<Profile />);
+  const marker = () => screen.getByTestId("programs-start", hidden);
+  const layoutAt = (y: number) => ({ nativeEvent: { layout: { y } } });
+
+  await fireEvent(marker(), "layout", layoutAt(300));
+  await settle();
+  // The skeleton's position is not used, so the request is still open.
+  expect(router.setParams).not.toHaveBeenCalled();
+
+  await fireEvent(marker(), "layout", layoutAt(900));
+  expect(router.setParams).toHaveBeenCalledWith({ scrollTo: "" });
+});
+
+test("keeps sample data out of the cache and unreachable", async () => {
+  const client = createTestQueryClient();
+  await render(home, { wrapper: queryWrapper(client) });
+
+  const cached = client
+    .getQueryCache()
+    .getAll()
+    .map((query) => query.state.data);
+  expect(cached.length).toBeGreaterThan(0);
+  expect(cached.every((data) => data === undefined)).toBe(true);
+
+  // Every control is switched off, for hardware keyboards as well as touches.
+  const controls = screen.root!.queryAll(
+    (element) => element.props.accessibilityState?.disabled !== undefined,
+  );
+  expect(controls.length).toBeGreaterThan(0);
+  expect(
+    controls.filter((element) => !element.props.accessibilityState.disabled),
+  ).toEqual([]);
   expect(mockUpdateUserSettings).not.toHaveBeenCalled();
 });

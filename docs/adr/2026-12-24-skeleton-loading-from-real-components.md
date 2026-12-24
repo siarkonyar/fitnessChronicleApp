@@ -31,4 +31,5 @@ Only a first load counts: nothing cached and a request in flight. Refreshes, err
 - Layout changes need no skeleton work, but new elements must use the skeleton-aware components. The tests name any that do not.
 - The number of rows is a guess, so a list can still change height when it loads.
 - The pulse starts one frame late on purpose: React Native's Animated throws if it starts while views are being replaced.
+- `getUserSettings` no longer waits for its default unit to be saved. Offline, that write could have kept Home and Settings loading until the connection returned.
 - `react-native-calendars` draws its own month title and day names, so those turn grey instead of becoming blocks.

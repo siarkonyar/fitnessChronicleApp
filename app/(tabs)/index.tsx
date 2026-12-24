@@ -12,7 +12,7 @@ import ShareDayModal, {
 import { RoundedButton } from "@/components/RoundButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { SkeletonScope } from "@/components/ui/SkeletonScope";
+import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
@@ -32,6 +32,27 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+
+/** The faint circles in the corners of the training card. */
+function CardGlow() {
+  const theme = useColorScheme() ?? "light";
+  const skeletonColor = useSkeletonBlock()?.backgroundColor;
+
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
+        style={{ backgroundColor: skeletonColor ?? Colors[theme].highlight }}
+      />
+      <View
+        pointerEvents="none"
+        className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
+        style={{ backgroundColor: skeletonColor ?? Colors[theme].secondary }}
+      />
+    </>
+  );
+}
 
 export default function HomeScreen() {
   const theme = useColorScheme() ?? "light";
@@ -123,16 +144,7 @@ export default function HomeScreen() {
             <StreakDisplay />
 
             <Card>
-              <View
-                pointerEvents="none"
-                className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
-                style={{ backgroundColor: Colors[theme].highlight }}
-              />
-              <View
-                pointerEvents="none"
-                className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
-                style={{ backgroundColor: Colors[theme].secondary }}
-              />
+              <CardGlow />
               <View className="flex-row items-center justify-between mb-4">
                 <View>
                   <ThemedText type="label">Training dashboard</ThemedText>
