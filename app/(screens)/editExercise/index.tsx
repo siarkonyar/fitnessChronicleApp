@@ -1,31 +1,27 @@
 import { Button } from "@/components/Button";
 import { logEvent } from "@/lib/analytics/client";
 import ExerciseNameInput from "@/components/exercise/ExerciseNameInput";
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
-import { ThemedText } from "@/components/ThemedText";
+import MeasurementToggle from "@/components/exercise/MeasurementToggle";
+import PreviousSessions from "@/components/exercise/PreviousSessions";
 import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { formatDateAsString } from "@/lib/dateUtils";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import {
-  editExerciseLog,
-  getExerciseLogById,
-  getLatestExercisesByName,
-} from "@/lib/firebase/exercise";
-import { ExerciseLogSchema, ExerciseLogWithIdSchema } from "@/types/types";
+  SAMPLE_EXERCISE_LOGS,
+  SAMPLE_FORM_SETS,
+} from "@/constants/skeletonSamples";
+import { queryKeys } from "@/constants/QueryKeys";
+import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
+import { editExerciseLog, getExerciseLogById } from "@/lib/firebase/exercise";
+import { ExerciseLogSchema } from "@/types/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   type ScrollViewInstance,
 } from "react-native";
 import Animated, {
@@ -33,18 +29,15 @@ import Animated, {
   FadeInUp,
   LinearTransition,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { z } from "zod";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 import { getDefaultRepType } from "@/lib/offlineStorage";
 
-type ExerciseLogWithId = z.infer<typeof ExerciseLogWithIdSchema>;
 type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
 
 export default function Index() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const theme = useColorScheme() ?? "light";
   const queryClient = useQueryClient();
   const { handleQueryError, handleMutationError } = useServerErrorHandler();
 
@@ -118,21 +111,12 @@ export default function Index() {
         reps: "reps" in s ? (s.reps ?? "1") : "1",
         value: s.value ?? "0",
         setType: s.setType as
-          | "warmup"
-          | "normal"
-          | "failure"
-          | "drop"
-          | "pr"
-          | "failedpr",
+          "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr",
       })) ?? [],
     );
     setMeasurement(
       (exercise.sets[0]?.measure ?? "kg") as
-        | "kg"
-        | "lbs"
-        | "time"
-        | "distance"
-        | "steps",
+        "kg" | "lbs" | "time" | "distance" | "steps",
     );
   }
 
@@ -274,56 +258,24 @@ export default function Index() {
     }
   };
 
-  const {
-    data: previousExercises,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: queryKeys.latestExercises.byName(
-      title?.trim()?.toLowerCase() ?? "",
-    ),
-    queryFn: () => getLatestExercisesByName(title?.trim()?.toLowerCase() ?? ""),
-    enabled: !!title?.trim(),
-  });
-
-  const sortedPreviousExercises = React.useMemo(() => {
-    if (!previousExercises) return [] as ExerciseLogWithId[];
-    return [...previousExercises].sort((a, b) => b.date.localeCompare(a.date));
-  }, [previousExercises]);
-
-  useEffect(() => {
-    if (error) {
-      handleQueryError(error);
-    }
-  }, [error, handleQueryError]);
-
-  if (isExerciseLogLoading) {
-    return (
-      <SafeAreaView
-        edges={["top"]}
-        className="flex-1 items-center justify-center"
-      >
-        <ActivityIndicator
-          size="large"
-          color={Colors[theme].highlight}
-          className="mb-4"
-        />
-      </SafeAreaView>
-    );
-  }
+  // The form's own state stays empty until the exercise arrives.
+  const shownTitle = isExerciseLogLoading
+    ? SAMPLE_EXERCISE_LOGS[0].activity
+    : (title ?? "");
+  const shownSets = isExerciseLogLoading ? SAMPLE_FORM_SETS : sets;
 
   return (
-    <ThemedView className="flex-1">
+    <SkeletonScope loading={isExerciseLogLoading} fill>
       <ThemedView className="px-4 my-4">
         {titleError ? (
           <>
             <Text className="text-red-500 mb-2">
               Please enter an exercise name
             </Text>
-            <ExerciseNameInput title={title ?? ""} setTitle={setTitle} />
+            <ExerciseNameInput title={shownTitle} setTitle={setTitle} />
           </>
         ) : (
-          <ExerciseNameInput title={title ?? ""} setTitle={setTitle} />
+          <ExerciseNameInput title={shownTitle} setTitle={setTitle} />
         )}
       </ThemedView>
       <KeyboardAvoidingView
@@ -345,81 +297,18 @@ export default function Index() {
         >
           {/* Measurement Selector */}
           <ThemedView className="mb-4">
-            <ThemedView className="flex-row space-x-2">
-              <TouchableOpacity
-                key={1}
-                activeOpacity={1}
-                onPress={() => handleMeasurementChange("kg")}
-                style={{
-                  flex: 1,
-                  paddingVertical: 6,
-                  paddingHorizontal: 16,
-                  borderWidth: 2,
-                  borderColor: Colors[theme].highlight,
-                  borderTopLeftRadius: 8,
-                  borderBottomLeftRadius: 8,
-                  backgroundColor:
-                    measurement === "kg"
-                      ? Colors[theme].highlight
-                      : "transparent",
-                }}
-              >
-                <ThemedText
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "500",
-                    fontSize: 12,
-                    color:
-                      measurement === "kg"
-                        ? Colors[theme].background
-                        : Colors[theme].highlight,
-                  }}
-                >
-                  Kg
-                </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                key={2}
-                activeOpacity={1}
-                onPress={() => handleMeasurementChange("lbs")}
-                style={{
-                  flex: 1,
-                  paddingVertical: 6,
-                  paddingHorizontal: 16,
-                  borderWidth: 2,
-                  borderColor: Colors[theme].highlight,
-                  /* borderRightWidth: 0,
-                    borderLeftWidth: 0, */
-                  borderTopRightRadius: 8,
-                  borderBottomRightRadius: 8,
-                  backgroundColor:
-                    measurement === "lbs"
-                      ? Colors[theme].highlight
-                      : "transparent",
-                }}
-              >
-                <ThemedText
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "500",
-                    fontSize: 12,
-                    color:
-                      measurement === "lbs"
-                        ? Colors[theme].background
-                        : Colors[theme].highlight,
-                  }}
-                >
-                  Lbs
-                </ThemedText>
-              </TouchableOpacity>
-            </ThemedView>
+            <MeasurementToggle
+              value={measurement}
+              onChange={handleMeasurementChange}
+            />
           </ThemedView>
           <ThemedView className="w-full mb-8">
-            {sets.map((set, index) => {
+            {shownSets.map((set, index) => {
               // Calculate display index - only count normal sets
               const displayIndex =
-                sets.slice(0, index + 1).filter((s) => s.setType === "normal")
-                  .length - 1;
+                shownSets
+                  .slice(0, index + 1)
+                  .filter((s) => s.setType === "normal").length - 1;
 
               return (
                 <Animated.View
@@ -470,40 +359,12 @@ export default function Index() {
                 layout={LinearTransition}
                 className="items-center justify-between mt-2 mb-16"
               >
-                <ThemedText type="title" className="font-bold mb-8">
-                  Previous sessions
-                </ThemedText>
-                {isLoading ? (
-                  <ThemedText className="text-gray-500">Loading...</ThemedText>
-                ) : error ? (
-                  <ThemedText className="text-gray-500">
-                    No previous exercise found
-                  </ThemedText>
-                ) : sortedPreviousExercises.length > 0 ? (
-                  sortedPreviousExercises.slice(0, 4).map((exercise, idx) => (
-                    <React.Fragment key={exercise.id}>
-                      <ThemedView className="flex-col items-end w-full">
-                        <ThemedText
-                          lightColor={Colors.light.mutedText}
-                          darkColor={Colors.dark.mutedText}
-                          className="mb-2"
-                        >
-                          {formatDateAsString(exercise.date)}
-                        </ThemedText>
-                        <GetExerciseCard exercise={exercise} index={idx} />
-                      </ThemedView>
-                    </React.Fragment>
-                  ))
-                ) : (
-                  <ThemedText className="text-gray-500">
-                    No previous exercise found
-                  </ThemedText>
-                )}
+                <PreviousSessions title={title} />
               </Animated.View>
             )}
           </ThemedView>
         </ScrollView>
       </KeyboardAvoidingView>
-    </ThemedView>
+    </SkeletonScope>
   );
 }

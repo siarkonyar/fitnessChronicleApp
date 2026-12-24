@@ -1,21 +1,14 @@
 import { Button } from "@/components/Button";
 import { logEvent } from "@/lib/analytics/client";
 import ExerciseNameInput from "@/components/exercise/ExerciseNameInput";
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
-import { ThemedText } from "@/components/ThemedText";
+import MeasurementToggle from "@/components/exercise/MeasurementToggle";
+import PreviousSessions from "@/components/exercise/PreviousSessions";
 import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { formatDateAsString } from "@/lib/dateUtils";
-import {
-  addExerciseLog,
-  getLatestExercisesByName,
-} from "@/lib/firebase/exercise";
+import { addExerciseLog } from "@/lib/firebase/exercise";
 import { getDefaultMeasurement, getDefaultRepType } from "@/lib/offlineStorage";
-import { ExerciseLogWithIdSchema } from "@/types/types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -24,19 +17,16 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
   type ScrollViewInstance,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
-import { z } from "zod";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 
 export default function Index() {
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const theme = useColorScheme() ?? "light";
   const queryClient = useQueryClient();
-  const { handleQueryError, handleMutationError } = useServerErrorHandler();
+  const { handleMutationError } = useServerErrorHandler();
   const { copyActivity, copySets } = useLocalSearchParams<{
     copyActivity?: string;
     copySets?: string;
@@ -263,28 +253,6 @@ export default function Index() {
     }
   };
 
-  type ExerciseLog = z.infer<typeof ExerciseLogWithIdSchema>;
-  const {
-    data: previousExercises,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: queryKeys.latestExercises.byName(title.trim().toLowerCase()),
-    queryFn: () => getLatestExercisesByName(title.trim().toLowerCase()),
-    enabled: title.trim().length > 0,
-  });
-
-  const sortedPreviousExercises = React.useMemo(() => {
-    if (!previousExercises) return [] as ExerciseLog[];
-    return [...previousExercises].sort((a, b) => b.date.localeCompare(a.date));
-  }, [previousExercises]);
-
-  useEffect(() => {
-    if (error) {
-      handleQueryError(error);
-    }
-  }, [error, handleQueryError]);
-
   return (
     <ThemedView className="flex-1">
       <ThemedView className="px-4 my-4">
@@ -318,74 +286,10 @@ export default function Index() {
         >
           {/* Measurement Selector */}
           <ThemedView className="mb-4">
-            <ThemedView className="flex-row space-x-2">
-              <TouchableOpacity
-                key={1}
-                activeOpacity={1}
-                onPress={() => handleMeasurementChange("kg")}
-                style={{
-                  flex: 1,
-                  paddingVertical: 6,
-                  paddingHorizontal: 16,
-                  borderWidth: 2,
-                  borderColor: Colors[theme].highlight,
-                  borderTopLeftRadius: 8,
-                  borderBottomLeftRadius: 8,
-                  backgroundColor:
-                    measurement === "kg"
-                      ? Colors[theme].highlight
-                      : "transparent",
-                }}
-              >
-                <ThemedText
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "500",
-                    fontSize: 12,
-                    color:
-                      measurement === "kg"
-                        ? Colors[theme].background
-                        : Colors[theme].highlight,
-                  }}
-                >
-                  Kg
-                </ThemedText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                key={2}
-                activeOpacity={1}
-                onPress={() => handleMeasurementChange("lbs")}
-                style={{
-                  flex: 1,
-                  paddingVertical: 6,
-                  paddingHorizontal: 16,
-                  borderWidth: 2,
-                  borderColor: Colors[theme].highlight,
-                  /* borderRightWidth: 0,
-                    borderLeftWidth: 0, */
-                  borderTopRightRadius: 8,
-                  borderBottomRightRadius: 8,
-                  backgroundColor:
-                    measurement === "lbs"
-                      ? Colors[theme].highlight
-                      : "transparent",
-                }}
-              >
-                <ThemedText
-                  style={{
-                    textAlign: "center",
-                    fontWeight: "500",
-                    fontSize: 12,
-                    color:
-                      measurement === "lbs"
-                        ? Colors[theme].background
-                        : Colors[theme].highlight,
-                  }}
-                >
-                  Lbs
-                </ThemedText>
-              </TouchableOpacity>
-            </ThemedView>
+            <MeasurementToggle
+              value={measurement}
+              onChange={handleMeasurementChange}
+            />
           </ThemedView>
           <ThemedView className="w-full mb-8">
             {sets.map((set, index) => {
@@ -432,39 +336,7 @@ export default function Index() {
                 layout={LinearTransition}
                 className="items-center justify-between mt-2 mb-16"
               >
-                <ThemedText type="title" className="font-bold mb-8">
-                  Previous sessions
-                </ThemedText>
-                {isLoading ? (
-                  <ThemedText className="text-gray-500">Loading...</ThemedText>
-                ) : error ? (
-                  <ThemedText className="text-gray-500">
-                    No previous exercise found
-                  </ThemedText>
-                ) : sortedPreviousExercises.length > 0 ? (
-                  sortedPreviousExercises.slice(0, 4).map((exercise, idx) => (
-                    <React.Fragment key={exercise.id}>
-                      <ThemedView className="flex-col items-end w-full">
-                        <ThemedText
-                          lightColor={Colors.light.mutedText}
-                          darkColor={Colors.dark.mutedText}
-                          className="mb-2"
-                        >
-                          {formatDateAsString(exercise.date)}
-                        </ThemedText>
-                        <GetExerciseCard
-                          exercise={exercise}
-                          index={idx}
-                          copyable
-                        />
-                      </ThemedView>
-                    </React.Fragment>
-                  ))
-                ) : (
-                  <ThemedText className="text-gray-500">
-                    No previous exercise found
-                  </ThemedText>
-                )}
+                <PreviousSessions title={title} copyable />
               </Animated.View>
             )}
           </ThemedView>

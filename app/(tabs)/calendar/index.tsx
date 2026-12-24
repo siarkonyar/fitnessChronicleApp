@@ -1,22 +1,27 @@
+import CalendarDayCell from "@/components/calendar/CalendarDayCell";
 import ExerciseLogByDate from "@/components/calendar/ExerciseLogByDate";
+import {
+  SkeletonMode,
+  SkeletonScope,
+  useSkeletonPulse,
+} from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { getExerciseLogsByMonth } from "@/lib/firebase/exercise";
-import { getAllLabels, getAllLabelsFromMonth } from "@/lib/firebase/label";
+import {
+  exerciseLogsByDateQuery,
+  exerciseLogsByMonthQuery,
+} from "@/lib/queries/exercise";
+import {
+  labelAssignmentByDateQuery,
+  labelAssignmentsByMonthQuery,
+  labelsQuery,
+} from "@/lib/queries/label";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { Animated, RefreshControl, ScrollView } from "react-native";
 import { Calendar } from "react-native-calendars";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CalendarScreen() {
   const today = new Date().toLocaleDateString("en-CA");
@@ -41,10 +46,7 @@ export default function CalendarScreen() {
     data: exerciseData,
     isLoading: logsLoading,
     error: logsError,
-  } = useQuery({
-    queryKey: queryKeys.exerciseLogs.byMonth(visibleMonth),
-    queryFn: () => getExerciseLogsByMonth(visibleMonth),
-  });
+  } = useQuery(exerciseLogsByMonthQuery(visibleMonth));
 
   const exerciseUniqueDates = exerciseData?.uniqueDates;
 
@@ -52,15 +54,27 @@ export default function CalendarScreen() {
     data: labels,
     isLoading: labelsLoading,
     error: labelsError,
-  } = useQuery({
-    queryKey: queryKeys.labelAssignments.byMonth(visibleMonth),
-    queryFn: () => getAllLabelsFromMonth(visibleMonth),
-  });
+  } = useQuery(labelAssignmentsByMonthQuery(visibleMonth));
 
-  const { data: labelDefinitions, error: labelDefinitionsError } = useQuery({
-    queryKey: queryKeys.labels.all, // adjust to your queryKeys structure
-    queryFn: () => getAllLabels(), // your function to fetch all label definitions
-  });
+  const {
+    data: labelDefinitions,
+    isLoading: labelDefinitionsLoading,
+    error: labelDefinitionsError,
+  } = useQuery(labelsQuery());
+
+  const isGridLoading = logsLoading || labelsLoading || labelDefinitionsLoading;
+  const isDayLoading = useFirstLoad([
+    exerciseLogsByDateQuery(selectedDate),
+    labelAssignmentByDateQuery(selectedDate),
+  ]);
+
+  // The whole page is a skeleton only until it has appeared once. Later, a new
+  // month or day covers just its own part, so the month arrows stay usable.
+  const [hasAppeared, setHasAppeared] = useState(false);
+  const isPageLoading = !hasAppeared && (isGridLoading || isDayLoading);
+  if (!hasAppeared && !isPageLoading) setHasAppeared(true);
+
+  const gridPulse = useSkeletonPulse(isGridLoading && !isPageLoading);
 
   useEffect(() => {
     if (logsError) {
@@ -77,132 +91,85 @@ export default function CalendarScreen() {
     setTimeout(() => setRefreshing(false), 1500);
   };
 
-  if (logsLoading || labelsLoading) {
-    return (
-      <SafeAreaView
-        edges={["top"]}
-        className="flex-1 items-center justify-center"
-      >
-        <ActivityIndicator
-          size="large"
-          color={Colors[theme].highlight}
-          className="mb-4"
-        />
-      </SafeAreaView>
-    );
-  }
+  const labelFor = (date: string) => {
+    const labelId = labels?.find((log) => log.date === date)?.labelId;
+    return labelDefinitions?.find((l) => l.id === labelId)?.label;
+  };
+
+  // The library draws its own header, so while loading its words and arrows
+  // take the block colour instead of becoming blocks.
+  const headerColor = (color: string) =>
+    isPageLoading ? Colors[theme].skeleton : color;
 
   return (
-    <>
-      <View className="flex-1">
-        <ScrollView
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[Colors[theme].highlight]}
-              tintColor={Colors[theme].highlight}
-            />
-          }
-        >
-          <Calendar
-            key={theme}
-            current={visibleMonth}
-            onMonthChange={(month) => {
-              const newMonth = `${month.year}-${String(month.month).padStart(2, "0")}`;
-              setVisibleMonth(newMonth);
-            }}
-            dayComponent={({ date, state }) => {
-              if (!date) return null;
-
-              const labelId = labels?.find(
-                (log) => log.date === date.dateString,
-              )?.labelId;
-
-              const label = labelDefinitions?.find(
-                (l) => l.id === labelId,
-              )?.label;
-
-              const isMarked = exerciseUniqueDates?.includes(date.dateString);
-              const isToday = date.dateString === today;
-              const isSelectedDay = date.dateString === selectedDate;
-
-              return (
-                <TouchableOpacity
-                  onPress={() => setSelectedDate(date.dateString)}
-                  className="items-center justify-center h-11 w-11"
-                  style={{
-                    borderRadius: 8,
-                    borderWidth: isSelectedDay ? 4 : 0,
-                    borderColor: isSelectedDay
-                      ? Colors[theme].separator
-                      : "transparent",
-                  }}
-                >
-                  <View
-                    className="items-center justify-center h-9 w-9"
-                    style={{
-                      backgroundColor: isMarked
-                        ? Colors[theme].calendarMarker
-                        : "transparent",
-                      borderRadius: 6,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color:
-                          state === "disabled"
-                            ? Colors[theme].mutedText
-                            : isMarked
-                              ? Colors[theme].cardBackground
-                              : isToday
-                                ? Colors[theme].highlight
-                                : Colors[theme].text,
-                        fontSize: label ? 20 : 16,
-                      }}
-                    >
-                      {label || date.day}
-                    </Text>
-                    {isToday && (
-                      <View
-                        style={{
-                          width: 4,
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor: isMarked
-                            ? Colors[theme].background
-                            : Colors[theme].calendarMarker,
-                          marginTop: 1,
-                        }}
-                      />
-                    )}
-                  </View>
-                </TouchableOpacity>
-              );
-            }}
-            theme={
-              {
-                backgroundColor: Colors[theme].background,
-                calendarBackground: Colors[theme].background,
-                textSectionTitleColor: Colors[theme].text,
-                selectedDayBackgroundColor: Colors[theme].tint,
-                selectedDayTextColor: Colors[theme].cardBackground,
-                todayTextColor: Colors[theme].highlight,
-                dayTextColor: Colors[theme].text,
-                textDisabledColor: Colors[theme].mutedText,
-                arrowColor: Colors[theme].tint,
-                monthTextColor: Colors[theme].text,
-                indicatorColor: Colors[theme].tint,
-                textDayFontFamily: "monospace",
-                textMonthFontFamily: "monospace",
-                textDayHeaderFontFamily: "monospace",
-              } as any
-            }
+    <SkeletonScope loading={isPageLoading} fill>
+      <ScrollView
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors[theme].highlight]}
+            tintColor={Colors[theme].highlight}
           />
+        }
+      >
+        <Calendar
+          // The library reads its theme only when it mounts.
+          key={`${theme}-${isPageLoading}`}
+          current={visibleMonth}
+          onMonthChange={(month) => {
+            const newMonth = `${month.year}-${String(month.month).padStart(2, "0")}`;
+            setVisibleMonth(newMonth);
+          }}
+          dayComponent={({ date, state }) => {
+            if (!date) return null;
 
-          <ExerciseLogByDate selectedDate={selectedDate} />
-        </ScrollView>
-      </View>
-    </>
+            return (
+              <Animated.View
+                style={{ opacity: gridPulse }}
+                accessibilityElementsHidden={isGridLoading}
+                importantForAccessibility={
+                  isGridLoading ? "no-hide-descendants" : "auto"
+                }
+              >
+                <SkeletonMode loading={isGridLoading}>
+                  <CalendarDayCell
+                    day={date.day}
+                    label={labelFor(date.dateString)}
+                    isMarked={
+                      exerciseUniqueDates?.includes(date.dateString) ?? false
+                    }
+                    isToday={date.dateString === today}
+                    isSelected={date.dateString === selectedDate}
+                    isOutsideMonth={state === "disabled"}
+                    onPress={() => setSelectedDate(date.dateString)}
+                  />
+                </SkeletonMode>
+              </Animated.View>
+            );
+          }}
+          theme={
+            {
+              backgroundColor: Colors[theme].background,
+              calendarBackground: Colors[theme].background,
+              textSectionTitleColor: headerColor(Colors[theme].text),
+              selectedDayBackgroundColor: Colors[theme].tint,
+              selectedDayTextColor: Colors[theme].cardBackground,
+              todayTextColor: Colors[theme].highlight,
+              dayTextColor: Colors[theme].text,
+              textDisabledColor: Colors[theme].mutedText,
+              arrowColor: headerColor(Colors[theme].tint),
+              monthTextColor: headerColor(Colors[theme].text),
+              indicatorColor: Colors[theme].tint,
+              textDayFontFamily: "monospace",
+              textMonthFontFamily: "monospace",
+              textDayHeaderFontFamily: "monospace",
+            } as any
+          }
+        />
+
+        <ExerciseLogByDate selectedDate={selectedDate} />
+      </ScrollView>
+    </SkeletonScope>
   );
 }

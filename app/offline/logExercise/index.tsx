@@ -1,5 +1,6 @@
 import { Button } from "@/components/Button";
 import ExerciseNameInput from "@/components/exercise/ExerciseNameInput";
+import MeasurementToggle from "@/components/exercise/MeasurementToggle";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
@@ -8,7 +9,7 @@ import { saveExerciseToStorage } from "@/lib/offlineStorage";
 import { Checkbox } from "expo-checkbox";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, type ScrollViewInstance } from "react-native";
+import { ScrollView, Text, type ScrollViewInstance } from "react-native";
 import Animated, {
   Easing,
   FadeInUp,
@@ -206,72 +207,7 @@ export default function Index() {
       >
         {/* Measurement Selector */}
         <ThemedView className="mb-4">
-          <ThemedView className="flex-row space-x-2">
-            <TouchableOpacity
-              key={1}
-              activeOpacity={1}
-              onPress={() => handleMeasurementChange("kg")}
-              style={{
-                flex: 1,
-                paddingVertical: 6,
-                paddingHorizontal: 16,
-                borderWidth: 2,
-                borderColor: Colors[theme].highlight,
-                borderTopLeftRadius: 8,
-                borderBottomLeftRadius: 8,
-                backgroundColor:
-                  measurement === "kg"
-                    ? Colors[theme].highlight
-                    : "transparent",
-              }}
-            >
-              <ThemedText
-                style={{
-                  textAlign: "center",
-                  fontWeight: "500",
-                  fontSize: 12,
-                  color:
-                    measurement === "kg"
-                      ? Colors[theme].background
-                      : Colors[theme].highlight,
-                }}
-              >
-                Kg
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              key={2}
-              activeOpacity={1}
-              onPress={() => handleMeasurementChange("lbs")}
-              style={{
-                flex: 1,
-                paddingVertical: 6,
-                paddingHorizontal: 16,
-                borderWidth: 2,
-                borderColor: Colors[theme].highlight,
-                borderTopRightRadius: 8,
-                borderBottomRightRadius: 8,
-                backgroundColor:
-                  measurement === "lbs"
-                    ? Colors[theme].highlight
-                    : "transparent",
-              }}
-            >
-              <ThemedText
-                style={{
-                  textAlign: "center",
-                  fontWeight: "500",
-                  fontSize: 12,
-                  color:
-                    measurement === "lbs"
-                      ? Colors[theme].background
-                      : Colors[theme].highlight,
-                }}
-              >
-                Lbs
-              </ThemedText>
-            </TouchableOpacity>
-          </ThemedView>
+          <MeasurementToggle value={measurement} onChange={handleMeasurementChange} />
         </ThemedView>
         <ThemedView className="mb-4 flex-row items-center justify-end">
           <Checkbox
