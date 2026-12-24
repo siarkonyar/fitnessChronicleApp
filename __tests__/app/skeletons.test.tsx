@@ -12,6 +12,7 @@ import OfflineHome from "@/app/offline";
 import UsageBar from "@/components/ai/UsageBar";
 import {
   accentedElements,
+  collapsibleElements,
   layoutOf,
   readableText,
   type RenderedTree,
@@ -265,6 +266,15 @@ describe.each(PAGES)("%s", (_name, page, textOnceLoaded) => {
 
     expect(readableText(tree())).toContain(textOnceLoaded);
     expect(layoutOf(tree())).toEqual(skeleton);
+  });
+
+  test("has no part that shrinks when another one resizes", async () => {
+    await show(page);
+    expect(collapsibleElements(tree())).toEqual([]);
+
+    await settle();
+
+    expect(collapsibleElements(tree())).toEqual([]);
   });
 });
 

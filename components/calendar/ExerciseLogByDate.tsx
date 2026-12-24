@@ -41,7 +41,7 @@ export default function ExerciseLogByDate({
   }, [error, handleQueryError]);
 
   let emptyDay = (
-    <ThemedView className="flex-1 justify-center items-center pt-8">
+    <ThemedView className="items-center pt-8">
       <ThemedText className="font-semibold text-center">
         No exercise logs found for {"\n"}
         {formatDateAsString(selectedDate)}.{" "}
@@ -104,7 +104,7 @@ export default function ExerciseLogByDate({
 
   return (
     <SkeletonScope loading={isLoading}>
-      <ThemedView className="flex-1 justify-center items-center my-8">
+      <ThemedView className="items-center my-8">
         <ThemedText type="title" className="mb-8 text-center">
           {formatDateAsString(selectedDate)}
         </ThemedText>

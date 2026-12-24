@@ -289,6 +289,7 @@ Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, 
 A loading screen is the real screen drawn as a skeleton, never a second layout, so changing a layout changes its skeleton too.
 
 - **Wrap whatever waits for its first load in `<SkeletonScope loading={...}>`** (`fill` for a whole screen). Do not add spinners, "Loading..." text, or hand-made placeholders for it. Buttons that save something keep their spinners.
+- A scope without `fill` is only as tall as its content. Do not put `flex-1` on its direct child: the child gets squashed when something above it changes height.
 - `loading` means the first load only: use `useFirstLoad([...])` with the query options in `lib/queries/`, or `isLoading`; never `isFetching`. Cached data, errors, and offline show the normal screen.
 - While loading, render the same components with samples from `constants/skeletonSamples.ts`. Samples must never reach form state, the query cache, or a mutation.
 - Inside a scope use `ThemedText`, `SkeletonText` instead of `Text`, the icons in `components/ui/Icons.tsx`, `ThemedSwitch`, and the shared buttons and inputs. Any other coloured element adds `useSkeletonBlock()` last in its `style`, in a component below the scope rather than the one that renders it.

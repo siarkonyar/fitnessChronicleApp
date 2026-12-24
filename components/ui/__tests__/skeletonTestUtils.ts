@@ -97,3 +97,27 @@ export function accentedElements(tree: RenderedTree): string[] {
     return isAccented ? [`${node.type} ${className}`, ...children] : children;
   });
 }
+
+/**
+ * Elements that share out free height inside a SkeletonScope without `fill`.
+ * Such a scope is only as tall as its content, so there is no free height, and
+ * the native layout squashes the element once something above it resizes.
+ */
+export function collapsibleElements(tree: RenderedTree): string[] {
+  return toNodes(tree).flatMap((node) => {
+    const children = (node.children ?? []).filter(
+      (child): child is HostNode => typeof child !== "string",
+    );
+    const isAutoHeightScope =
+      node.props.accessibilityElementsHidden !== undefined &&
+      styleOf(node).flex === undefined;
+    const squashed = children
+      .map((child) => String(child.props.className ?? ""))
+      .filter((classes) => classes.split(" ").includes("flex-1"));
+
+    return [
+      ...(isAutoHeightScope ? squashed : []),
+      ...collapsibleElements(children),
+    ];
+  });
+}
