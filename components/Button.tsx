@@ -1,9 +1,10 @@
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import React, { ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
-  Text,
   type PressableProps,
   type TextStyle,
   type ViewStyle,
@@ -25,6 +26,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
 
   return (
     <Pressable
@@ -44,12 +46,13 @@ export function Button({
         },
         disabled && styles.disabledButton,
         style as ViewStyle,
+        block,
       ]}
       className="active:opacity-70"
       disabled={disabled}
       {...rest}
     >
-      <Text
+      <SkeletonText
         style={[
           styles.baseText,
           type === "default" && {
@@ -61,7 +64,7 @@ export function Button({
         ]}
       >
         {children}
-      </Text>
+      </SkeletonText>
     </Pressable>
   );
 }

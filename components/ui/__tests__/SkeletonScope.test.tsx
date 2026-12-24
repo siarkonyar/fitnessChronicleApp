@@ -1,0 +1,113 @@
+/** Skeleton mode: the real components, painted as blocks while loading. */
+import { Button } from "@/components/Button";
+import { ThemedText } from "@/components/ThemedText";
+import { SkeletonScope, useIsSkeleton } from "@/components/ui/SkeletonScope";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import React, { useState } from "react";
+import { Pressable, Text } from "react-native";
+import { layoutOf, readableText, type RenderedTree } from "./skeletonTestUtils";
+
+const tree = () => screen.toJSON() as unknown as RenderedTree;
+
+function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    <Pressable onPress={() => setCount(count + 1)}>
+      <ThemedText>{`count:${count}`}</ThemedText>
+    </Pressable>
+  );
+}
+
+function Mode() {
+  return <Text>{useIsSkeleton() ? "skeleton" : "content"}</Text>;
+}
+
+const page = (loading: boolean) => (
+  <SkeletonScope loading={loading}>
+    <ThemedText type="title">
+      Title <ThemedText>nested</ThemedText>
+    </ThemedText>
+    <Button onPress={() => undefined}>Save</Button>
+  </SkeletonScope>
+);
+
+test("hides every piece of text while loading and shows it afterwards", async () => {
+  const view = await render(page(true));
+  expect(readableText(tree())).toEqual([]);
+
+  await view.rerender(page(false));
+  expect(readableText(tree())).toEqual(["Title ", "nested", "Save"]);
+});
+
+test("reports text that skips the skeleton-aware components", async () => {
+  await render(
+    <SkeletonScope loading>
+      <Text>forgotten</Text>
+    </SkeletonScope>,
+  );
+
+  expect(readableText(tree())).toEqual(["forgotten"]);
+});
+
+test("keeps the same layout in both states", async () => {
+  const view = await render(page(true));
+  const loading = layoutOf(tree());
+
+  await view.rerender(page(false));
+
+  expect(loading).toEqual(layoutOf(tree()));
+});
+
+test("announces loading once and hides the blocks from screen readers", async () => {
+  await render(page(true));
+
+  expect(screen.getByLabelText("Loading")).toBeTruthy();
+  expect(screen.queryByText("Save")).toBeNull();
+  expect(
+    screen.getByText("Save", { includeHiddenElements: true }),
+  ).toBeTruthy();
+});
+
+test("ignores presses while loading", async () => {
+  const onPress = jest.fn();
+  await render(
+    <SkeletonScope loading>
+      <Button onPress={onPress}>Save</Button>
+    </SkeletonScope>,
+  );
+
+  await fireEvent.press(
+    screen.getByText("Save", { includeHiddenElements: true }),
+  );
+
+  expect(onPress).not.toHaveBeenCalled();
+});
+
+test("keeps component state when loading ends", async () => {
+  const counter = (loading: boolean) => (
+    <SkeletonScope loading={loading}>
+      <Counter />
+    </SkeletonScope>
+  );
+  const view = await render(counter(false));
+  await fireEvent.press(screen.getByText("count:0"));
+
+  await view.rerender(counter(true));
+  await view.rerender(counter(false));
+
+  expect(screen.getByText("count:1")).toBeTruthy();
+});
+
+test("stays a skeleton inside a loading parent", async () => {
+  await render(
+    <SkeletonScope loading>
+      <SkeletonScope loading={false}>
+        <Mode />
+      </SkeletonScope>
+    </SkeletonScope>,
+  );
+
+  expect(
+    screen.getByText("skeleton", { includeHiddenElements: true }),
+  ).toBeTruthy();
+});

@@ -23,6 +23,7 @@ export const Colors = {
     cardBackground: "#FFFFFF",
     cardBorderColor: "#FF450029",
     inputBackground: "#EDEFF2",
+    skeleton: "#E3DED6",
     input: "#FFFFFF",
     separator: "#FFC099",
     mutedText: "#7C8289",
@@ -52,6 +53,7 @@ export const Colors = {
     cardBackground: "#17171C",
     cardBorderColor: "#FFFFFF14",
     inputBackground: "#2C2C2E",
+    skeleton: "#2C2C2E",
     input: "#1F2937", // gray-800 equivalent
     separator: "#6B2A10",
     mutedText: "#9BA1A6",

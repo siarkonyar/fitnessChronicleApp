@@ -1,5 +1,6 @@
-import { StyleSheet, Text, type TextProps } from "react-native";
+import { StyleSheet, type TextProps } from "react-native";
 
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { useThemeColor } from "@/hooks/useThemeColor";
 
 export type ThemedTextType =
@@ -45,7 +46,7 @@ export function ThemedText({
   const color = useThemeColor({ light: lightColor, dark: darkColor }, "text");
 
   return (
-    <Text
+    <SkeletonText
       style={[
         { color, lineHeight: TYPE_LINE_HEIGHTS[type] },
         type === "link" ? styles.link : undefined,

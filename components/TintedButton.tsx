@@ -1,10 +1,11 @@
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import MaskedView from "@react-native-masked-view/masked-view";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { ReactNode, useState } from "react";
 import {
   Pressable,
-  Text,
   View,
   type LayoutChangeEvent,
   type PressableProps,
@@ -32,6 +33,7 @@ export function TintedButton({
   ...rest
 }: TintedButtonProps) {
   const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
   const [containerWidth, setContainerWidth] = useState(0);
   const [textWidth, setTextWidth] = useState(0);
   const isOverflowing = containerWidth > 0 && textWidth > containerWidth;
@@ -47,6 +49,7 @@ export function TintedButton({
           borderColor: `${Colors[theme].highlight}30`,
         },
         style as ViewStyle,
+        block,
       ]}
       disabled={disabled}
       {...rest}
@@ -65,7 +68,7 @@ export function TintedButton({
             style={{ width: OFFSCREEN_MEASURE_WIDTH }}
             pointerEvents="none"
           >
-            <Text
+            <SkeletonText
               className="self-start text-sm font-semibold"
               style={textStyle}
               onLayout={(e: LayoutChangeEvent) =>
@@ -73,7 +76,7 @@ export function TintedButton({
               }
             >
               {children}
-            </Text>
+            </SkeletonText>
           </View>
 
           {isOverflowing ? (
@@ -89,7 +92,7 @@ export function TintedButton({
                 />
               }
             >
-              <Text
+              <SkeletonText
                 className="text-sm font-semibold"
                 numberOfLines={1}
                 style={[
@@ -98,10 +101,10 @@ export function TintedButton({
                 ]}
               >
                 {children}
-              </Text>
+              </SkeletonText>
             </MaskedView>
           ) : (
-            <Text
+            <SkeletonText
               className="text-sm font-semibold text-center"
               numberOfLines={1}
               style={[
@@ -110,16 +113,16 @@ export function TintedButton({
               ]}
             >
               {children}
-            </Text>
+            </SkeletonText>
           )}
         </View>
       ) : (
-        <Text
+        <SkeletonText
           className="text-sm font-semibold"
           style={[{ color: Colors[theme].highlight }, textStyle]}
         >
           {children}
-        </Text>
+        </SkeletonText>
       )}
     </Pressable>
   );
