@@ -2,6 +2,7 @@
 import AuthPage from "@/components/auth/AuthPage";
 import { ClosePreviewButton } from "@/components/dev/ClosePreviewButton";
 import { useIsDevPreview } from "@/hooks/useIsDevPreview";
+import { hideSplash } from "@/lib/splashScreen";
 import React from "react";
 import { ImageBackground, View } from "react-native";
 
@@ -10,9 +11,12 @@ export default function SignIn() {
 
   return (
     <ImageBackground
-      source={require("../assets/images/signin/signin-background.png")}
+      source={require("../assets/images/signin/signin-background.jpg")}
       style={{ flex: 1 }}
       resizeMode="cover"
+      testID="signin-background"
+      // Also runs when loading fails, so the splash cannot get stuck.
+      onLoadEnd={hideSplash}
     >
       {/* Layered tints keep the background visible while improving contrast. */}
       <View
