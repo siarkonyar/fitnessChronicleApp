@@ -20,9 +20,10 @@ import {
   Text,
   TouchableOpacity,
   View,
-  useColorScheme,
   useWindowDimensions,
+  type ViewInstance,
 } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { captureRef } from "react-native-view-shot";
 import { z } from "zod";
 import LogoIcon from "../LogoIcon";
@@ -45,7 +46,7 @@ const ShareDayModal = forwardRef<ShareDayModalRef, ShareDayModalProps>(
     const palette = Colors[theme];
     const { user } = useAuth();
     const firstName = user?.displayName?.split(" ")[0] ?? null;
-    const cardRef = useRef<View>(null);
+    const cardRef = useRef<ViewInstance>(null);
     const [isSharing, setIsSharing] = useState(false);
 
     const { height } = useWindowDimensions();

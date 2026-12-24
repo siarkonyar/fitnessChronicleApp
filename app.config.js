@@ -7,7 +7,6 @@ export default {
     icon: "./assets/images/icon.png",
     scheme: "fitnesschronicle",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     ios: {
       supportsTablet: true,
       bundleIdentifier: process.env.APP_ENV === 'production' ? "com.siar.konyar.fitnessChronicle" : "com.siar.konyar.fitnessChronicle-dev",
@@ -46,7 +45,6 @@ export default {
         foregroundImage: "./assets/images/adaptive-icon.png",
         backgroundColor: "#ffffff"
       },
-      edgeToEdgeEnabled: true,
       package: process.env.APP_ENV === 'production' ? "com.siar.konyar.fitnessChronicle" : "com.siar.konyar.fitnessChronicle_dev",
       googleServicesFile: "./google-services.json"
     },
@@ -61,7 +59,12 @@ export default {
       "@react-native-firebase/auth",
       "@react-native-firebase/app-check",
       "@react-native-firebase/crashlytics",
-      "@react-native-google-signin/google-signin",
+      // Firebase 13 ships only through Swift Package Manager. Google Sign-In
+      // must come from there too, so both share one copy of Google's libraries.
+      [
+        "@react-native-google-signin/google-signin",
+        { iosDependencyManager: "spm" }
+      ],
       "./plugins/ios/withFmtFix",
       [
         "expo-splash-screen",
@@ -76,7 +79,8 @@ export default {
         "expo-build-properties",
         {
           ios: {
-            useFrameworks: "static",
+            // Required by React Native Firebase 27 (SPM Firebase).
+            useFrameworks: "dynamic",
             buildReactNativeFromSource: true
           }
         }

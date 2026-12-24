@@ -78,7 +78,7 @@ The version that ships to the stores is `expo.version` in [`app.config.js`](app.
 
 | Layer | Technology |
 |-------|------------|
-| App | [Expo](https://expo.dev) SDK 54, React Native 0.81, React 19, TypeScript 5.9, New Architecture enabled |
+| App | [Expo](https://expo.dev) SDK 58, React Native 0.88, React 19, TypeScript 6.0, New Architecture enabled |
 | Routing | [Expo Router](https://docs.expo.dev/router/introduction/) — file-based, typed routes, `Stack.Protected` auth guards |
 | Styling | [NativeWind 4](https://www.nativewind.dev/) (Tailwind CSS 3 for RN), theme tokens in `constants/Colors.ts`, automatic dark/light |
 | Server state | [TanStack Query 5](https://tanstack.com/query) persisted to AsyncStorage |

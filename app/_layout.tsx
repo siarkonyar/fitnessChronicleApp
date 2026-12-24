@@ -6,20 +6,19 @@ import { ConnectivityProvider } from "@/context/ConnectivityContext";
 import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import NetInfo from "@react-native-community/netinfo";
-import appCheck from "@react-native-firebase/app-check";
+import { getApp } from "@react-native-firebase/app";
 import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
+  ReactNativeFirebaseAppCheckProvider,
+  initializeAppCheck,
+} from "@react-native-firebase/app-check";
 import { onlineManager } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as Application from "expo-application";
 import "expo-dev-client";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect, useState } from "react";
 import { CACHE_MAX_AGE_MS, createAccountQueryCache } from "@/lib/queryCache";
@@ -45,7 +44,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     const initAppCheck = async () => {
-      const provider = appCheck().newReactNativeFirebaseAppCheckProvider();
+      const provider = new ReactNativeFirebaseAppCheckProvider();
       provider.configure({
         apple: {
           // real devices attest; falls back to DeviceCheck on older hardware
@@ -59,7 +58,7 @@ export default function RootLayout() {
         },
       });
 
-      await appCheck().initializeAppCheck({
+      await initializeAppCheck(getApp(), {
         provider,
         isTokenAutoRefreshEnabled: true,
       });
@@ -77,7 +76,7 @@ export default function RootLayout() {
       <AuthProvider>
         <ConnectivityProvider>
           <AccountQueryProvider>
-            <BottomSheetModalProvider>
+            <SheetModalProvider>
               {posthog ? (
                 <PostHogProvider client={posthog} autocapture={false}>
                   <AppSetup />
@@ -85,7 +84,7 @@ export default function RootLayout() {
               ) : (
                 <AppSetup />
               )}
-            </BottomSheetModalProvider>
+            </SheetModalProvider>
           </AccountQueryProvider>
         </ConnectivityProvider>
       </AuthProvider>

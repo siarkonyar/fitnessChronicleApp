@@ -8,15 +8,21 @@ import {
 import {
   getAuth,
   signInWithCredential,
-  type FirebaseAuthTypes,
 } from "@react-native-firebase/auth";
+import type { UserCredential } from "@/lib/firebase/authTypes";
 import { BlurView } from "expo-blur";
 import { useState } from "react";
-import { Platform, Pressable, Text, useColorScheme, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { SvgXml } from "react-native-svg";
 
-export default function AuthButtons() {
+type AuthButtonsProps = {
+  disabled?: boolean;
+};
+
+export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
   const [loading, setLoading] = useState(false);
+  const isDisabled = disabled || loading;
   const theme = useColorScheme() ?? "light";
   // Keep some transparency so the blur is visible. 0x40 ≈ 25% alpha.
   const highlightWithAlpha = `${Colors[theme].highlight}40`;
@@ -56,7 +62,7 @@ export default function AuthButtons() {
    * built-in acquisition reports instead of sitting as custom events.
    */
   function reportSignIn(
-    credential: FirebaseAuthTypes.UserCredential,
+    credential: UserCredential,
     method: "google" | "apple",
   ) {
     if (credential.additionalUserInfo?.isNewUser) {
@@ -100,11 +106,11 @@ export default function AuthButtons() {
     <View className="mt-4 items-center flex-col justify-center">
       {Platform.OS === "ios" && (
         <Pressable
-          disabled={loading}
+          disabled={isDisabled}
           onPress={() => {
             onAppleButtonPress();
           }}
-          style={{ opacity: loading ? 0.7 : 1 }}
+          style={{ opacity: isDisabled ? 0.7 : 1 }}
           className="mb-6"
         >
           <BlurView
@@ -142,11 +148,11 @@ export default function AuthButtons() {
         </Pressable>
       )}
       <Pressable
-        disabled={loading}
+        disabled={isDisabled}
         onPress={() => {
           onGoogleButtonPress();
         }}
-        style={{ opacity: loading ? 0.7 : 1 }}
+        style={{ opacity: isDisabled ? 0.7 : 1 }}
       >
         <BlurView
           intensity={50}

@@ -31,6 +31,55 @@ If MemPalace is unavailable, say so rather than silently skipping it, then inves
 
 When Claude Code and Codex use the same local palace concurrently, use one shared loopback hub (`mempalace serve --host 127.0.0.1 --port 8765`). Their stdio MCP connections automatically forward to a live registered hub. A direct server in another client can hold the palace's writer lock and block saves; check the owning process before restarting it. Do not bypass the single-writer protection or create a replacement palace to work around it.
 
+## GitHub issues
+
+Issue titles become branch names: `git issue <number>` creates the branch `<title>-#<number>`. When creating an issue, write its title as a branch name:
+
+- Format: `<type>/<short-description>`, for example `feat/add-rest-timer` or `fix/streak-reset-on-sunday`.
+- Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`.
+- Write the description in lowercase kebab-case, about 2-5 words, using only letters, numbers, and hyphens.
+- Leave the issue number out of the title; the alias appends it.
+- Put the readable explanation and details in the issue body.
+
+Classify every issue by platform with labels:
+
+- Add the `ios` or `android` label only when the user says the issue is for that platform alone.
+- Otherwise add neither label: an issue with no platform label applies to both platforms.
+- Do not infer the platform from where a bug was seen or tested. Record that in the issue body, and ask if it looks platform-specific.
+
+## Commits
+
+Unless the user says otherwise, commit your work without being asked:
+
+- Commit as you progress: one commit for each meaningful, self-contained step, not one large commit at the end.
+- When the task is finished, commit whatever remains so none of your changes are left uncommitted.
+- Run the checks that fit the changed files before each commit. Do not commit work you know is broken; if you have to stop there, say so.
+- Use `<type>: <description>` messages that say what changed and why, with the types listed under GitHub issues.
+- Stage only your own changes. Leave edits that were already in the working tree uncommitted, and mention them if they share a file with yours.
+- Work and commit on the branch that is currently checked out. Do not create or switch branches or worktrees unless the user asks, even when the task is unrelated to the branch name.
+- Submit changes to `main` and version branches such as `v1.1.1` through a pull request. GitHub requires both `App CI` and `Functions CI` to pass. Keep these job names unique and run both jobs on every pull request.
+- This covers commits only. Push, open pull requests, or rewrite history only when the user asks.
+
+## Decision records (ADRs)
+
+`docs/adr/` is the project's history of what was decided and why. It is an archive, not context: write to it on every task, but do not read it by default.
+
+**Writing**
+
+- Every task that changes the project gets one record, covering all of that task's decisions and changes. Also write one when a decision is made without a code change. Skip only edits with no decision behind them, such as typo or formatting fixes.
+- Copy `docs/adr/template.md` to `docs/adr/YYYY-MM-DD-<short-description>.md`. Keep it under about 40 lines, and record only reasons and alternatives that were actually discussed or found.
+- Commit the record with the work it describes, at the latest in the task's final commit.
+- Do not rewrite an old decision. Write a new record that names the one it replaces, and change only the old record's status line to `Superseded by <file name>`.
+- In MemPalace, store the decision as one or two sentences plus the record's path, not a second full copy.
+- Never include secrets or personal data.
+
+**Reading**
+
+- Do not list, search, or open `docs/adr/` at session start or as routine research.
+- Open a record only when the user asks about a past decision, when you are about to reverse or replace one, or when a MemPalace result points to it and you need the reasoning.
+- Find it by file name or keyword search, then open only the matching file. Never read the whole folder.
+- Records describe the past. Current code and this file win when they disagree.
+
 ## Commands
 
 ```bash
@@ -92,13 +141,13 @@ Use a native development build for React Native Firebase; Expo Go does not inclu
 
 Run checks appropriate to the files changed. Root Jest excludes `functions/` and `integration/`; backend checks and app integration tests must run separately.
 
-App test conventions: data-layer unit tests use the in-memory fake in `lib/firebase/__tests__/firestoreTestUtils.ts` (it mirrors RNFB v23: `exists()` is a method, undefined fields throw, batches are atomic) and the builders in `fixtures.ts`. Hook tests use `hooks/__tests__/queryWrapper.tsx`. App integration tests live in `integration/`, run with `jest.integration.config.js`, and map native modules to `integration/shims/`, which mirror React Native Firebase's device behaviour, including its error codes. Known bugs are pinned with `test.failing` plus a `FIXME:` comment, which Comment Anchors lists; remove both in the same change that fixes the bug. `constants/__tests__/contracts.test.ts` and `lib/firebase/__tests__/account.subcollections.test.ts` check app/server parity and account-deletion coverage, so keep them passing when adding collections or changing shared constants. Integration tests use `demo-hercule` and must run through `test:integration`, which sets emulator hosts. Stop the development emulators first if their ports conflict. Keep Vitest test files sequential because they share emulator state.
+App test conventions: data-layer unit tests use the in-memory fake in `lib/firebase/__tests__/firestoreTestUtils.ts` (it mirrors React Native Firebase's modular API: `exists()` is a method, undefined fields throw, batches are atomic, and there is no default export, so namespaced `firestore()` calls fail) and the builders in `fixtures.ts`. Hook tests use `hooks/__tests__/queryWrapper.tsx`. App integration tests live in `integration/`, run with `jest.integration.config.js`, and map native modules to `integration/shims/`, which mirror React Native Firebase's device behaviour, including its error codes. Known bugs are pinned with `test.failing` plus a `FIXME:` comment, which Comment Anchors lists; remove both in the same change that fixes the bug. `constants/__tests__/contracts.test.ts` and `lib/firebase/__tests__/account.subcollections.test.ts` check app/server parity and account-deletion coverage, so keep them passing when adding collections or changing shared constants. Integration tests use `demo-hercule` and must run through `test:integration`, which sets emulator hosts. Stop the development emulators first if their ports conflict. Keep Vitest test files sequential because they share emulator state.
 
 The Firestore fake captures immutable read-time snapshots; keep its fidelity tests passing when changing it. Server success-path tests use actual Genkit flows/tools with generation replaced at the network boundary, and callable tests use `onCall.run`. Emulator tests still exercise real request authentication, security rules, triggers, queries, transactions, and atomic increments. See `TESTING.md` for the audit findings and remaining risks.
 
 ## Architecture
 
-**Hercule** is a React Native fitness tracker built with Expo SDK 54, React Native 0.81, React 19, Expo Router (file-based routing), React Native Firebase (auth + Firestore + Cloud Functions), TanStack Query (server state, persisted to AsyncStorage), NativeWind (Tailwind CSS for RN), and an AI coach backed by Genkit running on Cloud Functions.
+**Hercule** is a React Native fitness tracker built with Expo SDK 58, React Native 0.88, React 19, Expo Router (file-based routing), React Native Firebase 27 (auth + Firestore + Cloud Functions), TanStack Query (server state, persisted to AsyncStorage), NativeWind (Tailwind CSS for RN), and an AI coach backed by Genkit running on Cloud Functions.
 
 The mobile app and `functions/` have separate package manifests, lockfiles, TypeScript configurations, and test runners. App imports use `@/`; server imports use relative paths with `.js` extensions for NodeNext resolution.
 
@@ -131,7 +180,16 @@ Inside `(tabs)/_layout.tsx`, tab screens are additionally wrapped in `ChatProvid
 | `(screens)/editProgram/` | Edit an existing program |
 | `(screens)/settings/` | Plan/AI usage card, profile, analytics consent, measurement and rep preferences |
 | `(screens)/deleteAccount/` | Account deletion flow |
+| `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
 | `offline/` | Offline home screen + offline `logExercise`, queued via AsyncStorage |
+
+### Developer Tools (`app/(screens)/devTools/`)
+
+Settings shows a Developer Tools row in development builds (`__DEV__`). It lists every screen that is hard to reach on demand.
+
+- **Whenever you add a screen, modal, or prompt that users see only once or only in some situations** (onboarding, a tutorial, a what's-new page, a permission or consent prompt, an error or offline screen), add a button for it to `DEV_SCREENS` in `app/(screens)/devTools/index.tsx` in the same change. Remove the button when the screen is removed.
+- If the screen saves data, records that it was seen, or redirects, give it a preview mode: open it with `DEV_PREVIEW_PARAMS`, check `useIsDevPreview()` in the screen, and skip those effects. Show `ClosePreviewButton` if it has no way back.
+- Keep all of this behind `__DEV__`, including the route itself, because Expo Router registers every file in `app/`.
 
 ### Data layer (`lib/firebase/`)
 
@@ -148,6 +206,13 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 | `account.ts` | — | Account deletion; walks and deletes every subcollection (Firestore doesn't cascade) |
 | `credentials.ts` | — | Google/Apple sign-in credential helpers, shared by sign-in and reauthentication |
 | `emulators.ts` | — | Development-only SDK connection setup, imported first by the root layout |
+| `firestoreTypes.ts`, `authTypes.ts` | — | The Firestore reference and snapshot types the data layer and its fake share, and Auth types read off the modular functions |
+
+Use React Native Firebase's modular API only (`getFirestore()`, `doc()`, `getDoc()`, `getAuth()`, and so on). The namespaced API (`firestore()`, `auth()`, `appCheck()`, `Firebase*Types`) is removed in v26. Build document references from the root (`doc(getFirestore(), "users", uid, ...)`), as the data layer does throughout.
+
+React Native Firebase 27 uses Firebase Apple 13, which ships only through Swift Package Manager. `app.config.js` therefore sets `useFrameworks: "dynamic"` and gives `@react-native-google-signin/google-signin` `iosDependencyManager: "spm"`, so Firebase and GoogleSignIn share one copy of Google's libraries. Keep both settings: static frameworks or CocoaPods GoogleSignIn break that. Keep the `firebase` devDependency on the version `@react-native-firebase/app` pins. `logEvent` is fire-and-forget and returns nothing, so `lib/analytics/client.ts` catches only its synchronous throws.
+
+React Native's strict TypeScript API types refs by instance: use `useRef<ScrollViewInstance>`, `TextInputInstance` and `ViewInstance`, not the component names. `types/react-native-masked-view.d.ts` replaces masked-view's outdated types.
 
 Day assignments use the local calendar date as the document ID. Assignment and deletion helpers transactionally update the assignment and all affected label `dates` arrays. Reassignment folds existing random-ID records for that date into the canonical document and removes their former owners' date references. Keep all ownership writes in the transaction; old clients that still create random IDs do not participate in this concurrency contract.
 

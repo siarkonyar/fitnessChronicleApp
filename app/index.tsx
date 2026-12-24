@@ -21,7 +21,8 @@ import { isProfileComplete } from "@/lib/profile";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useCallback, useEffect } from "react";
-import { useColorScheme, View } from "react-native";
+import { View } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import Animated, {
   Easing,
   runOnJS,
@@ -59,14 +60,18 @@ export default function App() {
   });
 
   useEffect(() => {
-    opacity.value = withTiming(1, {
-      duration: 600,
-      easing: Easing.out(Easing.quad),
-    });
-    scale.value = withTiming(1, {
-      duration: 600,
-      easing: Easing.out(Easing.quad),
-    });
+    opacity.set(
+      withTiming(1, {
+        duration: 600,
+        easing: Easing.out(Easing.quad),
+      }),
+    );
+    scale.set(
+      withTiming(1, {
+        duration: 600,
+        easing: Easing.out(Easing.quad),
+      }),
+    );
   }, [opacity, scale]);
 
   // Warm critical queries during splash

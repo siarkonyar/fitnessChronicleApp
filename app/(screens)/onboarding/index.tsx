@@ -1,9 +1,11 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { ThemedView } from "@/components/ThemedView";
+import { ClosePreviewButton } from "@/components/dev/ClosePreviewButton";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
+import { useIsDevPreview } from "@/hooks/useIsDevPreview";
 import { setCollectionEnabled } from "@/lib/analytics/client";
 import { askForAnalyticsConsent } from "@/lib/analytics/consentPrompt";
 import { flushPendingSignUp } from "@/lib/analytics/pendingSignUp";
@@ -17,10 +19,10 @@ import {
   BackHandler,
   Keyboard,
   Pressable,
-  TextInput,
   View,
-  useColorScheme,
+  type TextInputInstance,
 } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import Animated, { Easing, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -56,6 +58,7 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
+  const isPreview = useIsDevPreview();
 
   const [name, setName] = useState("");
   const [birthDay, setBirthDay] = useState("");
@@ -66,8 +69,8 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState<FocusableField>(null);
 
-  const monthRef = useRef<TextInput>(null);
-  const yearRef = useRef<TextInput>(null);
+  const monthRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
 
   const goToApp = useCallback(() => router.replace("/(tabs)"), []);
 
@@ -161,6 +164,12 @@ export default function Onboarding() {
       isAskingRef.current = false;
     }
 
+    // Developer Tools only wants to see the flow, so the answers stop here.
+    if (isPreview) {
+      router.back();
+      return;
+    }
+
     // The SDK is flipped before the write is confirmed, matching
     // setAnalyticsConsent in lib/analytics/consent.ts: someone who declined
     // wants collection off now, not once the network agrees. The write below
@@ -173,12 +182,14 @@ export default function Onboarding() {
   // The header and swipe-back are already off in _layout, but Android's
   // hardware back would otherwise still work as a skip button.
   useEffect(() => {
+    if (isPreview) return;
+
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
       () => true,
     );
     return () => subscription.remove();
-  }, []);
+  }, [isPreview]);
 
   const underlineColor = (field: FocusableField) =>
     focused === field ? palette.highlight : palette.cardBorderColor;
@@ -416,6 +427,8 @@ export default function Onboarding() {
           </Reveal>
         </View>
       </Pressable>
+
+      {isPreview && <ClosePreviewButton />}
     </ThemedView>
   );
 }
@@ -474,7 +487,7 @@ function DatePart({
   onFocus,
   onBlur,
 }: {
-  inputRef?: React.RefObject<TextInput | null>;
+  inputRef?: React.RefObject<TextInputInstance | null>;
   value: string;
   placeholder: string;
   width: string;

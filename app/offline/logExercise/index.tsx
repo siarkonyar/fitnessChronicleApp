@@ -8,7 +8,7 @@ import { saveExerciseToStorage } from "@/lib/offlineStorage";
 import { Checkbox } from "expo-checkbox";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
-import { ScrollView, Text, TouchableOpacity } from "react-native";
+import { ScrollView, Text, TouchableOpacity, type ScrollViewInstance } from "react-native";
 import Animated, {
   Easing,
   FadeInUp,
@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 
 export default function Index() {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   const theme = useColorScheme() ?? "light";
 

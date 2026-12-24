@@ -45,11 +45,11 @@ import {
   Alert,
   ScrollView,
   Switch,
-  TextInput,
   TouchableOpacity,
   View,
-  useColorScheme,
+  type TextInputInstance,
 } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Settings() {
@@ -72,8 +72,8 @@ export default function Settings() {
   const [isEditingBirthday, setIsEditingBirthday] = useState(false);
   const [birthdayError, setBirthdayError] = useState<string | null>(null);
 
-  const monthRef = useRef<TextInput>(null);
-  const yearRef = useRef<TextInput>(null);
+  const monthRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
 
   const genderSheetRef = useRef<BottomSheetModal>(null);
 
@@ -146,21 +146,13 @@ export default function Settings() {
     );
   };
 
-  useEffect(() => {
-    if (profile?.name) setName(profile.name);
-    if (profile?.birthday) {
-      const [y, m, d] = profile.birthday.split("-");
-      setBirthDay(d);
-      setBirthMonth(m);
-      setBirthYear(y);
-    }
-  }, [profile]);
-
   const nameMutation = useMutation({
     mutationFn: updateUserProfile,
     onSuccess: async () => {
       await refreshUser();
-      queryClient.invalidateQueries({ queryKey: ["userProfile"] });
+      // The row shows the stored name outside edit mode, so leave edit mode
+      // only once the profile has the new one.
+      await queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       setIsEditingName(false);
     },
     onError: () => Alert.alert("Error", "Failed to save. Please try again."),
@@ -189,8 +181,14 @@ export default function Settings() {
     nameMutation.mutate({ name: name.trim() || undefined });
   };
 
+  // Each edit starts from the stored profile, so cancelling only has to leave
+  // edit mode.
+  const handleEditName = () => {
+    setName(profile?.name ?? "");
+    setIsEditingName(true);
+  };
+
   const handleCancelName = () => {
-    if (profile?.name) setName(profile.name);
     setIsEditingName(false);
   };
 
@@ -205,13 +203,17 @@ export default function Settings() {
     });
   };
 
-  const handleCancelBirthday = () => {
+  const handleEditBirthday = () => {
     if (profile?.birthday) {
       const [y, m, d] = profile.birthday.split("-");
       setBirthDay(d);
       setBirthMonth(m);
       setBirthYear(y);
     }
+    setIsEditingBirthday(true);
+  };
+
+  const handleCancelBirthday = () => {
     setBirthdayError(null);
     setIsEditingBirthday(false);
   };
@@ -312,12 +314,12 @@ export default function Settings() {
                     darkColor={Colors.dark.mutedText}
                     numberOfLines={1}
                   >
-                    {name || "Not set"}
+                    {profile?.name || "Not set"}
                   </ThemedText>
                   <RoundedButton
                     icon="edit"
                     type="blue"
-                    onPress={() => setIsEditingName(true)}
+                    onPress={handleEditName}
                   />
                 </>
               )}
@@ -430,7 +432,7 @@ export default function Settings() {
                   <RoundedButton
                     icon="edit"
                     type="blue"
-                    onPress={() => setIsEditingBirthday(true)}
+                    onPress={handleEditBirthday}
                   />
                 </>
               )}
@@ -650,6 +652,33 @@ export default function Settings() {
               />
             </TouchableOpacity>
           </SectionCard>
+
+          {/* ── Developer ── */}
+          {__DEV__ && (
+            <>
+              <ThemedText type="label" className="mb-3 ml-2 mt-6">
+                Developer
+              </ThemedText>
+
+              <SectionCard>
+                <TouchableOpacity
+                  className="flex-row items-center px-4 py-4"
+                  onPress={() => router.push("/devTools")}
+                  activeOpacity={0.7}
+                >
+                  <IconBox name="build" color={Colors[theme].accentPurple} />
+                  <ThemedText className="ml-3 flex-1 text-base">
+                    Developer Tools
+                  </ThemedText>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={22}
+                    color={Colors[theme].mutedText}
+                  />
+                </TouchableOpacity>
+              </SectionCard>
+            </>
+          )}
         </ScrollView>
       </ThemedView>
 

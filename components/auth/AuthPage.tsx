@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, useColorScheme, View } from "react-native";
+import { Text, View } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
 
 import {
-  FirebaseAuthTypes,
   getAuth,
   onAuthStateChanged,
 } from "@react-native-firebase/auth";
+import type { User } from "@/lib/firebase/authTypes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Link, router } from "expo-router";
 import { Colors } from "../../constants/Colors";
@@ -17,14 +18,19 @@ import AuthButtons from "./AuthButtons";
 
 const queryClient = new QueryClient();
 
-export default function AuthPage() {
+type AuthPageProps = {
+  /** Shows the page to someone already signed in, without redirecting them. */
+  isPreview?: boolean;
+};
+
+export default function AuthPage({ isPreview = false }: AuthPageProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
   const [initializing, setInitializing] = useState(true);
-  const [user, setUser] = useState<FirebaseAuthTypes.User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   const handleAuthStateChanged = useCallback(
-    (user: FirebaseAuthTypes.User | null) => {
+    (user: User | null) => {
       setUser(user);
       if (initializing) setInitializing(false);
     },
@@ -34,7 +40,7 @@ export default function AuthPage() {
   useEffect(() => {
     let isActive = true;
 
-    if (user) {
+    if (user && !isPreview) {
       // A newly created account has no name or gender yet, so it lands on
       // onboarding; a returning user goes straight into the app. replace()
       // rather than push(), so sign-in is not left on the back stack for the
@@ -57,7 +63,7 @@ export default function AuthPage() {
       isActive = false;
       subscriber();
     };
-  }, [user, handleAuthStateChanged]);
+  }, [user, isPreview, handleAuthStateChanged]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -107,7 +113,7 @@ export default function AuthPage() {
               glance.
             </Text>
 
-            <AuthButtons />
+            <AuthButtons disabled={isPreview} />
 
             <View className="mt-5 flex-row flex-wrap justify-center gap-2">
               {["Workout logging", "Daily labels"].map((feature) => (

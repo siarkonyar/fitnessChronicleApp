@@ -26,13 +26,14 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { z } from "zod";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 
 export default function Index() {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const theme = useColorScheme() ?? "light";
   const queryClient = useQueryClient();
   const { handleQueryError, handleMutationError } = useServerErrorHandler();
@@ -95,13 +96,6 @@ export default function Index() {
   });
   const [isRepsFixed, setIsRepsFixed] = useState(false);
 
-  useEffect(() => {
-    getDefaultRepType().then(setIsRepsFixed);
-    if (!copySets) {
-      getDefaultMeasurement().then(setMeasurement);
-    }
-  }, [copySets]);
-
   const [isLogging, setIsLogging] = useState(false);
   const [measurement, setMeasurement] = useState<
     "kg" | "lbs" | "time" | "distance" | "steps"
@@ -123,6 +117,13 @@ export default function Index() {
     }
     return "kg";
   });
+
+  useEffect(() => {
+    getDefaultRepType().then(setIsRepsFixed);
+    if (!copySets) {
+      getDefaultMeasurement().then(setMeasurement);
+    }
+  }, [copySets]);
 
   // Track previous length
   const prevLengthRef = useRef(sets.length);
