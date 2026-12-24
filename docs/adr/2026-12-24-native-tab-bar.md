@@ -10,7 +10,7 @@ Issue #95 asks for a tab bar in iOS 26 Liquid Glass and, on Android, in current 
 
 ## Decision
 
-Use Expo Router's `NativeTabs`. The system draws the bar and its glass, and picks legible colours on iOS. Android gets the app's colours, with the selected label in the text colour because small orange text fails contrast. Home keeps the brand logo as its icon.
+Use Expo Router's `NativeTabs`. The system draws the bar and its glass, and picks legible colours on iOS. Android gets the app's colours, with the selected label in the text colour because small orange text fails contrast, and a solid orange pill behind the selected icon, because an orange icon on a pale orange pill has only 2.7:1. Home keeps the brand logo as its icon.
 
 `activityEnabled` is on. Native tabs mount every tab at launch, and Activity keeps hidden tabs from fetching, showing alerts, or announcing "Loading" before they are opened.
 
@@ -23,7 +23,9 @@ Use Expo Router's `NativeTabs`. The system draws the bar and its glass, and pick
 ## Changes
 
 - `app/(tabs)/_layout.tsx`: `NativeTabs` with visible labels. The iOS haptic is kept through `tabPress`.
-- Home, Calendar, and Profile scroll under the bar with automatic content insets.
+- Home and Calendar scroll under the bar with automatic content insets. Profile sets its own on iOS, because `scrollTo` ignores the automatic one and left the programs' end under the bar.
+- Home scrolls to the top when its tab is tapped again, through `useScrollToTop`; the system does this for the other tabs.
+- Exercise rows use one grey for both themes. Their `dark:` class caused a React error when the theme changed in a hidden tab.
 - AI coach: the composer rests above the bar, and directly above the keyboard when it is open.
 - Removed `HapticTab`, `TabBarBackground`, and the unused `ParallaxScrollView`.
 

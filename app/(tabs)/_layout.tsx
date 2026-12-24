@@ -9,8 +9,8 @@ import { ChatProvider } from "@/context/ChatContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { getHapticsEnabled } from "@/lib/offlineStorage";
 
-/** Hex alpha suffix: the active tab's pill and ripple are a wash of the highlight. */
-const ACTIVE_TAB_ALPHA = "29";
+/** Hex alpha suffix: the ripple is a wash of the highlight. */
+const RIPPLE_ALPHA = "29";
 
 /** Never rejects: a missing tap must not get in the way of changing tabs. */
 async function playTabHaptic(): Promise<void> {
@@ -28,21 +28,21 @@ async function playTabHaptic(): Promise<void> {
 /** Material 3 colours. iOS gets none: its glass picks legible ones by itself. */
 function androidBarProps(theme: keyof typeof Colors) {
   const colors = Colors[theme];
-  const activeWash = `${colors.highlight}${ACTIVE_TAB_ALPHA}`;
 
   return {
     backgroundColor: colors.tabBackGround,
     iconColor: {
       default: colors.tabIconDefault,
-      selected: colors.tabIconSelected,
+      // On the solid pill, like the text of the primary buttons and headers.
+      selected: colors.cardBackground,
     },
     labelStyle: {
       default: { color: colors.tabIconDefault },
       // Text this small needs more contrast than the orange has.
       selected: { color: colors.text },
     },
-    indicatorColor: activeWash,
-    rippleColor: activeWash,
+    indicatorColor: colors.highlight,
+    rippleColor: `${colors.highlight}${RIPPLE_ALPHA}`,
     labelVisibilityMode: "labeled",
   } as const;
 }
@@ -77,7 +77,11 @@ export default function TabLayout() {
             <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
             <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="profile">
+          <NativeTabs.Trigger
+            name="profile"
+            // Profile sets its own inset on iOS; this would add a second one.
+            disableAutomaticContentInsets={Platform.OS === "ios"}
+          >
             <NativeTabs.Trigger.Icon
               sf={{ default: "person", selected: "person.fill" }}
               md="person"

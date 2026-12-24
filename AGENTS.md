@@ -181,7 +181,8 @@ Inside `(tabs)/_layout.tsx`, tab screens are additionally wrapped in `ChatProvid
 The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 3 navigation bar on Android.
 
 - The system draws the bar. No JS code can measure it or draw behind it, and `useBottomTabBarHeight` throws. On iOS, `useSafeAreaInsets().bottom` inside a tab includes the bar; on Android `NativeTabs` ends the screen above it.
-- Give a tab screen's `ScrollView` `contentInsetAdjustmentBehavior="automatic"`, and put its padding on `contentContainerClassName`, so content scrolls under the glass and its end stays reachable.
+- Give a tab screen's `ScrollView` `contentInsetAdjustmentBehavior="automatic"`, and put its padding on `contentContainerClassName`, so content scrolls under the glass and its end stays reachable. A screen that calls `scrollTo` near its end needs an explicit `contentInset` instead, as Profile does: React Native's `scrollTo` ignores the automatic one.
+- Do not use `dark:` classes in tab screens. When the theme changes, NativeWind updates them in hidden tabs too, and React can report an error (seen with exercise rows). Use `Colors[theme]` or one grey that suits both themes.
 - Native tabs mount every tab at launch. Keep `activityEnabled`, which stops hidden tabs from running effects; effects run again each time a tab is opened.
 
 ### Route structure (`app/`)

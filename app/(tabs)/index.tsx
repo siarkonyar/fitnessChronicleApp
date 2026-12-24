@@ -24,9 +24,14 @@ import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
 import { labelAssignmentByDateQuery } from "@/lib/queries/label";
 import { streakQuery } from "@/lib/queries/streak";
 import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useScrollToTop } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   SafeAreaView,
@@ -66,6 +71,10 @@ export default function HomeScreen() {
   const { handleQueryError } = useServerErrorHandler();
   const [refreshing, setRefreshing] = useState(false);
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // The system scrolls the other tabs to the top when their tab is tapped
+  // again, but it does not find this scroll view below the header.
+  useScrollToTop(scrollRef);
   const { activeProgram, isLoading: isProgramLoading } =
     useActiveProgramContext();
   const { user } = useAuth();
@@ -129,6 +138,7 @@ export default function HomeScreen() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerClassName="pb-6"
           // Room for the tab bar. The system finds only a scroll view that is

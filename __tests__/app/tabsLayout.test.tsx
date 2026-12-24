@@ -8,6 +8,7 @@ import { Platform } from "react-native";
 
 const mockGetHapticsEnabled = jest.fn();
 const mockNativeTabs = jest.fn();
+const mockTrigger = jest.fn();
 
 jest.mock("expo-router/native-tabs", () => {
   const { Text: MockText, View: MockView } = jest.requireActual("react-native");
@@ -16,6 +17,7 @@ jest.mock("expo-router/native-tabs", () => {
     return <MockView>{props.children}</MockView>;
   }
   function Trigger(props: { name: string; children: React.ReactNode }) {
+    mockTrigger(props);
     return <MockView testID={`tab-${props.name}`}>{props.children}</MockView>;
   }
   Trigger.Icon = function Icon() {
@@ -95,14 +97,30 @@ test("uses the app's colours on Android", async () => {
     backgroundColor: Colors.light.tabBackGround,
     iconColor: {
       default: Colors.light.tabIconDefault,
-      selected: Colors.light.tabIconSelected,
+      selected: Colors.light.cardBackground,
     },
+    indicatorColor: Colors.light.highlight,
     labelStyle: {
       default: { color: Colors.light.tabIconDefault },
       selected: { color: Colors.light.text },
     },
     labelVisibilityMode: "labeled",
   });
+});
+
+// Profile adds its own inset on iOS. On Android the automatic one is the only
+// thing that keeps its content above the bar.
+test.each([
+  ["ios", true],
+  ["android", false],
+] as const)("Profile's automatic inset on %s: switched off = %s", async (os, isOff) => {
+  jest.replaceProperty(Platform, "OS", os);
+
+  await render(<TabLayout />);
+
+  expect(mockTrigger).toHaveBeenCalledWith(
+    expect.objectContaining({ name: "profile", disableAutomaticContentInsets: isOff }),
+  );
 });
 
 test("gives a medium tap when a tab is pressed", async () => {
