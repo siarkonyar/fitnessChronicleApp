@@ -20,12 +20,14 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function Profile() {
   const [refreshing, setRefreshing] = useState(false);
   const theme = useColorScheme() ?? "light";
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [programsY, setProgramsY] = useState(0);
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const isPageLoading = useFirstLoad([
@@ -51,7 +53,11 @@ export default function Profile() {
   return (
     <SkeletonScope loading={isPageLoading} fill>
       <ScrollView
-        className="px-4 py-6"
+        contentContainerClassName="px-4 py-6"
+        // Room for the tab bar on iOS. Not the automatic inset the other tabs
+        // use: scrollTo ignores that one and stops with the end under the bar.
+        contentInsetAdjustmentBehavior="never"
+        contentInset={{ bottom: insets.bottom }}
         ref={scrollRef}
         refreshControl={
           <RefreshControl
