@@ -54,7 +54,7 @@ export default function App() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseNames.all,
+        queryKey: queryKeys.streak.all,
       });
     },
   });

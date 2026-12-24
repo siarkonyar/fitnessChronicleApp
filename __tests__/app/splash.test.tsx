@@ -4,6 +4,7 @@ import {
   createTestQueryClient,
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
+import { queryKeys } from "@/constants/QueryKeys";
 import { act, render } from "@testing-library/react-native";
 import React from "react";
 
@@ -103,4 +104,18 @@ test("waits for a signed-in user", async () => {
   await pause();
 
   expect(mockUpdateStreak).toHaveBeenCalledTimes(1);
+});
+
+test("has the streak read again after the update", async () => {
+  const client = createTestQueryClient();
+  client.setQueryData(queryKeys.streak.all, 4);
+  client.setQueryData(queryKeys.exerciseNames.all, ["bench"]);
+
+  await render(<Splash />, { wrapper: queryWrapper(client) });
+  await pause();
+
+  const isInvalidated = (key: readonly string[]) =>
+    client.getQueryState(key)?.isInvalidated;
+  expect(isInvalidated(queryKeys.streak.all)).toBe(true);
+  expect(isInvalidated(queryKeys.exerciseNames.all)).toBe(false);
 });
