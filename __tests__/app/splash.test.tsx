@@ -1,14 +1,16 @@
-/** Splash: checks for a dead streak once per launch, for a signed-in user. */
+/** Splash: picks the first screen, and checks for a dead streak once per launch. */
 import Splash from "@/app/index";
 import {
   createTestQueryClient,
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
 import { queryKeys } from "@/constants/QueryKeys";
-import { act, render } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import React from "react";
 
 const mockUpdateStreak = jest.fn();
+const mockRedirect = jest.fn();
+const mockGetSignedInRoute = jest.fn();
 let mockIsAuthenticated = true;
 let mockRenders = 0;
 
@@ -21,7 +23,15 @@ jest.mock("@/hooks/useColorScheme", () => ({
     return "light";
   },
 }));
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: string }) => {
+    mockRedirect(href);
+    return null;
+  },
+}));
+jest.mock("@/lib/startRoute", () => ({
+  getSignedInRoute: () => mockGetSignedInRoute(),
+}));
 jest.mock("@/context/AuthContext", () => ({
   useAuth: () => ({
     isAuthenticated: mockIsAuthenticated,
@@ -40,26 +50,9 @@ jest.mock("@/hooks/useServerErrorHandler", () => ({
 jest.mock("@/lib/firebase/streaks", () => ({
   updateStreak: () => mockUpdateStreak(),
 }));
-jest.mock("@/lib/firebase/user", () => ({ getUserProfile: jest.fn() }));
 jest.mock("@/lib/firebase/exercise", () => ({}));
 jest.mock("@/lib/firebase/label", () => ({}));
 jest.mock("@/components/LogoIcon", () => () => null);
-// The logo's fade needs the native runtime.
-jest.mock("react-native-reanimated", () => {
-  const { View } = jest.requireActual("react-native");
-  const { useState } = jest.requireActual("react");
-  return {
-    __esModule: true,
-    default: { View },
-    Easing: { in: () => undefined, out: () => undefined, quad: undefined },
-    runOnJS: (callback: unknown) => callback,
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: number) =>
-      useState(() => ({ value, set: () => undefined }))[0],
-    withTiming: (value: number) => value,
-  };
-});
-
 /** Long enough for a repeating update to show itself. */
 const pause = () =>
   act(async () => {
@@ -73,6 +66,8 @@ beforeEach(() => {
   mockRenders = 0;
   mockIsAuthenticated = true;
   mockUpdateStreak.mockReset().mockResolvedValue(undefined);
+  mockRedirect.mockReset();
+  mockGetSignedInRoute.mockReset().mockReturnValue(new Promise(() => undefined));
 });
 
 test("updates the streak once, however often the splash renders", async () => {
@@ -118,4 +113,28 @@ test("has the streak read again after the update", async () => {
     client.getQueryState(key)?.isInvalidated;
   expect(isInvalidated(queryKeys.streak.all)).toBe(true);
   expect(isInvalidated(queryKeys.exerciseNames.all)).toBe(false);
+});
+
+test("opens sign-in at once for a signed-out user", async () => {
+  mockIsAuthenticated = false;
+  await show();
+
+  expect(mockRedirect).toHaveBeenCalledWith("/signin");
+  expect(mockGetSignedInRoute).not.toHaveBeenCalled();
+});
+
+test("keeps the logo until a signed-in user's screen is known", async () => {
+  let resolveRoute: (route: string) => void = () => undefined;
+  mockGetSignedInRoute.mockReturnValue(
+    new Promise((resolve) => {
+      resolveRoute = resolve;
+    }),
+  );
+  await show();
+  await pause();
+  expect(screen.getByTestId("splash-logo")).toBeTruthy();
+  expect(mockRedirect).not.toHaveBeenCalled();
+
+  await act(async () => resolveRoute("/(tabs)"));
+  expect(mockRedirect).toHaveBeenCalledWith("/(tabs)");
 });

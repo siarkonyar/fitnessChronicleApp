@@ -195,7 +195,7 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 
 | Route | Purpose |
 |---|---|
-| `index.tsx` | Splash / auth redirect |
+| `index.tsx` | Start screen: picks the first route, under the native splash |
 | `signin.tsx` | Sign-in screen |
 | `(tabs)/` | Main tab bar (`NativeTabs`): Home (`index`), AI coach (`ai`), Calendar (`calendar`), Profile (`profile`) |
 | `(screens)/onboarding/` | Profile setup (name, birthday, gender, measurement unit), minimum-age validation, analytics consent |
@@ -207,6 +207,13 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 | `(screens)/deleteAccount/` | Account deletion flow |
 | `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
 | `offline/` | Offline home screen + offline `logExercise`, queued via AsyncStorage |
+
+### Startup splash
+
+The native splash covers the app until the first screen is drawn, so startup never shows an empty screen.
+
+- `app/_layout.tsx` calls `holdSplash()`; `useSplashHandoff` hides the splash for every screen except sign-in, which hides it when its background image has loaded. `MAX_SPLASH_MS` is the limit if neither happens.
+- Do not add fixed delays to the start screen, and give anything it waits for a time limit, as `lib/startRoute.ts` does.
 
 ### Developer Tools (`app/(screens)/devTools/`)
 

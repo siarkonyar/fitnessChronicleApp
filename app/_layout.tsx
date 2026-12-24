@@ -6,6 +6,7 @@ import { ConnectivityProvider } from "@/context/ConnectivityContext";
 import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
+import { useSplashHandoff } from "@/hooks/useSplashHandoff";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import NetInfo from "@react-native-community/netinfo";
 import { getApp } from "@react-native-firebase/app";
@@ -23,10 +24,14 @@ import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect, useState } from "react";
 import { CACHE_MAX_AGE_MS, createAccountQueryCache } from "@/lib/queryCache";
 import { posthog } from "@/lib/analytics/posthog";
+import { holdSplash } from "@/lib/splashScreen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import "../global.css";
+
+// Fonts and auth render nothing while they load, so the splash covers them.
+holdSplash();
 
 onlineManager.setEventListener((setOnline) => {
   return NetInfo.addEventListener((state) => {
@@ -35,7 +40,7 @@ onlineManager.setEventListener((setOnline) => {
 });
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
     BebasNeue: require("../assets/fonts/BebasNeue-Regular.ttf"),
     Inter: require("../assets/fonts/Inter/static/Inter_18pt-Medium.ttf"),
@@ -67,7 +72,8 @@ export default function RootLayout() {
     initAppCheck();
   }, []);
 
-  if (!loaded) {
+  // Without its fonts the app is still usable; without this it stays empty.
+  if (!loaded && !fontError) {
     return null;
   }
 
@@ -130,11 +136,12 @@ function AppSetup() {
   const { isAuthenticated } = useAuth();
   const colorScheme = useColorScheme();
 
-  // Both live here rather than in RootLayout because they need what only this
-  // component is inside: useScreenTracking reads the router via usePathname,
-  // which resolves only within the Stack tree below.
+  // These live here rather than in RootLayout because they need what only this
+  // component is inside: useScreenTracking and useSplashHandoff read the
+  // router, which resolves only within the Stack tree below.
   useAnalyticsConsent();
   useScreenTracking();
+  useSplashHandoff();
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
