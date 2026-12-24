@@ -1,8 +1,9 @@
 import { queryKeys } from "@/constants/QueryKeys";
 import { logEvent } from "@/lib/analytics/client";
 import { daysBetween, getTodayString } from "@/lib/dateUtils";
-import { getPrograms } from "@/lib/firebase/program";
-import { getUserSettings, updateUserSettings } from "@/lib/firebase/user";
+import { updateUserSettings } from "@/lib/firebase/user";
+import { programsQuery } from "@/lib/queries/program";
+import { userSettingsQuery } from "@/lib/queries/user";
 import { computeProgramDay } from "@/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
@@ -16,19 +17,13 @@ export function useActiveProgram() {
     data: settings,
     isLoading: isLoadingSettings,
     error: settingsError,
-  } = useQuery({
-    queryKey: queryKeys.userSettings.all,
-    queryFn: getUserSettings,
-  });
+  } = useQuery(userSettingsQuery());
 
   const {
     data: programs,
     isLoading: isLoadingPrograms,
     error: programsError,
-  } = useQuery({
-    queryKey: queryKeys.programs.all,
-    queryFn: getPrograms,
-  });
+  } = useQuery(programsQuery());
 
   useEffect(() => {
     if (settingsError) handleQueryError(settingsError);

@@ -1,3 +1,5 @@
+import { Feather } from "@/components/ui/Icons";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -6,11 +8,10 @@ import { logEvent } from "@/lib/analytics/client";
 import { deleteExerciseLog } from "@/lib/firebase/exercise";
 import { deleteOfflineExercise } from "@/lib/offlineStorage";
 import { ExerciseLogWithIdSchema } from "@/types/types";
-import { Feather } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React from "react";
-import { Alert, Text, TouchableOpacity } from "react-native";
+import { Alert, TouchableOpacity } from "react-native";
 import { z } from "zod";
 import Card from "../Card";
 import { ThemedText } from "../ThemedText";
@@ -97,7 +98,9 @@ export default function GetExerciseCard({
     >
       <Card type="exercise">
         <ThemedView className="flex-row z-10 items-center justify-between">
-          <Text className="text-sm text-gray-500">{index! + 1}.</Text>
+          <SkeletonText className="text-sm text-gray-500">
+            {index! + 1}.
+          </SkeletonText>
           <ThemedView className="z-10 flex-row items-center gap-3 m-0 p-0">
             {editable && (
               <TouchableOpacity
@@ -176,7 +179,9 @@ export default function GetExerciseCard({
                     className="flex-row justify-between w-full border-b border-gray-300 dark:border-gray-700 mb-1 pb-1"
                   >
                     <ThemedText>
-                      <Text style={{ color: setColor }}>{setDisplay}</Text>
+                      <SkeletonText style={{ color: setColor }}>
+                        {setDisplay}
+                      </SkeletonText>
                       {" set: "}
                     </ThemedText>
                     <ThemedText>

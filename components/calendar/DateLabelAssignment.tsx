@@ -1,25 +1,19 @@
 import { ThemedText } from "@/components/ThemedText";
+import { Feather } from "@/components/ui/Icons";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { formatDateAsString } from "@/lib/dateUtils";
 import { logEvent } from "@/lib/analytics/client";
-import {
-  asignLabelToDay,
-  deleteAssignment,
-  getLabelAsignmentByDate,
-} from "@/lib/firebase/label";
+import { asignLabelToDay, deleteAssignment } from "@/lib/firebase/label";
+import { labelAssignmentByDateQuery } from "@/lib/queries/label";
 import { LabelSchema } from "@/types/types";
-import { Feather } from "@expo/vector-icons";
 import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useRef } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Button } from "../Button";
 import LabelCard from "../cards/LabelCard";
@@ -51,10 +45,9 @@ export default function DateLabelAssignment({
 
   const [isAssigningLabel, setIsAssigningLabel] = React.useState(false);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: queryKeys.labelAssignments.byDate(selectedDate),
-    queryFn: () => getLabelAsignmentByDate(selectedDate),
-  });
+  const { data, isLoading, error } = useQuery(
+    labelAssignmentByDateQuery(selectedDate),
+  );
 
   const invalidateLabelCaches = () => {
     queryClient.invalidateQueries({
@@ -112,31 +105,25 @@ export default function DateLabelAssignment({
     });
   }
 
-  if (isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center py-8">
-        <ThemedText className="text-center opacity-70">Loading...</ThemedText>
-      </View>
-    );
-  }
-
   return (
     <>
-      <ThemedView className="flex-row px-4 justify-center items-center">
-        {data ? (
-          <>
-            <LabelCard
-              label={data}
-              index={0}
-              onPress={() => bottomSheetModalRef.current?.present()}
-            />
-          </>
-        ) : (
-          <Button onPress={() => bottomSheetModalRef.current?.present()}>
-            {buttonText}
-          </Button>
-        )}
-      </ThemedView>
+      <SkeletonScope loading={isLoading}>
+        <ThemedView className="flex-row px-4 justify-center items-center">
+          {data ? (
+            <>
+              <LabelCard
+                label={data}
+                index={0}
+                onPress={() => bottomSheetModalRef.current?.present()}
+              />
+            </>
+          ) : (
+            <Button onPress={() => bottomSheetModalRef.current?.present()}>
+              {buttonText}
+            </Button>
+          )}
+        </ThemedView>
+      </SkeletonScope>
 
       <ThemedBottomSheetModal
         ref={bottomSheetModalRef}

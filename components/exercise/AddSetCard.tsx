@@ -1,12 +1,13 @@
 import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { ThemedView } from "@/components/ThemedView";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme.web";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { useCallback, useRef } from "react";
-import { Keyboard, Text, TouchableOpacity } from "react-native";
+import { Keyboard, TouchableOpacity } from "react-native";
 import Animated, { SlideOutRight } from "react-native-reanimated";
 import Card from "../Card";
 import HorizontalWheelPicker from "../HorizontalWheelPicker";
@@ -156,7 +157,9 @@ export const AddSetCard: React.FC<Props> = ({
               {/* Only show reps picker for kg and lbs measurements */}
               {(measurement === "kg" || measurement === "lbs") && (
                 <ThemedView className="flex-row items-center">
-                  <Text className="text-xl text-gray-500 w-16 mr-4">Reps:</Text>
+                  <SkeletonText className="text-xl text-gray-500 w-16 mr-4">
+                    Reps:
+                  </SkeletonText>
                   <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
                     {repType === "fixed" ? (
                       <ThemedTextInput
@@ -188,7 +191,7 @@ export const AddSetCard: React.FC<Props> = ({
               )}
               {!repsOnly && (
                 <ThemedView className="flex-row items-center mt-4">
-                  <Text className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
+                  <SkeletonText className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
                     {measurement === "kg"
                       ? "Kg:"
                       : measurement === "lbs"
@@ -198,7 +201,7 @@ export const AddSetCard: React.FC<Props> = ({
                           : measurement === "steps"
                             ? "Steps"
                             : ""}
-                  </Text>
+                  </SkeletonText>
                   <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
                     {measurement === "time" ? (
                       <>

@@ -3,18 +3,17 @@ import Card from "@/components/Card";
 import GetExerciseCard from "@/components/exercise/GetExerciseCard";
 import TextPill from "@/components/TextPill";
 import { ThemedText } from "@/components/ThemedText";
+import { Feather } from "@/components/ui/Icons";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
+import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
-import {
-  getLabelAsignmentByDate,
-  getPrevExercisesFromLabel,
-} from "@/lib/firebase/label";
-import { Feather } from "@expo/vector-icons";
+import { getPrevExercisesFromLabel } from "@/lib/firebase/label";
+import { labelAssignmentByDateQuery } from "@/lib/queries/label";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 
 export default function TodayLabelCard() {
@@ -23,13 +22,12 @@ export default function TodayLabelCard() {
 
   const today = new Date().toLocaleDateString("en-CA");
 
-  const { data: label, error: labelError } = useQuery({
-    queryKey: queryKeys.labelAssignments.byDate(today),
-    queryFn: () => getLabelAsignmentByDate(today),
-  });
+  const { data: label, error: labelError } = useQuery(
+    labelAssignmentByDateQuery(today),
+  );
 
   const {
-    data: prevExercises,
+    data: prevExercisesData,
     isLoading: isPrevLoading,
     error: prevError,
   } = useQuery({
@@ -37,6 +35,10 @@ export default function TodayLabelCard() {
     queryFn: () => getPrevExercisesFromLabel(label!),
     enabled: !!label,
   });
+
+  const prevExercises = isPrevLoading
+    ? SAMPLE_EXERCISE_LOGS
+    : prevExercisesData;
 
   useEffect(() => {
     if (labelError) handleQueryError(labelError);
@@ -55,7 +57,7 @@ export default function TodayLabelCard() {
       />
 
       {label && (
-        <View className="mt-4">
+        <SkeletonScope loading={isPrevLoading} className="mt-4">
           <View
             className="mb-4"
             style={{
@@ -81,14 +83,8 @@ export default function TodayLabelCard() {
             )}
           </View>
 
-          {isPrevLoading ? (
-            <ActivityIndicator
-              size="small"
-              color={Colors[theme].highlight}
-              className="my-4"
-            />
-          ) : prevExercises && prevExercises.length > 0 ? (
-            prevExercises
+          {prevExercises && prevExercises.length > 0 ? (
+            [...prevExercises]
               .sort(
                 (a, b) =>
                   timestampToMillis(a.createdAt) -
@@ -120,7 +116,7 @@ export default function TodayLabelCard() {
               </ThemedText>
             </View>
           )}
-        </View>
+        </SkeletonScope>
       )}
     </Card>
   );
