@@ -18,7 +18,9 @@ jest.mock("expo-router/native-tabs", () => {
   function Trigger(props: { name: string; children: React.ReactNode }) {
     return <MockView testID={`tab-${props.name}`}>{props.children}</MockView>;
   }
-  Trigger.Icon = () => null;
+  Trigger.Icon = function Icon() {
+    return null;
+  };
   Trigger.Label = function Label({ children }: { children: string }) {
     return <MockText>{children}</MockText>;
   };
