@@ -174,7 +174,7 @@ export const AddSetCard: React.FC<Props> = ({
                         blurOnSubmit
                         onSubmitEditing={() => Keyboard.dismiss()}
                         maxLength={6}
-                        className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl leading-[24px] w-full text-center"
+                        className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
                       />
                     ) : (
                       <ThemedView className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
@@ -216,7 +216,7 @@ export const AddSetCard: React.FC<Props> = ({
                           returnKeyType="done"
                           onSubmitEditing={() => Keyboard.dismiss()}
                           maxLength={6}
-                          className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl leading-[24px] w-full text-center"
+                          className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
                         />
                       </>
                     ) : (
@@ -231,7 +231,7 @@ export const AddSetCard: React.FC<Props> = ({
                         returnKeyType="done"
                         onSubmitEditing={() => Keyboard.dismiss()}
                         maxLength={6}
-                        className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl leading-[24px] w-full text-center"
+                        className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
                       />
                     )}
                   </ThemedView>
