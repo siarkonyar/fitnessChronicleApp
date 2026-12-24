@@ -178,13 +178,19 @@ AuthProvider                 ← Firebase auth state + signOut/deleteAccount
 
 Inside `(tabs)/_layout.tsx`, tab screens are additionally wrapped in `ChatProvider` → `ActiveProgramProvider` (AI chat state and the user's active program, both scoped to the authenticated tab bar).
 
+The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 3 navigation bar on Android.
+
+- The system draws the bar. No JS code can measure it or draw behind it, and `useBottomTabBarHeight` throws. On iOS, `useSafeAreaInsets().bottom` inside a tab includes the bar; on Android `NativeTabs` ends the screen above it.
+- Give a tab screen's `ScrollView` `contentInsetAdjustmentBehavior="automatic"`, and put its padding on `contentContainerClassName`, so content scrolls under the glass and its end stays reachable.
+- Native tabs mount every tab at launch. Keep `activityEnabled`, which stops hidden tabs from running effects; effects run again each time a tab is opened.
+
 ### Route structure (`app/`)
 
 | Route | Purpose |
 |---|---|
 | `index.tsx` | Splash / auth redirect |
 | `signin.tsx` | Sign-in screen |
-| `(tabs)/` | Main tab bar: Home (`index`), AI coach (`ai`), Calendar (`calendar`), Profile (`profile`) |
+| `(tabs)/` | Main tab bar (`NativeTabs`): Home (`index`), AI coach (`ai`), Calendar (`calendar`), Profile (`profile`) |
 | `(screens)/onboarding/` | Profile setup (name, birthday, gender, measurement unit), minimum-age validation, analytics consent |
 | `(screens)/logExercise/` | Log a new exercise |
 | `(screens)/editExercise/` | Edit an existing exercise log |
