@@ -66,6 +66,7 @@ export default {
         { iosDependencyManager: "spm" }
       ],
       "./plugins/ios/withFmtFix",
+      "./plugins/ios/withFunctionsEmulatorTokens",
       [
         "expo-splash-screen",
         {
