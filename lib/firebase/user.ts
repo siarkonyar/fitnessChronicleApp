@@ -44,7 +44,12 @@ export const getUserSettings = async (): Promise<UserSettings> => {
   }
 
   // Only the unit is required. Write just that, so nothing else is touched.
-  await setDoc(userRef, { measure: DEFAULT_MEASURE }, { merge: true });
+  // Not awaited: without a connection the write settles only after reconnecting,
+  // and screens would stay in their loading state until then. If it fails, the
+  // next read repairs the unit again.
+  setDoc(userRef, { measure: DEFAULT_MEASURE }, { merge: true }).catch(
+    (error: unknown) => console.warn("Saving the default unit failed:", error),
+  );
   return { measure: DEFAULT_MEASURE, ...rest };
 };
 

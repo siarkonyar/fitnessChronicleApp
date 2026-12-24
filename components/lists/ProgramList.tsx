@@ -2,13 +2,16 @@ import Card from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import ProgramCard from "@/components/cards/ProgramCard";
+import { Feather } from "@/components/ui/Icons";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_PROGRAMS } from "@/constants/skeletonSamples";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
-import { deleteProgram, getPrograms } from "@/lib/firebase/program";
-import { Feather } from "@expo/vector-icons";
+import { deleteProgram } from "@/lib/firebase/program";
+import { programsQuery } from "@/lib/queries/program";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useEffect } from "react";
@@ -28,14 +31,8 @@ export default function ProgramList({
   const queryClient = useQueryClient();
   const { handleQueryError, handleMutationError } = useServerErrorHandler();
 
-  const {
-    data: programs,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: queryKeys.programs.all,
-    queryFn: () => getPrograms(),
-  });
+  const { data, isLoading, error } = useQuery(programsQuery());
+  const programs = isLoading ? SAMPLE_PROGRAMS : data;
 
   useEffect(() => {
     if (error) handleQueryError(error);
@@ -109,38 +106,24 @@ export default function ProgramList({
     );
   }
 
-  if (isLoading) {
-    const loading = (
-      <ThemedView className="items-center justify-center py-8">
-        <ThemedText
-          className="text-base"
-          lightColor={Colors.light.mutedText}
-          darkColor={Colors.dark.mutedText}
-        >
-          Loading programs...
-        </ThemedText>
-      </ThemedView>
-    );
-
-    return bare ? loading : <Card>{loading}</Card>;
-  }
-
   if (bare) {
-    return <>{listContent}</>;
+    return <SkeletonScope loading={isLoading}>{listContent}</SkeletonScope>;
   }
 
   return (
-    <Card>
-      <ThemedView className="mb-2">
-        <ThemedText type="label">PROGRAMS</ThemedText>
-        <ThemedText type="subtitle">Your Programs</ThemedText>
-      </ThemedView>
-      <ThemedView>
-        <ScrollView className="max-h-96" keyboardShouldPersistTaps="handled">
-          {listContent}
-        </ScrollView>
-        {createButton}
-      </ThemedView>
-    </Card>
+    <SkeletonScope loading={isLoading}>
+      <Card>
+        <ThemedView className="mb-2">
+          <ThemedText type="label">PROGRAMS</ThemedText>
+          <ThemedText type="subtitle">Your Programs</ThemedText>
+        </ThemedView>
+        <ThemedView>
+          <ScrollView className="max-h-96" keyboardShouldPersistTaps="handled">
+            {listContent}
+          </ScrollView>
+          {createButton}
+        </ThemedView>
+      </Card>
+    </SkeletonScope>
   );
 }

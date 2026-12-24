@@ -44,3 +44,8 @@ export function useSubscriptionTier(): SubscriptionTier {
   // throwing, and the fallback covers it until the refetch lands.
   return data?.tier ?? FALLBACK_TIER;
 }
+
+/** Whether the server has yet to report a tier for the first time. */
+export function useIsSubscriptionTierLoading(): boolean {
+  return useQuery(aiUsageQueryOptions()).isLoading;
+}

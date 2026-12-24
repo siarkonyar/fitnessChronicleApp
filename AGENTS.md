@@ -220,7 +220,7 @@ Body-weight documents store a `measure` field alongside `weight`. `lib/firebase/
 
 Validate domain documents with Zod schemas in `types/types.ts`. Document schemas have `WithId` variants where a Firestore document ID is needed (e.g. `ExerciseLogWithIdSchema`); scalar and settings schemas do not all have one. Server equivalents live in `functions/src/data/schemas.ts` and request/response schemas in `functions/src/types.ts`; keep shared shapes aligned when changing them.
 
-Reuse query keys from `constants/QueryKeys.ts` and invalidate affected queries after mutations. AI usage query options are shared in `lib/ai/aiUsageQuery.ts` so chat, badges, and the settings plan card observe the same cache entry.
+Query options that more than one component needs live in `lib/queries/`, one file per domain; use them instead of repeating a key and its fetcher. Reuse query keys from `constants/QueryKeys.ts` and invalidate affected queries after mutations. AI usage query options are shared in `lib/ai/aiUsageQuery.ts` so chat, badges, and the settings plan card observe the same cache entry.
 
 ### AI coach (`lib/ai/`, `components/ai/`)
 
@@ -284,6 +284,18 @@ Infer domain types from Zod schemas with `z.infer<typeof SomeSchema>`. Key schem
 
 Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `AddLabelCard` and `LabelCard` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
 
+### Loading states (`components/ui/SkeletonScope.tsx`)
+
+A loading screen is the real screen drawn as a skeleton, never a second layout, so changing a layout changes its skeleton too.
+
+- **Wrap whatever waits for its first load in `<SkeletonScope loading={...}>`** (`fill` for a whole screen). Do not add spinners, "Loading..." text, or hand-made placeholders for it. Buttons that save something keep their spinners.
+- A scope without `fill` is only as tall as its content. Do not put `flex-1` on its direct child: the child gets squashed when something above it changes height.
+- `loading` means the first load only: use `useFirstLoad([...])` with the query options in `lib/queries/`, or `isLoading`; never `isFetching`. Cached data, errors, and offline show the normal screen.
+- While loading, render the same components with samples from `constants/skeletonSamples.ts`. Samples must never reach form state, the query cache, or a mutation.
+- Inside a scope use `ThemedText`, `SkeletonText` instead of `Text`, the icons in `components/ui/Icons.tsx`, `ThemedSwitch`, and the shared buttons and inputs. Any other coloured element adds `useSkeletonBlock()` last in its `style`, in a component below the scope rather than the one that renders it.
+- Add new screens to `PAGES` in `__tests__/app/skeletons.test.tsx`. It fails when text or an accent colour shows through, or when the skeleton and the loaded layout differ. Also list each request the page waits for in the "waits for each request it needs" test.
+- A read that a screen waits for must not wait for a write: without a connection, Firestore writes settle only after reconnecting.
+
 ### Styling
 
 NativeWind (Tailwind) for styling. Use `ThemedView`/`ThemedText` for theme-aware containers and text. Color scheme via `useColorScheme` hook.
@@ -300,5 +312,5 @@ NativeWind (Tailwind) for styling. Use `ThemedView`/`ThemedText` for theme-aware
 
 - Never hardcode hex values, RGB, or Tailwind color classes (e.g. `text-red-500`, `bg-blue-600`) for app colors.
 - Always read the current theme with `const theme = useColorScheme() ?? "light"` and reference `Colors[theme].<token>` (e.g. `Colors[theme].highlight`, `Colors[theme].danger`).
-- Available tokens: `text`, `background`, `tint`, `icon`, `tabIconDefault`, `tabIconSelected`, `calendarMarker`, `secondary`, `tabBackGround`, `cardBackground`, `cardBorderColor`, `inputBackground`, `input`, `separator`, `mutedText`, `highlight`, `accentBlue`, `accentPurple`, `accentTeal`, `success`, `warning`, `danger`, `elevation`, `transparent`.
+- Available tokens: `text`, `background`, `tint`, `icon`, `tabIconDefault`, `tabIconSelected`, `calendarMarker`, `secondary`, `tabBackGround`, `cardBackground`, `cardBorderColor`, `inputBackground`, `input`, `separator`, `mutedText`, `highlight`, `accentBlue`, `accentPurple`, `accentTeal`, `success`, `warning`, `danger`, `elevation`, `skeleton`, `transparent`.
 - Tailwind color classes are only acceptable for structural grays with no semantic meaning (e.g. `border-gray-200/50`) when no `Colors` token applies.

@@ -47,14 +47,14 @@ export default function App() {
     transform: [{ scale: scale.value }],
   }));
 
-  const updateStreakMutation = useMutation({
+  const { mutate: checkStreak } = useMutation({
     mutationFn: updateStreak,
     onError: (error) => {
       handleMutationError(error);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseNames.all,
+        queryKey: queryKeys.streak.all,
       });
     },
   });
@@ -156,13 +156,11 @@ export default function App() {
     return () => clearTimeout(timeoutId);
   }, [isAuthenticated, navigateAfterFade, opacity]);
 
+  // Once per launch. Depend on `mutate` alone: the mutation object is new on
+  // every render, so depending on it would send the update again and again.
   useEffect(() => {
-    try {
-      updateStreakMutation.mutate(new Date());
-    } catch (error) {
-      console.log(error);
-    }
-  }, [updateStreakMutation]);
+    if (isAuthenticated) checkStreak(new Date());
+  }, [isAuthenticated, checkStreak]);
 
   return (
     <>

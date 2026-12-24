@@ -1,10 +1,9 @@
 import TextPill from "@/components/TextPill";
+import { FontAwesome6 } from "@/components/ui/Icons";
 import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { getStreak } from "@/lib/firebase/streaks";
-import { FontAwesome6 } from "@expo/vector-icons";
+import { streakQuery } from "@/lib/queries/streak";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { View } from "react-native";
@@ -20,11 +19,7 @@ export default function StreakDisplay() {
 
   const userId = user.user?.uid;
 
-  const { data: streakValue = 0, error } = useQuery({
-    queryKey: queryKeys.streak.all,
-    queryFn: () => getStreak(), // getStreak expects 0 args
-    enabled: !!userId,
-  });
+  const { data: streakValue = 0, error } = useQuery(streakQuery(userId));
 
   if (error) handleQueryError(error);
 

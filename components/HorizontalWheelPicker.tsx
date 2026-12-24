@@ -1,14 +1,10 @@
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme.web";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Dimensions,
-  FlatList,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Dimensions, FlatList, TouchableOpacity, View } from "react-native";
 
 type Props = {
   items: readonly string[];
@@ -24,9 +20,10 @@ const HorizontalWheelPicker: React.FC<Props> = ({
   itemWidth = 60,
 }) => {
   const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
   const flatRef = useRef<FlatList<any>>(null);
   const [containerWidth, setContainerWidth] = useState<number>(
-    Dimensions.get("window").width
+    Dimensions.get("window").width,
   );
   const sidePadding = Math.max(0, (containerWidth - itemWidth) / 2);
 
@@ -53,7 +50,7 @@ const HorizontalWheelPicker: React.FC<Props> = ({
         const w = e.nativeEvent.layout.width || containerWidth;
         if (w && w !== containerWidth) setContainerWidth(w);
       }}
-      style={{ position: "relative" }}
+      style={[{ position: "relative" }, block]}
       className="bg-gray-200 dark:bg-gray-900 rounded-lg"
     >
       {/* Left fade gradient */}
@@ -65,6 +62,8 @@ const HorizontalWheelPicker: React.FC<Props> = ({
           bottom: 0,
           width: 80,
           zIndex: 1,
+          // The fades would show as page-coloured edges on a skeleton block.
+          opacity: block ? 0 : 1,
         }}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
@@ -83,6 +82,8 @@ const HorizontalWheelPicker: React.FC<Props> = ({
           bottom: 0,
           width: 80,
           zIndex: 1,
+          // The fades would show as page-coloured edges on a skeleton block.
+          opacity: block ? 0 : 1,
         }}
         start={{ x: 1, y: 0 }}
         end={{ x: 0, y: 0 }}
@@ -113,7 +114,9 @@ const HorizontalWheelPicker: React.FC<Props> = ({
         data={data}
         ListEmptyComponent={() => (
           <View style={{ width: itemWidth, alignItems: "center" }}>
-            <Text style={{ color: Colors[theme].mutedText }}>No items</Text>
+            <SkeletonText style={{ color: Colors[theme].mutedText }}>
+              No items
+            </SkeletonText>
           </View>
         )}
         keyExtractor={(item, idx) => `${item}-${idx}`}
@@ -165,7 +168,7 @@ const HorizontalWheelPicker: React.FC<Props> = ({
                   paddingVertical: 12,
                 }}
               >
-                <Text
+                <SkeletonText
                   style={{
                     fontSize: isSelected ? 18 : 14,
                     fontWeight: isSelected ? "700" : "500",
@@ -175,7 +178,7 @@ const HorizontalWheelPicker: React.FC<Props> = ({
                   }}
                 >
                   {String(item)}
-                </Text>
+                </SkeletonText>
               </View>
             </TouchableOpacity>
           );

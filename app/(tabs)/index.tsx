@@ -12,26 +12,47 @@ import ShareDayModal, {
 import { RoundedButton } from "@/components/RoundButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
+import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
+import { useAuth } from "@/context/AuthContext";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
-import { getExerciseLogByDate } from "@/lib/firebase/exercise";
+import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
+import { labelAssignmentByDateQuery } from "@/lib/queries/label";
+import { streakQuery } from "@/lib/queries/streak";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  RefreshControl,
-  ScrollView,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+
+/** The faint circles in the corners of the training card. */
+function CardGlow() {
+  const theme = useColorScheme() ?? "light";
+  const skeletonColor = useSkeletonBlock()?.backgroundColor;
+
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
+        style={{ backgroundColor: skeletonColor ?? Colors[theme].highlight }}
+      />
+      <View
+        pointerEvents="none"
+        className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
+        style={{ backgroundColor: skeletonColor ?? Colors[theme].secondary }}
+      />
+    </>
+  );
+}
 
 export default function HomeScreen() {
   const theme = useColorScheme() ?? "light";
@@ -45,18 +66,20 @@ export default function HomeScreen() {
   const { handleQueryError } = useServerErrorHandler();
   const [refreshing, setRefreshing] = useState(false);
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
-  const { activeProgram } = useActiveProgramContext();
+  const { activeProgram, isLoading: isProgramLoading } =
+    useActiveProgramContext();
+  const { user } = useAuth();
 
-  const {
-    data: logs,
-    isLoading,
-    error,
-  } = useQuery({
-    queryFn: () => getExerciseLogByDate(new Date().toLocaleDateString("en-CA")),
-    queryKey: queryKeys.exerciseLogs.byDate(
-      new Date().toLocaleDateString("en-CA"),
-    ),
-  });
+  const todayLogs = exerciseLogsByDateQuery(today);
+  const { data, isLoading: isLogsLoading, error } = useQuery(todayLogs);
+  const logs = isLogsLoading ? SAMPLE_EXERCISE_LOGS : data;
+
+  const isFirstLoad = useFirstLoad([
+    todayLogs,
+    streakQuery(user?.uid),
+    labelAssignmentByDateQuery(today),
+  ]);
+  const isPageLoading = isFirstLoad || isProgramLoading;
 
   useEffect(() => {
     if (error) {
@@ -73,127 +96,104 @@ export default function HomeScreen() {
     router.push("/(screens)/logExercise");
   };
 
-  if (isLoading) {
-    return (
-      <SafeAreaView
-        edges={["top"]}
-        className="flex-1 items-center justify-center"
-        style={{ backgroundColor: Colors[theme].background }}
-      >
-        <ActivityIndicator
-          size="large"
-          color={Colors[theme].highlight}
-          className="mb-4"
-        />
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView
       edges={["top"]}
       className="flex-1"
       style={{ backgroundColor: Colors[theme].background }}
     >
-      <View className="px-4 pt-2">
-        <View
-          className="mb-2 flex-row items-center justify-between"
-          style={{ paddingTop: insets.top > 0 ? 0 : 12 }}
-        >
-          <View className="flex-1 pr-4">
-            <View className="flex-row items-center">
-              <MyIcon size={32} color={Colors[theme].highlight} />
-              <ThemedText
-                lightColor={Colors[theme].highlight}
-                darkColor={Colors[theme].highlight}
-                type="title"
-                className="ml-1"
-              >
-                ercule
+      <SkeletonScope loading={isPageLoading} fill>
+        <View className="px-4 pt-2">
+          <View
+            className="mb-2 flex-row items-center justify-between"
+            style={{ paddingTop: insets.top > 0 ? 0 : 12 }}
+          >
+            <View className="flex-1 pr-4">
+              <View className="flex-row items-center">
+                <MyIcon size={32} color={Colors[theme].highlight} />
+                <ThemedText
+                  lightColor={Colors[theme].highlight}
+                  darkColor={Colors[theme].highlight}
+                  type="title"
+                  className="ml-1"
+                >
+                  ercule
+                </ThemedText>
+              </View>
+              <ThemedText className="text-sm opacity-70">
+                {readableDate}
               </ThemedText>
             </View>
-            <ThemedText className="text-sm opacity-70">
-              {readableDate}
-            </ThemedText>
+            <ChooseProgram />
           </View>
-          <ChooseProgram />
         </View>
-      </View>
 
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ paddingBottom: 140 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[Colors[theme].highlight]}
-            tintColor={Colors[theme].highlight}
-          />
-        }
-      >
-        <View className="px-4 pt-2">
-          <StreakDisplay />
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingBottom: 140 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors[theme].highlight]}
+              tintColor={Colors[theme].highlight}
+            />
+          }
+        >
+          <View className="px-4 pt-2">
+            <StreakDisplay />
 
-          <Card>
-            <View
-              pointerEvents="none"
-              className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
-              style={{ backgroundColor: Colors[theme].highlight }}
-            />
-            <View
-              pointerEvents="none"
-              className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
-              style={{ backgroundColor: Colors[theme].secondary }}
-            />
-            <View className="flex-row items-center justify-between mb-4">
-              <View>
-                <ThemedText type="label">Training dashboard</ThemedText>
-                <ThemedText type="subtitle">Log the work</ThemedText>
+            <Card>
+              <CardGlow />
+              <View className="flex-row items-center justify-between mb-4">
+                <View>
+                  <ThemedText type="label">Training dashboard</ThemedText>
+                  <ThemedText type="subtitle">Log the work</ThemedText>
+                </View>
+                {logs && logs.length > 0 && (
+                  <RoundedButton
+                    icon="upload"
+                    onPress={() => shareDayModalRef.current?.present()}
+                  />
+                )}
               </View>
-              {logs && logs.length > 0 && (
-                <RoundedButton
-                  icon="upload"
-                  onPress={() => shareDayModalRef.current?.present()}
-                />
+              {logs && logs.length > 0 ? (
+                <ThemedView>
+                  {[...logs]
+                    .sort(
+                      (a, b) =>
+                        timestampToMillis(a.createdAt) -
+                        timestampToMillis(b.createdAt),
+                    )
+                    .map((log, index) => (
+                      <GetExerciseCard
+                        key={index}
+                        exercise={log}
+                        index={index}
+                        deletable
+                        editable
+                      />
+                    ))}
+                </ThemedView>
+              ) : (
+                <></>
               )}
-            </View>
-            {logs && logs.length > 0 ? (
-              <ThemedView>
-                {logs
-                  .sort(
-                    (a, b) =>
-                      timestampToMillis(a.createdAt) -
-                      timestampToMillis(b.createdAt),
-                  )
-                  .map((log, index) => (
-                    <GetExerciseCard
-                      key={index}
-                      exercise={log}
-                      index={index}
-                      deletable
-                      editable
-                    />
-                  ))}
-              </ThemedView>
-            ) : (
-              <></>
-            )}
-            <View className="mt-4 flex-row items-center gap-3">
-              <View className="flex-1">
-                <Button type="primary" onPress={handleNavigateToExercise}>
-                  Log Exercise
-                </Button>
+              <View className="mt-4 flex-row items-center gap-3">
+                <View className="flex-1">
+                  <Button type="primary" onPress={handleNavigateToExercise}>
+                    Log Exercise
+                  </Button>
+                </View>
               </View>
-            </View>
-          </Card>
+            </Card>
 
-          {activeProgram ? <ChooseProgramDay /> : null}
+            {activeProgram || isProgramLoading ? <ChooseProgramDay /> : null}
 
-          <TodayLabelCard />
-        </View>
-      </ScrollView>
-      {logs && logs.length > 0 && (
+            <TodayLabelCard />
+          </View>
+        </ScrollView>
+      </SkeletonScope>
+      {!isLogsLoading && logs && logs.length > 0 && (
         <ShareDayModal ref={shareDayModalRef} logs={logs} date={today} />
       )}
     </SafeAreaView>

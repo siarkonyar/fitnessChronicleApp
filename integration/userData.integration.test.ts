@@ -177,6 +177,9 @@ describe("streaks", () => {
 describe("settings", () => {
   test("a new user gets kg written as their default", async () => {
     expect(await getUserSettings()).toEqual({ measure: "kg" });
+
+    // The answer does not wait for the write, so give it time to arrive.
+    await waitFor(async () => (await readAsAdmin(`users/${user.uid}`)) !== undefined);
     expect(await readAsAdmin(`users/${user.uid}`)).toEqual({ measure: "kg" });
   });
 

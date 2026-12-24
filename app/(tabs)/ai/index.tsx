@@ -34,6 +34,7 @@ export default function AIScreen() {
     sendMessage,
     isSending,
     percentUsed,
+    isUsageLoading,
     sendError,
     isQuotaExhausted,
   } = useChatContext();
@@ -143,7 +144,7 @@ export default function AIScreen() {
       className="flex-1"
       style={{ backgroundColor: Colors[theme].background }}
     >
-      <UsageBar percentUsed={percentUsed} />
+      <UsageBar percentUsed={percentUsed} isLoading={isUsageLoading} />
       <ScrollView
         ref={scrollRef}
         className="flex-1 px-4"

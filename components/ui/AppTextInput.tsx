@@ -1,3 +1,4 @@
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { forwardRef, useState } from "react";
@@ -11,6 +12,7 @@ const AppTextInput = forwardRef<TextInputInstance, AppTextInputProps>(
     ref,
   ) {
     const theme = useColorScheme() ?? "light";
+    const block = useSkeletonBlock();
     const [isFocused, setIsFocused] = useState(false);
 
     const handleFocus: TextInputProps["onFocus"] = (e) => {
@@ -35,8 +37,9 @@ const AppTextInput = forwardRef<TextInputInstance, AppTextInputProps>(
             color: Colors[theme].text,
           },
           style,
+          block,
         ]}
-        placeholderTextColor={Colors[theme].mutedText}
+        placeholderTextColor={block?.color ?? Colors[theme].mutedText}
         onFocus={handleFocus}
         onBlur={handleBlur}
         {...props}

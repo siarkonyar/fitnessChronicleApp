@@ -39,8 +39,8 @@ export default function LabelCard({
     : ThemedTextInput;
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [editedLabel, setEditedLabel] = useState(label.label);
-  const [editedDescription, setEditedDescription] = useState(label.description);
+  const [editedLabel, setEditedLabel] = useState("");
+  const [editedDescription, setEditedDescription] = useState("");
 
   function handlePress() {
     if (!isEditing && onPress) {

@@ -71,7 +71,11 @@ export function useChatBox() {
   // Options come from one shared definition rather than being spelled out
   // here, because useSubscriptionTier reads the same key — see aiUsageQuery.ts
   // for why two inline copies are a render-order bug waiting to happen.
-  const { data: usage, error: usageError } = useQuery(aiUsageQueryOptions());
+  const {
+    data: usage,
+    error: usageError,
+    isLoading: isUsageLoading,
+  } = useQuery(aiUsageQueryOptions());
 
   // Optional-chained rather than destructured with a default, because the
   // persisted cache can rehydrate a bare number written by a build from before
@@ -225,6 +229,7 @@ export function useChatBox() {
     isSending: sendMessageMutation.isPending,
     clearChat,
     percentUsed,
+    isUsageLoading,
     sendError: bannerMessage,
     isQuotaExhausted,
   };

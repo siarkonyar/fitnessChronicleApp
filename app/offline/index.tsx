@@ -3,25 +3,18 @@ import GetExerciseCard from "@/components/exercise/GetExerciseCard";
 import MyIcon from "@/components/LogoIcon";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { MaterialIcons } from "@/components/ui/Icons";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_OFFLINE_EXERCISES } from "@/constants/skeletonSamples";
 import { useConnectivity } from "@/context/ConnectivityContext";
 import { getOfflineExercises, OfflineExercise } from "@/lib/offlineStorage";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router, useFocusEffect } from "expo-router";
 import * as Updates from "expo-updates";
 import React, { useCallback, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const formatDateForDisplay = (dateString: string): string => {
   const today = new Date();
@@ -33,17 +26,17 @@ const formatDateForDisplay = (dateString: string): string => {
   const todayDate = new Date(
     today.getFullYear(),
     today.getMonth(),
-    today.getDate()
+    today.getDate(),
   );
   const yesterdayDate = new Date(
     yesterday.getFullYear(),
     yesterday.getMonth(),
-    yesterday.getDate()
+    yesterday.getDate(),
   );
   const exerciseDateOnly = new Date(
     exerciseDate.getFullYear(),
     exerciseDate.getMonth(),
-    exerciseDate.getDate()
+    exerciseDate.getDate(),
   );
 
   if (exerciseDateOnly.getTime() === todayDate.getTime()) {
@@ -66,7 +59,7 @@ const formatDateForDisplay = (dateString: string): string => {
 };
 
 const groupExercisesByDate = (
-  exercises: OfflineExercise[]
+  exercises: OfflineExercise[],
 ): { [key: string]: OfflineExercise[] } => {
   return exercises.reduce(
     (groups, exercise) => {
@@ -75,15 +68,16 @@ const groupExercisesByDate = (
       groups[date].push(exercise);
       return groups;
     },
-    {} as { [key: string]: OfflineExercise[] }
+    {} as { [key: string]: OfflineExercise[] },
   );
 };
 
 export default function OfflineScreen() {
   const insets = useSafeAreaInsets();
   const theme = useColorScheme() ?? "light";
-  const [logs, setLogs] = useState<OfflineExercise[]>([]);
+  const [savedLogs, setSavedLogs] = useState<OfflineExercise[]>([]);
   const [loading, setLoading] = useState(true);
+  const logs = loading ? SAMPLE_OFFLINE_EXERCISES : savedLogs;
   const [retrying, setRetrying] = useState(false);
   const { isOnline, refresh } = useConnectivity();
 
@@ -111,7 +105,7 @@ export default function OfflineScreen() {
   const loadOfflineExercises = async () => {
     try {
       const exercises = await getOfflineExercises();
-      setLogs(exercises);
+      setSavedLogs(exercises);
     } catch (error) {
       console.error("Failed to load offline exercises:", error);
     } finally {
@@ -123,7 +117,7 @@ export default function OfflineScreen() {
   useFocusEffect(
     useCallback(() => {
       loadOfflineExercises();
-    }, [])
+    }, []),
   );
 
   const handleRetryConnection = async () => {
@@ -154,7 +148,7 @@ export default function OfflineScreen() {
         Alert.alert(
           "Connection Failed",
           "Unable to establish internet connection. Please check your network settings and try again.",
-          [{ text: "OK" }]
+          [{ text: "OK" }],
         );
       }
     } catch (error) {
@@ -169,23 +163,8 @@ export default function OfflineScreen() {
     }
   };
 
-  if (loading) {
-    return (
-      <SafeAreaView
-        edges={["top"]}
-        className="flex-1 items-center justify-center"
-      >
-        <ActivityIndicator
-          size="large"
-          color={Colors[theme].highlight}
-          className="mb-4"
-        />
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <>
+    <SkeletonScope loading={loading} fill>
       <ThemedView
         className="px-4 pb-3 justify-between flex-row"
         style={{ paddingTop: insets.top }}
@@ -242,13 +221,13 @@ export default function OfflineScreen() {
           {(() => {
             const grouped = groupExercisesByDate(logs);
             const sortedDates = Object.keys(grouped).sort(
-              (a, b) => new Date(b).getTime() - new Date(a).getTime()
+              (a, b) => new Date(b).getTime() - new Date(a).getTime(),
             );
             return sortedDates.map((date) => {
               const sortedExercises = grouped[date].sort(
                 (a, b) =>
                   new Date(b.timestamp).getTime() -
-                  new Date(a.timestamp).getTime()
+                  new Date(a.timestamp).getTime(),
               );
               return (
                 <View key={date} className="mb-6">
@@ -276,6 +255,6 @@ export default function OfflineScreen() {
           </ThemedText>
         </ThemedView>
       )}
-    </>
+    </SkeletonScope>
   );
 }

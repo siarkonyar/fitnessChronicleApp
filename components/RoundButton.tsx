@@ -1,5 +1,6 @@
+import { Feather, type FeatherIconName } from "@/components/ui/Icons";
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
-import { Feather } from "@expo/vector-icons";
 import React from "react";
 import {
   Pressable,
@@ -12,7 +13,7 @@ import {
 export type RoundedButtonProps = Omit<PressableProps, "children"> & {
   type?: "default" | "blue" | "danger" | "success";
   textStyle?: TextStyle;
-  icon: keyof typeof Feather.glyphMap;
+  icon: FeatherIconName;
   onPress?: (id: string) => void;
 };
 
@@ -22,11 +23,16 @@ export function RoundedButton({
   icon,
   textStyle,
   onPress,
+  disabled = false,
   ...rest
 }: RoundedButtonProps) {
+  const block = useSkeletonBlock();
+
   return (
     <Pressable
       onPress={onPress}
+      // The scope blocks touches; this also stops a hardware keyboard.
+      disabled={disabled || block !== null}
       style={[
         styles.baseButton,
         type === "default" && styles.defaultButton,
@@ -34,6 +40,7 @@ export function RoundedButton({
         type === "danger" && styles.dangerButton,
         type === "success" && styles.successButton,
         style as ViewStyle,
+        block,
       ]}
       className="p-2 rounded-full ml-1 active:opacity-70"
       {...rest}

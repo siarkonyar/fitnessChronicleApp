@@ -1,7 +1,12 @@
 import { ThemedText } from "@/components/ThemedText";
-import { Skeleton } from "@/components/ui/Skeleton";
+import {
+  SkeletonScope,
+  useIsSkeleton,
+  useSkeletonBlock,
+} from "@/components/ui/SkeletonScope";
 import SubscriptionBadge from "@/components/ui/SubscriptionBadge";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_PLAN_SUMMARY } from "@/constants/skeletonSamples";
 import {
   TIER_BORDER_ALPHA,
   TIER_CONFIG,
@@ -26,26 +31,29 @@ export default function PlanUsageCard() {
   const { data, isFetching } = useQuery(aiUsageQueryOptions());
   const state = toPlanCardState(data, isFetching, new Date());
 
-  switch (state.kind) {
-    case "content":
-      return <PlanCardContent summary={state.summary} />;
-    case "loading":
-      return <PlanCardSkeleton />;
-    case "error":
-      return <PlanCardError />;
-  }
+  if (state.kind === "error") return <PlanCardError />;
+
+  const isLoading = state.kind === "loading";
+  return (
+    <SkeletonScope loading={isLoading} label="Loading your plan">
+      <PlanCardContent
+        summary={isLoading ? SAMPLE_PLAN_SUMMARY : state.summary}
+      />
+    </SkeletonScope>
+  );
 }
 
 interface CardShellProps {
-  /** A tier colour for the glow; omitted for the neutral loading/error card. */
+  /** A tier colour for the glow; omitted for the neutral error card. */
   accent?: string;
-  accessibilityLabel?: string;
   children: React.ReactNode;
 }
 
 /** Style A: the badge's gradient and border, scaled up to a card. */
-function CardShell({ accent, accessibilityLabel, children }: CardShellProps) {
+function CardShell({ accent: tierAccent, children }: CardShellProps) {
   const theme = useColorScheme() ?? "light";
+  // The tier is unknown while loading, so the card stays neutral.
+  const accent = useIsSkeleton() ? undefined : tierAccent;
 
   return (
     <View
@@ -56,8 +64,6 @@ function CardShell({ accent, accessibilityLabel, children }: CardShellProps) {
           ? `${accent}${TIER_BORDER_ALPHA}`
           : Colors[theme].cardBorderColor,
       }}
-      accessible={accessibilityLabel !== undefined}
-      accessibilityLabel={accessibilityLabel}
     >
       {accent && (
         <LinearGradient
@@ -77,6 +83,7 @@ function CardShell({ accent, accessibilityLabel, children }: CardShellProps) {
 
 function PlanCardContent({ summary }: { summary: PlanSummary }) {
   const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
   const accent = Colors[theme][TIER_CONFIG[summary.tier].accentToken];
 
   return (
@@ -101,16 +108,21 @@ function PlanCardContent({ summary }: { summary: PlanSummary }) {
 
       <View
         className="h-2 mt-3 overflow-hidden rounded-full"
-        style={{ backgroundColor: Colors[theme].inputBackground }}
+        style={[{ backgroundColor: Colors[theme].inputBackground }, block]}
       >
         <View
           className="h-full rounded-full"
-          style={{ width: `${summary.percentUsed}%`, backgroundColor: accent }}
+          style={[
+            { width: `${summary.percentUsed}%`, backgroundColor: accent },
+            block,
+          ]}
         />
       </View>
 
       <View className="mt-3">
-        {summary.resetsOn && <PlanRow label="Resets" value={summary.resetsOn} />}
+        {summary.resetsOn && (
+          <PlanRow label="Resets" value={summary.resetsOn} />
+        )}
         {summary.activeUntil && (
           <PlanRow label="Active until" value={summary.activeUntil} />
         )}
@@ -131,24 +143,6 @@ function PlanRow({ label, value }: { label: string; value: string }) {
       </ThemedText>
       <ThemedText className="text-sm">{value}</ThemedText>
     </View>
-  );
-}
-
-/** Same layout and height as the content, so nothing jumps on arrival. */
-function PlanCardSkeleton() {
-  return (
-    <CardShell accessibilityLabel="Loading your plan">
-      <View className="flex-row items-center justify-between">
-        <Skeleton className="h-6 w-[54px] rounded-xl" />
-        <Skeleton className="h-4 w-24 rounded-md" />
-      </View>
-      <Skeleton className="h-9 w-40 rounded-lg mt-4" />
-      <Skeleton className="h-2 w-full rounded-full mt-3" />
-      <View className="mt-3">
-        <Skeleton className="h-4 w-full rounded-md mt-1" />
-        <Skeleton className="h-4 w-full rounded-md mt-1" />
-      </View>
-    </CardShell>
   );
 }
 

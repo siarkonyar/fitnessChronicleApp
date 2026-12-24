@@ -1,11 +1,14 @@
+import { Feather } from "@/components/ui/Icons";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_LABELS } from "@/constants/skeletonSamples";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
-import { addLabel, getAllLabels } from "@/lib/firebase/label";
+import { addLabel } from "@/lib/firebase/label";
+import { labelsQuery } from "@/lib/queries/label";
 import { LabelWithIdSchema } from "@/types/types";
-import { Feather } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -40,18 +43,12 @@ export default function LabelList({
   const canSubmit =
     label.trim().length > 0 && description.trim().length > 0 && !isAdding;
 
-  const {
-    data: labelsRaw,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: queryKeys.labels.all,
-    queryFn: () => getAllLabels(),
-  });
+  const { data: labelsRaw, isLoading, error } = useQuery(labelsQuery());
 
-  const labels: LabelScheme[] = Array.isArray(labelsRaw)
+  const loadedLabels: LabelScheme[] = Array.isArray(labelsRaw)
     ? (labelsRaw as LabelScheme[])
     : [];
+  const labels = isLoading ? SAMPLE_LABELS : loadedLabels;
 
   const addLabelMutation = useMutation({
     mutationFn: addLabel,
@@ -102,14 +99,6 @@ export default function LabelList({
       handleQueryError(error);
     }
   }, [error, handleQueryError]);
-
-  if (isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center py-8">
-        <ThemedText className="text-center opacity-70">Loading...</ThemedText>
-      </View>
-    );
-  }
 
   const content = (
     <View className="mt-4">
@@ -184,7 +173,7 @@ export default function LabelList({
   );
 
   return (
-    <ThemedView>
+    <SkeletonScope loading={isLoading}>
       {insideBottomSheet ? (
         content
       ) : (
@@ -195,6 +184,6 @@ export default function LabelList({
       <Button disabled={isAddingLabel} onPress={handleAddLabelPress}>
         Add Label
       </Button>
-    </ThemedView>
+    </SkeletonScope>
   );
 }

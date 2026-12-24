@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/ThemedText";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_PROGRAMS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
-import { Feather } from "@expo/vector-icons";
 import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import React, { useRef } from "react";
 import { TouchableOpacity, View } from "react-native";
@@ -11,13 +11,20 @@ import ProgramDayCard from "./cards/ProgramDayCard";
 import GetExerciseCard from "./exercise/GetExerciseCard";
 import ThemedBottomSheetModal from "./ThemedBottomSheetModal";
 import IconBadge from "./ui/IconBadge";
+import { Feather } from "./ui/Icons";
 import SheetHeader from "./ui/SheetHeader";
+import { useSkeletonBlock } from "./ui/SkeletonScope";
 
 export default function ChooseProgramDay() {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
-  const { activeProgram, programDay, selectProgramDay } =
+  const block = useSkeletonBlock();
+  const { isLoading, selectProgramDay, ...selection } =
     useActiveProgramContext();
+  const activeProgram = isLoading
+    ? SAMPLE_PROGRAMS[0]
+    : selection.activeProgram;
+  const programDay = isLoading ? 0 : selection.programDay;
 
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
@@ -45,9 +52,11 @@ export default function ChooseProgramDay() {
           onPress={() => bottomSheetModalRef.current?.present()}
           className="flex-row items-center rounded-2xl p-3"
           style={{
-            backgroundColor: `${palette.highlight}14`,
+            // The tile holds blocks of its own, so in a skeleton it keeps only
+            // an outline.
+            backgroundColor: block ? "transparent" : `${palette.highlight}14`,
             borderWidth: 1,
-            borderColor: `${palette.highlight}30`,
+            borderColor: block ? palette.skeleton : `${palette.highlight}30`,
           }}
         >
           <IconBadge className="w-12 h-12 mr-3">
@@ -84,7 +93,7 @@ export default function ChooseProgramDay() {
 
           <View
             className="w-8 h-8 rounded-full items-center justify-center ml-2"
-            style={{ backgroundColor: `${palette.highlight}22` }}
+            style={[{ backgroundColor: `${palette.highlight}22` }, block]}
           >
             <Feather name="chevron-right" size={16} color={palette.highlight} />
           </View>

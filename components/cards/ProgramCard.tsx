@@ -5,11 +5,12 @@ import ProgramDetailsModal, {
 import { RoundedButton } from "@/components/RoundButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { Feather } from "@/components/ui/Icons";
 import IconBadge from "@/components/ui/IconBadge";
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProgramWithIdSchema } from "@/types/types";
-import { Feather } from "@expo/vector-icons";
 import { useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import React, { useRef } from "react";
@@ -32,6 +33,7 @@ export default function ProgramCard({
   className,
 }: ProgramCardProps) {
   const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
   const { dismissAll } = useBottomSheetModal();
 
   const totalDays = program.days.length;
@@ -55,7 +57,7 @@ export default function ProgramCard({
       <TouchableOpacity
         activeOpacity={onPress ? 0.7 : 1}
         onPress={() => onPress?.(program.id)}
-        disabled={!onPress}
+        disabled={!onPress || block !== null}
       >
         <ThemedView className="flex-row items-center w-full">
           <ThemedView className="flex-row items-center flex-1 min-w-0">
@@ -102,6 +104,7 @@ export default function ProgramCard({
         {totalDays > 0 && (
           <TouchableOpacity
             activeOpacity={0.7}
+            disabled={block !== null}
             onPress={() => programDetailRef.current?.present()}
             className="flex-row items-center mt-3 pt-3 border-t"
             style={{ borderTopColor: Colors[theme].separator }}
@@ -112,11 +115,14 @@ export default function ProgramCard({
                   <ThemedView
                     key={index}
                     className="w-8 h-8 rounded-lg items-center justify-center"
-                    style={{
-                      backgroundColor: `${Colors[theme].secondary}18`,
-                      borderWidth: 1,
-                      borderColor: `${Colors[theme].secondary}30`,
-                    }}
+                    style={[
+                      {
+                        backgroundColor: `${Colors[theme].secondary}18`,
+                        borderWidth: 1,
+                        borderColor: `${Colors[theme].secondary}30`,
+                      },
+                      block,
+                    ]}
                   >
                     <Feather
                       name="moon"
@@ -128,11 +134,14 @@ export default function ProgramCard({
                   <ThemedView
                     key={index}
                     className="w-8 h-8 rounded-lg items-center justify-center"
-                    style={{
-                      backgroundColor: `${Colors[theme].highlight}18`,
-                      borderWidth: 1,
-                      borderColor: `${Colors[theme].highlight}30`,
-                    }}
+                    style={[
+                      {
+                        backgroundColor: `${Colors[theme].highlight}18`,
+                        borderWidth: 1,
+                        borderColor: `${Colors[theme].highlight}30`,
+                      },
+                      block,
+                    ]}
                   >
                     <ThemedText
                       className="font-bold text-xs"

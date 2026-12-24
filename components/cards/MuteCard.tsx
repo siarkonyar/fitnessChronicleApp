@@ -1,4 +1,5 @@
 import { type ThemedViewProps } from "@/components/ThemedView";
+import { useIsSkeleton } from "@/components/ui/SkeletonScope";
 import React from "react";
 import { TouchableOpacity } from "react-native";
 
@@ -14,6 +15,7 @@ export default function MutedCard({
   style,
   ...otherProps
 }: MutedCardProps) {
+  const isSkeleton = useIsSkeleton();
   const { onBlur, onFocus, ...touchableProps } = otherProps as any;
 
   return (
@@ -22,6 +24,7 @@ export default function MutedCard({
       activeOpacity={1}
       {...touchableProps}
       onPress={onPress}
+      disabled={isSkeleton}
     >
       {children}
     </TouchableOpacity>

@@ -5,20 +5,19 @@ import ShareDayModal, {
 import { RoundedButton } from "@/components/RoundButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
+import { SkeletonScope } from "@/components/ui/SkeletonScope";
+import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   formatDateAsString,
   getTodayString,
   timestampToMillis,
 } from "@/lib/dateUtils";
-import { getExerciseLogByDate } from "@/lib/firebase/exercise";
+import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useEffect, useRef } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { View } from "react-native";
 import { Button } from "../Button";
 import DateLabelAssignment from "./DateLabelAssignment";
 
@@ -27,18 +26,13 @@ export default function ExerciseLogByDate({
 }: {
   selectedDate: string;
 }) {
-  const theme = useColorScheme() ?? "light";
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
 
-  const {
-    data: logs,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: queryKeys.exerciseLogs.byDate(selectedDate),
-    queryFn: () => getExerciseLogByDate(selectedDate),
-  });
+  const { data, isLoading, error } = useQuery(
+    exerciseLogsByDateQuery(selectedDate),
+  );
+  const logs = isLoading ? SAMPLE_EXERCISE_LOGS : data;
 
   useEffect(() => {
     if (error) {
@@ -47,7 +41,7 @@ export default function ExerciseLogByDate({
   }, [error, handleQueryError]);
 
   let emptyDay = (
-    <ThemedView className="flex-1 justify-center items-center pt-8">
+    <ThemedView className="items-center pt-8">
       <ThemedText className="font-semibold text-center">
         No exercise logs found for {"\n"}
         {formatDateAsString(selectedDate)}.{" "}
@@ -89,8 +83,7 @@ export default function ExerciseLogByDate({
             <ThemedText className="font-bold"> rest day</ThemedText>. {"\n"} The
             perfect time to{" "}
             <ThemedText className="font-bold">recharge </ThemedText>
-            and get ready for your next workout!{" "}
-            <ThemedText>🛌💪</ThemedText>
+            and get ready for your next workout! <ThemedText>🛌💪</ThemedText>
           </ThemedText>
         </ThemedView>
       );
@@ -109,20 +102,9 @@ export default function ExerciseLogByDate({
       break;
   }
 
-  if (isLoading) {
-    return (
-      <ThemedView className="flex-1 justify-center items-center pt-8">
-        <ActivityIndicator
-          size="large"
-          color={Colors[theme].highlight}
-          className="mb-4"
-        />
-      </ThemedView>
-    );
-  }
   return (
-    <>
-      <ThemedView className="flex-1 justify-center items-center my-8">
+    <SkeletonScope loading={isLoading}>
+      <ThemedView className="items-center my-8">
         <ThemedText type="title" className="mb-8 text-center">
           {formatDateAsString(selectedDate)}
         </ThemedText>
@@ -147,7 +129,7 @@ export default function ExerciseLogByDate({
 
         {logs && logs.length > 0 ? (
           <ThemedView className="w-full p-4">
-            {logs
+            {[...logs]
               .sort(
                 (a, b) =>
                   timestampToMillis(a.createdAt) -
@@ -167,13 +149,9 @@ export default function ExerciseLogByDate({
         )}
       </ThemedView>
 
-      {logs && logs.length > 0 && (
-        <ShareDayModal
-          ref={shareDayModalRef}
-          logs={logs}
-          date={selectedDate}
-        />
+      {!isLoading && logs && logs.length > 0 && (
+        <ShareDayModal ref={shareDayModalRef} logs={logs} date={selectedDate} />
       )}
-    </>
+    </SkeletonScope>
   );
 }

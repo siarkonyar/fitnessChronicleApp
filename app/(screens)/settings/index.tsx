@@ -5,18 +5,19 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { ThemedView } from "@/components/ThemedView";
 import { IconBox } from "@/components/ui/IconBox";
+import { MaterialIcons } from "@/components/ui/Icons";
 import { RowDivider } from "@/components/ui/RowDivider";
 import { SectionCard } from "@/components/ui/SectionCard";
+import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { ThemedSwitch } from "@/components/ui/ThemedSwitch";
 import { Colors } from "@/constants/Colors";
+import { SAMPLE_USER_PROFILE } from "@/constants/skeletonSamples";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
 import { logEvent } from "@/lib/analytics/client";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
-import {
-  getUserProfile,
-  getUserSettings,
-  updateUserProfile,
-} from "@/lib/firebase/user";
+import { updateUserProfile } from "@/lib/firebase/user";
+import { userProfileQuery, userSettingsQuery } from "@/lib/queries/user";
 import {
   getDefaultMeasurement,
   getDefaultRepType,
@@ -33,7 +34,6 @@ import {
   validateBirthday,
   type GenderValue,
 } from "@/lib/profile";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,7 +44,6 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
-  Switch,
   TouchableOpacity,
   View,
   type TextInputInstance,
@@ -52,16 +51,34 @@ import {
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/** Its own component so that it sits inside the page's skeleton scope. */
+function MeasurementPill({ measurement }: { measurement: "kg" | "lbs" }) {
+  const theme = useColorScheme() ?? "light";
+  const block = useSkeletonBlock();
+
+  return (
+    <View
+      className="rounded-md px-2.5 py-[3px]"
+      style={[{ backgroundColor: Colors[theme].highlight + "22" }, block]}
+    >
+      <ThemedText
+        className="font-semibold text-[13px]"
+        style={{ color: Colors[theme].highlight }}
+      >
+        {measurement === "kg" ? "Kg" : "Lbs"}
+      </ThemedText>
+    </View>
+  );
+}
+
 export default function Settings() {
   const theme = useColorScheme() ?? "light";
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { refreshUser, signOut } = useAuth();
 
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["userProfile"],
-    queryFn: getUserProfile,
-  });
+  const { data, isLoading: isProfileLoading } = useQuery(userProfileQuery());
+  const profile = isProfileLoading ? SAMPLE_USER_PROFILE : data;
 
   const [name, setName] = useState("");
   const [isEditingName, setIsEditingName] = useState(false);
@@ -116,10 +133,9 @@ export default function Settings() {
   // Firestore-backed, unlike the three preferences above — the choice has to
   // follow the user to their other devices, and the server needs to see it
   // change so it can write the consent record.
-  const { data: userSettings } = useQuery({
-    queryKey: queryKeys.userSettings.all,
-    queryFn: getUserSettings,
-  });
+  const { data: userSettings, isLoading: isSettingsLoading } =
+    useQuery(userSettingsQuery());
+  const isPageLoading = isProfileLoading || isSettingsLoading;
 
   // Nothing stored means never asked, and never asked is not permission. Must
   // match DEFAULT_CONSENT in lib/analytics/consent.ts — if the two disagree,
@@ -238,17 +254,9 @@ export default function Settings() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <ThemedView className="flex-1 items-center justify-center">
-        <ActivityIndicator color={Colors[theme].highlight} />
-      </ThemedView>
-    );
-  }
-
   return (
     <>
-      <ThemedView className="flex-1">
+      <SkeletonScope loading={isPageLoading} fill>
         <ScrollView
           className="px-4"
           contentContainerStyle={{ paddingBottom: 48, paddingTop: 8 }}
@@ -482,15 +490,9 @@ export default function Settings() {
             <View className="flex-row items-center px-4 py-4">
               <IconBox name="vibration" color={Colors[theme].highlight} />
               <ThemedText className="flex-1 text-base ml-3">Haptics</ThemedText>
-              <Switch
+              <ThemedSwitch
                 value={hapticsEnabled}
                 onValueChange={handleHapticsToggle}
-                trackColor={{
-                  false: Colors[theme].inputBackground,
-                  true: Colors[theme].highlight,
-                }}
-                thumbColor={Colors[theme].background}
-                ios_backgroundColor={Colors[theme].inputBackground}
               />
             </View>
 
@@ -515,15 +517,9 @@ export default function Settings() {
                 </ThemedText>
               </View>
               <View className="justify-center">
-                <Switch
+                <ThemedSwitch
                   value={defaultFixedReps}
                   onValueChange={handleDefaultRepTypeToggle}
-                  trackColor={{
-                    false: Colors[theme].inputBackground,
-                    true: Colors[theme].highlight,
-                  }}
-                  thumbColor={Colors[theme].background}
-                  ios_backgroundColor={Colors[theme].inputBackground}
                 />
               </View>
             </View>
@@ -557,24 +553,7 @@ export default function Settings() {
                 </ThemedText>
               </View>
               <View className="justify-center">
-                <View
-                  style={{
-                    backgroundColor: Colors[theme].highlight + "22",
-                    paddingHorizontal: 10,
-                    paddingVertical: 3,
-                    borderRadius: 6,
-                  }}
-                >
-                  <ThemedText
-                    style={{
-                      color: Colors[theme].highlight,
-                      fontSize: 13,
-                      fontWeight: "600",
-                    }}
-                  >
-                    {defaultMeasurement === "kg" ? "Kg" : "Lbs"}
-                  </ThemedText>
-                </View>
+                <MeasurementPill measurement={defaultMeasurement} />
               </View>
             </TouchableOpacity>
 
@@ -595,15 +574,9 @@ export default function Settings() {
                 </ThemedText>
               </View>
               <View className="justify-center">
-                <Switch
+                <ThemedSwitch
                   value={analyticsEnabled}
                   onValueChange={handleAnalyticsToggle}
-                  trackColor={{
-                    false: Colors[theme].inputBackground,
-                    true: Colors[theme].highlight,
-                  }}
-                  thumbColor={Colors[theme].background}
-                  ios_backgroundColor={Colors[theme].inputBackground}
                 />
               </View>
             </View>
@@ -680,7 +653,7 @@ export default function Settings() {
             </>
           )}
         </ScrollView>
-      </ThemedView>
+      </SkeletonScope>
 
       <ThemedBottomSheetModal ref={genderSheetRef}>
         <BottomSheetView>

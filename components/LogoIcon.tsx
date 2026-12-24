@@ -1,5 +1,6 @@
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import React from "react";
-import type { ColorValue } from "react-native";
+import { View, type ColorValue } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 
 type LogoIconProps = {
@@ -11,6 +12,16 @@ export default function LogoIcon({
   size = 128,
   color = "#FF4500",
 }: LogoIconProps) {
+  const block = useSkeletonBlock();
+
+  if (block) {
+    return (
+      <View
+        style={[block, { width: size, height: size, borderRadius: size / 4 }]}
+      />
+    );
+  }
+
   return (
     <Svg width={size} height={size} viewBox="0 0 1080 1080">
       <G transform="matrix(2.43 0 0 2.43 540 540)">
