@@ -107,6 +107,10 @@ export default function CalendarScreen() {
   return (
     <SkeletonScope loading={isPageLoading} fill>
       <ScrollView
+        contentContainerClassName="pb-6"
+        // Room for the tab bar. The system finds only a scroll view that is the
+        // first child by itself, and the layout puts a header above this one.
+        contentInsetAdjustmentBehavior="automatic"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

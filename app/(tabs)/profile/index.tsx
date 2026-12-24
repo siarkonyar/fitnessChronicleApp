@@ -51,7 +51,10 @@ export default function Profile() {
   return (
     <SkeletonScope loading={isPageLoading} fill>
       <ScrollView
-        className="px-4 py-6"
+        contentContainerClassName="px-4 py-6"
+        // Room for the tab bar. The system finds only a scroll view that is the
+        // first child by itself, and the layout puts a header above this one.
+        contentInsetAdjustmentBehavior="automatic"
         ref={scrollRef}
         refreshControl={
           <RefreshControl

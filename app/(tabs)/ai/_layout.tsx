@@ -19,55 +19,69 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 export default function AIStackLayout() {
   const theme = useColorScheme() ?? "light";
   const insets = useSafeAreaInsets();
+  // On iOS a tab's bottom inset includes the tab bar, which the composer rests
+  // on. On Android NativeTabs already ends the screen above the bar.
+  const tabBarInset = Platform.OS === "ios" ? insets.bottom : 0;
   const { clearChat } = useChatContext();
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
+      // The keyboard covers the bar too, so only the rest of its height is added.
+      keyboardVerticalOffset={-tabBarInset}
     >
-      {/* Fixed left header */}
-      {/* <BlurView intensity={50} tint={"dark"}>
-        <View className="px-4 py-3">
-          <ThemedText type="title">Calendar</ThemedText>
-        </View>
-      </BlurView> */}
-
+      {/* The padding sits here because KeyboardAvoidingView sets its own. */}
       <View
-        className="px-4 py-3 justify-between items-center flex-row"
+        className="flex-1"
         style={{
-          paddingTop: insets.top,
-          backgroundColor: Colors[theme].highlight,
+          paddingBottom: tabBarInset,
+          backgroundColor: Colors[theme].background,
         }}
       >
-        <View className="flex-row items-center">
-          <MyIcon size={32} color={Colors[theme].cardBackground} />
-          <ThemedText
-            lightColor={Colors[theme].cardBackground}
-            darkColor={Colors[theme].cardBackground}
-            type="title"
-            className="ml-1"
-          >
-            ercule AI
-          </ThemedText>
-          <BetaBadge className="ml-2" />
-        </View>
-        <Pressable onPress={clearChat} className="p-2 active:opacity-70">
-          <Feather
-            name="refresh-cw"
-            size={20}
-            color={Colors[theme].cardBackground}
-          />
-        </Pressable>
-      </View>
+        {/* Fixed left header */}
+        {/* <BlurView intensity={50} tint={"dark"}>
+          <View className="px-4 py-3">
+            <ThemedText type="title">Calendar</ThemedText>
+          </View>
+        </BlurView> */}
 
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: "transparent" },
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-      </Stack>
+        <View
+          className="px-4 py-3 justify-between items-center flex-row"
+          style={{
+            paddingTop: insets.top,
+            backgroundColor: Colors[theme].highlight,
+          }}
+        >
+          <View className="flex-row items-center">
+            <MyIcon size={32} color={Colors[theme].cardBackground} />
+            <ThemedText
+              lightColor={Colors[theme].cardBackground}
+              darkColor={Colors[theme].cardBackground}
+              type="title"
+              className="ml-1"
+            >
+              ercule AI
+            </ThemedText>
+            <BetaBadge className="ml-2" />
+          </View>
+          <Pressable onPress={clearChat} className="p-2 active:opacity-70">
+            <Feather
+              name="refresh-cw"
+              size={20}
+              color={Colors[theme].cardBackground}
+            />
+          </Pressable>
+        </View>
+
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+        </Stack>
+      </View>
     </KeyboardAvoidingView>
   );
 }

@@ -130,7 +130,10 @@ export default function HomeScreen() {
 
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 140 }}
+          contentContainerClassName="pb-6"
+          // Room for the tab bar. The system finds only a scroll view that is
+          // the first child by itself, and this one has a header above it.
+          contentInsetAdjustmentBehavior="automatic"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
