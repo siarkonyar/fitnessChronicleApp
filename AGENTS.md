@@ -49,15 +49,21 @@ Classify every issue by platform with labels:
 
 ## Work on a GitHub issue
 
-A request to work on an issue authorizes the following branch changes.
+A request to work on an issue authorizes the following branch and worktree changes.
 
-1. Check the working tree and read the issue. Preserve unrelated changes.
-2. If the issue already has a linked branch, switch to it and continue there.
-3. For a new issue branch, run `git fetch main`. Check the remote branches with `git ls-remote --heads main 'v*'`. Select the highest `vMAJOR.MINOR.PATCH` by numeric version. The remote name is `main`.
-4. Switch to that version branch and run `git pull --ff-only main <version>`. Verify that HEAD matches the remote branch. Stop if the branches differ. Never push to a version branch.
-5. Run `git issue <number>` from the updated version branch. For example, run `git issue 90` for issue #90. Verify the active issue branch before you edit, test, and commit.
-6. Report the results and wait for the user to confirm that the work is complete.
-7. After confirmation, check the remote versions again. Verify that the issue branch is active. Run `git pr <latest-version>` from that branch. For example, use `git pr v1.1.1` only if it is still the latest version. This alias pushes the issue branch and runs `gh pr create`.
+Several threads may work on different issues at the same time. Each issue therefore gets its own worktree and branch, and every branch starts from the same version branch. Work only in your issue's worktree. Do not switch branches, edit, or stash in the main checkout or in another issue's worktree; the stash list is shared by all of them.
+
+1. Read the issue and run `git worktree list`. If the issue already has a worktree, continue there.
+2. Run `git fetch main`. Check the remote branches with `git ls-remote --heads main 'v*'`. Select the highest `vMAJOR.MINOR.PATCH` by numeric version. The remote name is `main`.
+3. Create the worktree from the root of the main checkout:
+   - If the issue already has a linked branch, run `git worktree add .claude/worktrees/issue-<number> <branch>`.
+   - Otherwise run `git worktree add --force .claude/worktrees/issue-<number> <version>`, then run `git issue <number>` inside the new worktree. `--force` lets several worktrees start from one version branch. Do not pull, commit, or push on the version branch: `git issue` branches from GitHub's current copy, and pulling would move the branch under another worktree.
+4. Verify the active issue branch. For a new branch, also verify that HEAD matches `main/<version>`. Stop if they differ.
+5. Prepare the worktree, because ignored files are not shared. Copy `.env`, `.env.local`, `expo-env.d.ts`, `functions/.env`, and `functions/.secret.local` from the main checkout when they exist. Run `npm ci` and `npm --prefix functions ci`, or on macOS clone both `node_modules` directories with `cp -cR` when the lockfiles match. `ios/` and `android/` are also separate: run `npx expo prebuild` in the worktree only when you need a native build.
+6. Edit, test, and commit in the worktree. Metro and the emulators use fixed ports, so only one thread at a time can run `npm run dev:emu` or the integration tests. Never stop another thread's processes to free a port. Avoid running native builds in parallel.
+7. Report the results and wait for the user to confirm that the work is complete.
+8. After confirmation, check the remote versions again. Verify that the issue branch is active. Run `git pr <latest-version>` from the worktree. For example, use `git pr v1.1.1` only if it is still the latest version. This alias pushes the issue branch and runs `gh pr create`.
+9. The user merges every pull request. Do not merge one, and do not merge or rebase another issue's branch into yours unless the user asks. Remove the worktree only when the user asks.
 
 ## Commits
 
