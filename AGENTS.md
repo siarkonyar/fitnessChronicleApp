@@ -47,6 +47,18 @@ Classify every issue by platform with labels:
 - Otherwise add neither label: an issue with no platform label applies to both platforms.
 - Do not infer the platform from where a bug was seen or tested. Record that in the issue body, and ask if it looks platform-specific.
 
+## Work on a GitHub issue
+
+A request to work on an issue authorizes the following branch changes.
+
+1. Check the working tree and read the issue. Preserve unrelated changes.
+2. If the issue already has a linked branch, switch to it and continue there.
+3. For a new issue branch, run `git fetch main`. Check the remote branches with `git ls-remote --heads main 'v*'`. Select the highest `vMAJOR.MINOR.PATCH` by numeric version. The remote name is `main`.
+4. Switch to that version branch and run `git pull --ff-only main <version>`. Verify that HEAD matches the remote branch. Stop if the branches differ. Never push to a version branch.
+5. Run `git issue <number>` from the updated version branch. For example, run `git issue 90` for issue #90. Verify the active issue branch before you edit, test, and commit.
+6. Report the results and wait for the user to confirm that the work is complete.
+7. After confirmation, check the remote versions again. Verify that the issue branch is active. Run `git pr <latest-version>` from that branch. For example, use `git pr v1.1.1` only if it is still the latest version. This alias pushes the issue branch and runs `gh pr create`.
+
 ## Commits
 
 Unless the user says otherwise, commit your work without being asked:
@@ -56,9 +68,9 @@ Unless the user says otherwise, commit your work without being asked:
 - Run the checks that fit the changed files before each commit. Do not commit work you know is broken; if you have to stop there, say so.
 - Use `<type>: <description>` messages that say what changed and why, with the types listed under GitHub issues.
 - Stage only your own changes. Leave edits that were already in the working tree uncommitted, and mention them if they share a file with yours.
-- Work and commit on the branch that is currently checked out. Do not create or switch branches or worktrees unless the user asks, even when the task is unrelated to the branch name.
+- For work without an issue, use the current branch. Do not create or switch branches or worktrees unless the user asks, even when the task is unrelated to the branch name.
 - Submit changes to `main` and version branches such as `v1.1.1` through a pull request. GitHub requires both `App CI` and `Functions CI` to pass. Keep these job names unique and run both jobs on every pull request.
-- This covers commits only. Push, open pull requests, or rewrite history only when the user asks.
+- For issue work, follow the confirmation step above. For other work, push or open a pull request only on request. Rewrite history only on explicit request.
 
 ## Decision records (ADRs)
 
