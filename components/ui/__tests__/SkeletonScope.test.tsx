@@ -1,10 +1,25 @@
 /** Skeleton mode: the real components, painted as blocks while loading. */
 import { Button } from "@/components/Button";
 import { ThemedText } from "@/components/ThemedText";
-import { SkeletonScope, useIsSkeleton } from "@/components/ui/SkeletonScope";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  SkeletonScope,
+  useIsSkeleton,
+  useSkeletonPulse,
+} from "@/components/ui/SkeletonScope";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import React, { useState } from "react";
-import { AccessibilityInfo, Pressable, Text } from "react-native";
+import {
+  AccessibilityInfo,
+  NativeModules,
+  Pressable,
+  Text,
+} from "react-native";
 import { layoutOf, readableText, type RenderedTree } from "./skeletonTestUtils";
 
 const tree = () => screen.toJSON() as unknown as RenderedTree;
@@ -127,4 +142,32 @@ test("stays a skeleton inside a loading parent", async () => {
   expect(
     screen.getByText("skeleton", { includeHiddenElements: true }),
   ).toBeTruthy();
+});
+
+test("returns to full opacity when a fade reports its end late", async () => {
+  // Like the native side, and unlike the default mock, each animation reports
+  // the value it ended on. The test decides when.
+  const reports: (() => void)[] = [];
+  jest
+    .mocked(NativeModules.NativeAnimatedModule.startAnimatingNode)
+    .mockImplementation(
+      (
+        _id: number,
+        _node: number,
+        { toValue }: { toValue: number },
+        onEnd: (result: { finished: boolean; value: number }) => void,
+      ) => reports.push(() => onEnd({ finished: true, value: toValue })),
+    );
+  const { result, rerender } = await renderHook(
+    ({ isActive }: { isActive: boolean }) => useSkeletonPulse(isActive),
+    { initialProps: { isActive: true } },
+  );
+  await waitFor(() => expect(reports).toHaveLength(1));
+
+  await rerender({ isActive: false });
+  reports[0]();
+  await waitFor(() => expect(reports).toHaveLength(2));
+  reports[1]();
+
+  expect(JSON.stringify(result.current)).toBe("1");
 });

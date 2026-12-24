@@ -1,6 +1,12 @@
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -13,6 +19,8 @@ import {
 /** One fade, out or back in. A full breath is twice this. */
 const PULSE_DURATION_MS = 800;
 const PULSE_MIN_OPACITY = 0.55;
+/** The fade back to full opacity once loading ends. */
+const SETTLE_DURATION_MS = 150;
 
 /** Text keeps its size in a skeleton but is drawn in this colour. */
 export const SKELETON_TEXT_COLOR = "transparent";
@@ -77,31 +85,36 @@ function useReduceMotion(): boolean | null {
 export function useSkeletonPulse(isActive: boolean): Animated.Value {
   const [opacity] = useState(() => new Animated.Value(1));
   const isReducedMotion = useReduceMotion();
+  const isPulsing = isActive && isReducedMotion === false;
+  const hasPulsed = useRef(false);
 
   useEffect(() => {
-    if (!isActive || isReducedMotion !== false) return;
+    if (!isPulsing && !hasPulsed.current) return;
+    hasPulsed.current = true;
 
-    const fadeTo = (toValue: number) =>
+    const fadeTo = (toValue: number, duration = PULSE_DURATION_MS) =>
       Animated.timing(opacity, {
         toValue,
-        duration: PULSE_DURATION_MS,
+        duration,
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: true,
       });
-    const pulse = Animated.loop(
-      Animated.sequence([fadeTo(PULSE_MIN_OPACITY), fadeTo(1)]),
-    );
+    // The pulse ends with a fade, not setValue(1): a native fade reports where
+    // it stopped a moment later, which would undo that and leave the content
+    // faded. The last animation reports last, so it always ends at 1.
+    const animation = isPulsing
+      ? Animated.loop(Animated.sequence([fadeTo(PULSE_MIN_OPACITY), fadeTo(1)]))
+      : fadeTo(1, SETTLE_DURATION_MS);
     // Animated lets go of removed views just after a commit. Starting inside
     // the commit would reach for them and throw, e.g. for the calendar days
     // that a tap on the month arrow has replaced.
-    const frame = requestAnimationFrame(() => pulse.start());
+    const frame = requestAnimationFrame(() => animation.start());
 
     return () => {
       cancelAnimationFrame(frame);
-      pulse.stop();
-      opacity.setValue(1);
+      animation.stop();
     };
-  }, [isActive, isReducedMotion, opacity]);
+  }, [isPulsing, opacity]);
 
   return opacity;
 }
