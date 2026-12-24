@@ -25,7 +25,8 @@ export default function AIStackLayout() {
   const { clearChat } = useChatContext();
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      // Shows behind the keyboard's rounded corners.
+      style={{ flex: 1, backgroundColor: Colors[theme].background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       // The keyboard covers the bar too, so only the rest of its height is added.
       keyboardVerticalOffset={-tabBarInset}
@@ -33,10 +34,7 @@ export default function AIStackLayout() {
       {/* The padding sits here because KeyboardAvoidingView sets its own. */}
       <View
         className="flex-1"
-        style={{
-          paddingBottom: tabBarInset,
-          backgroundColor: Colors[theme].background,
-        }}
+        style={{ paddingBottom: tabBarInset }}
       >
         {/* Fixed left header */}
         {/* <BlurView intensity={50} tint={"dark"}>
