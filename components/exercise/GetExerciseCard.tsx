@@ -180,7 +180,9 @@ export default function GetExerciseCard({
                 return (
                   <ThemedView
                     key={index}
-                    className="flex-row justify-between w-full border-b border-gray-300 dark:border-gray-700 mb-1 pb-1"
+                    // One grey for both themes: a dark: class here makes React
+                    // report an error when the theme changes in a hidden tab.
+                    className="flex-row justify-between w-full border-b border-gray-500/30 mb-1 pb-1"
                   >
                     <ThemedText>
                       <SkeletonText style={{ color: setColor }}>
