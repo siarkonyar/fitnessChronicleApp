@@ -33,6 +33,9 @@ jobs:
         run: |
           npm ci
           npm --prefix functions ci
+      # Creates the git-ignored expo-env.d.ts and .expo/types that tsc needs.
+      - name: Generate Expo types
+        run: npx expo customize tsconfig.json
       - name: Typecheck app and integration tests
         run: npx tsc --noEmit
       - name: Lint
