@@ -42,31 +42,35 @@ export function useActiveProgram() {
     [settings, activeProgram],
   );
 
-  const advanceDayMutation = useMutation({
+  const { mutate: advanceDay } = useMutation({
     mutationFn: updateUserSettings,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.userSettings.all });
     },
   });
 
+  // Read on every render, so the day also advances when midnight passes while
+  // the app stays open.
+  const today = getTodayString();
+
+  // Depend on `mutate` alone: the mutation object is new on every render, so
+  // depending on it would repeat a failing save without end.
   useEffect(() => {
     if (!settings || !activeProgram) return;
     if (activeProgram.days.length === 0) return;
     if (settings.activeProgramDayDate === undefined) return;
-    if (advanceDayMutation.isPending) return;
 
-    const today = getTodayString();
     const elapsed = daysBetween(settings.activeProgramDayDate, today);
     if (elapsed <= 0) return;
 
     const nextDay = computeProgramDay(settings, activeProgram);
     if (nextDay === undefined) return;
 
-    advanceDayMutation.mutate({
+    advanceDay({
       activeProgramDay: nextDay,
       activeProgramDayDate: today,
     });
-  }, [settings, activeProgram, advanceDayMutation]);
+  }, [settings, activeProgram, today, advanceDay]);
 
   const selectProgramMutation = useMutation({
     mutationFn: (programId: string) =>

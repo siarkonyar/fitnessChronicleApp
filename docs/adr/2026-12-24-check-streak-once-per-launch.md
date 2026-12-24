@@ -21,8 +21,10 @@ None discussed.
 ## Changes
 
 - `app/index.tsx`: the effect described above.
-- `__tests__/app/splash.test.tsx`: one update per launch, none while signed out, no repeat after a failure.
+- `__tests__/app/splash.test.tsx`: one update per launch, none while signed out, no repeat after a failure, and a refreshed streak.
+- `hooks/useActiveProgram.ts` and its tests: the same fix for the program day.
 
 ## Consequences
 
-- `hooks/useActiveProgram.ts` has the same dependency on a mutation object. It stops after a successful save, but a failing save repeats. Not changed here.
+- `hooks/useActiveProgram.ts` had the same dependency, so a failing save of the program day repeated without end. It now tries once per day and settings change. The effect watches today's date, because running on every render was also how it noticed midnight.
+- After the update the splash refreshes the streak. It used to refresh the exercise names, which the update does not touch.

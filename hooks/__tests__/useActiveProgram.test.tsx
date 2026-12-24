@@ -129,6 +129,33 @@ describe("advancing with the calendar", () => {
     expect(mockUpdateUserSettings).toHaveBeenCalledTimes(1);
   });
 
+  test("does not repeat an advance that failed", async () => {
+    storedSettings = { measure: "kg", activeProgramId: "ppl", activeProgramDay: 0, activeProgramDayDate: "2026-06-08" };
+    mockUpdateUserSettings.mockRejectedValue(new Error("permission-denied"));
+    const { rerender } = await renderActive();
+    await waitFor(() => expect(mockUpdateUserSettings).toHaveBeenCalled());
+
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    await rerender(undefined);
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(mockUpdateUserSettings).toHaveBeenCalledTimes(1);
+  });
+
+  test("advances when midnight passes while the app stays open", async () => {
+    storedSettings = { measure: "kg", activeProgramId: "ppl", activeProgramDay: 0, activeProgramDayDate: TODAY };
+    const { result, rerender } = await renderActive();
+    await waitFor(() => expect(result.current.activeProgram).toBeDefined());
+    expect(mockUpdateUserSettings).not.toHaveBeenCalled();
+
+    jest.setSystemTime(new Date(2026, 5, 11, 0, 5));
+    await rerender(undefined);
+
+    await waitFor(() =>
+      expect(firstArgs()).toEqual([{ activeProgramDay: 1, activeProgramDayDate: "2026-06-11" }]),
+    );
+  });
+
   test("wraps past the last day back to the first", async () => {
     storedSettings = { measure: "kg", activeProgramId: "ppl", activeProgramDay: 2, activeProgramDayDate: "2026-06-09" };
     await renderActive();
