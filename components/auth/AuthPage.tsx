@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   getAuth,
@@ -13,10 +13,25 @@ import { Colors } from "../../constants/Colors";
 import { getUserProfile } from "../../lib/firebase/user";
 import { isProfileComplete } from "../../lib/profile";
 import MyIcon from "../LogoIcon";
-import { ThemedView } from "../ThemedView";
 import AuthButtons from "./AuthButtons";
 
 const queryClient = new QueryClient();
+
+// The page always sits on a darkened photo, so its text stays light in both
+// themes. The light theme's near-black text cannot be read there.
+const palette = Colors.dark;
+
+// Expo Router's Link ignores className, so its underline is set through style.
+const LEGAL_LINK_STYLE = {
+  color: palette.text,
+  textDecorationLine: "underline",
+} as const;
+
+/** Space kept above and below the content, on top of the safe area. */
+const SCREEN_PADDING = 16;
+
+/** The titles are large already, so big text settings enlarge them less. */
+const MAX_TITLE_SCALE = 1.4;
 
 type AuthPageProps = {
   /** Shows the page to someone already signed in, without redirecting them. */
@@ -24,8 +39,7 @@ type AuthPageProps = {
 };
 
 export default function AuthPage({ isPreview = false }: AuthPageProps) {
-  const theme = useColorScheme() ?? "light";
-  const palette = Colors[theme];
+  const insets = useSafeAreaInsets();
   const [initializing, setInitializing] = useState(true);
   const [user, setUser] = useState<User | null>(null);
 
@@ -67,127 +81,74 @@ export default function AuthPage({ isPreview = false }: AuthPageProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemedView
-        className="flex-1 items-center justify-center px-4 py-8"
-        lightColor="transparent"
-        darkColor="transparent"
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="grow px-6"
+        contentContainerStyle={{
+          paddingTop: insets.top + SCREEN_PADDING,
+          paddingBottom: insets.bottom + SCREEN_PADDING,
+        }}
+        alwaysBounceVertical={false}
       >
-        <View
-          pointerEvents="none"
-          className="absolute -left-[80px] -top-[60px] h-[220px] w-[220px] rounded-full"
-          style={{ backgroundColor: `${palette.highlight}22` }}
-        />
-        <View
-          pointerEvents="none"
-          className="absolute -bottom-[100px] -right-[70px] h-[260px] w-[260px] rounded-full"
-          style={{ backgroundColor: `${palette.secondary}18` }}
-        />
+        <View className="w-full max-w-md grow items-center self-center pb-8 pt-10">
+          <MyIcon size={72} color={palette.highlight} />
 
-        <ThemedView
-          className="w-full max-w-md"
-          lightColor="transparent"
-          darkColor="transparent"
-        >
-          <View className="items-center">
-            <MyIcon size={52} color={palette.highlight} />
-
-            <Text
-              className="mb-3 text-[14px] font-bold tracking-[3px]"
-              style={{ color: palette.highlight }}
-            >
-              FITNESS CHRONICLE
-            </Text>
-
-            <Text
-              className="text-center text-[34px] font-extrabold leading-10"
-              style={{ color: palette.text }}
-            >
-              Train with intent.
-            </Text>
-
-            <Text
-              className="mt-3 text-center text-base leading-6"
-              style={{ color: `${palette.mutedText}CC` }}
-            >
-              Log workouts, assign labels, and keep momentum visible at a
-              glance.
-            </Text>
-
-            <AuthButtons disabled={isPreview} />
-
-            <View className="mt-5 flex-row flex-wrap justify-center gap-2">
-              {["Workout logging", "Daily labels"].map((feature) => (
-                <View
-                  key={feature}
-                  className="rounded-full border px-3 py-2"
-                  style={{
-                    borderColor: palette.cardBorderColor,
-                    backgroundColor: `${palette.cardBackground}B8`,
-                  }}
-                >
-                  <Text
-                    className="text-xs font-semibold"
-                    style={{ color: `${palette.text}D1` }}
-                  >
-                    {feature}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </ThemedView>
-
-        <ThemedView
-          lightColor="transparent"
-          darkColor="transparent"
-          className="mb-4 px-4"
-        >
           <Text
-            className="text-center text-xs leading-5"
-            style={{
-              color:
-                theme === "light"
-                  ? Colors.light.mutedText
-                  : Colors.dark.mutedText,
-            }}
+            maxFontSizeMultiplier={MAX_TITLE_SCALE}
+            className="mt-2 text-center text-sm font-bold tracking-[3px]"
+            style={{ color: palette.text }}
           >
-            © 2025 Hercule. All rights reserved.
+            FITNESS CHRONICLE
           </Text>
+
           <Text
-            className="text-center text-xs leading-5"
-            style={{
-              color:
-                theme === "light"
-                  ? Colors.light.mutedText
-                  : Colors.dark.mutedText,
-            }}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={MAX_TITLE_SCALE}
+            className="mt-6 text-center text-4xl font-extrabold leading-[44px]"
+            style={{ color: palette.text }}
           >
-            By signing in, you agree to our Terms of Service and Privacy Policy.
+            Train with intent.
           </Text>
+
           <Text
-            className="text-center mb-2 text-xs leading-5"
-            style={{ color: palette.mutedText }}
+            className="mt-3 text-center text-base leading-6"
+            style={{ color: palette.text }}
           >
-            Learn more about how we handle your data in our{" "}
+            Log workouts, assign labels, and keep momentum visible at a glance.
+          </Text>
+        </View>
+
+        <View className="w-full max-w-md self-center">
+          <AuthButtons disabled={isPreview} />
+
+          <Text
+            className="mt-6 text-center text-xs leading-5"
+            style={{ color: palette.text }}
+          >
+            By signing in, you agree to our{"\n"}
             <Link
               href="https://siarkonyar.com/tos"
-              className="underline"
-              style={{ color: palette.highlight }}
+              style={LEGAL_LINK_STYLE}
             >
               Terms of Service
             </Link>{" "}
             and{" "}
             <Link
               href="https://siarkonyar.com/privacy"
-              className="underline"
-              style={{ color: palette.highlight }}
+              style={LEGAL_LINK_STYLE}
             >
               Privacy Policy
             </Link>
             .
           </Text>
-        </ThemedView>
-      </ThemedView>
+          <Text
+            className="mt-2 text-center text-xs leading-5"
+            style={{ color: palette.mutedText }}
+          >
+            © 2025 Hercule. All rights reserved.
+          </Text>
+        </View>
+      </ScrollView>
     </QueryClientProvider>
   );
 }
