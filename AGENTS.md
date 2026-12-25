@@ -53,7 +53,13 @@ A request to work on an issue authorizes the following branch and worktree chang
 
 Several threads may work on different issues at the same time. Each issue therefore gets its own worktree and branch, and every branch starts from the same version branch. Work only in your issue's worktree. Do not switch branches, edit, or stash in the main checkout or in another issue's worktree; the stash list is shared by all of them.
 
-1. Read the issue and run `git worktree list`. If the issue already has a worktree, continue there.
+1. Read the whole issue before anything else. Never start from the title alone: it is only a branch name, and the user explains what they mean in the description and comments.
+   - Run `gh issue view <number> --json title,body,labels,comments`. Do not rely on plain `gh issue view`, which leaves out the comments, or on `--comments`, which can leave out the description.
+   - Read the description and every comment. Some issues have an empty description and the full explanation in a comment. Open the images and linked issues they refer to.
+   - Base the work on those details. If a later comment changes an earlier point, follow the later one.
+   - Before you edit code, tell the user in a few sentences what the issue asks for. If the description and comments are empty, or leave a choice open that changes the result, ask instead of guessing.
+
+   Then run `git worktree list`. If the issue already has a worktree, continue there.
 2. Run `git fetch main`. Check the remote branches with `git ls-remote --heads main 'v*'`. Select the highest `vMAJOR.MINOR.PATCH` by numeric version. The remote name is `main`.
 3. Create the worktree from the root of the main checkout:
    - If the issue already has a linked branch, run `git worktree add .claude/worktrees/issue-<number> <branch>`.
