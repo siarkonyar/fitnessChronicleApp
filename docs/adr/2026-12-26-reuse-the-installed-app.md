@@ -22,7 +22,7 @@ Builds do not run beside an emulator on a 16 GB computer. On 2026-12-26, a Gradl
 
 ## Changes
 
-- `AGENTS.md`: added "Reuse the installed app", pointed the worktree step to it, and replaced "reinstall" with clearing the app's data when switching Firebase hosts.
+- `AGENTS.md`: added "Reuse the installed app", pointed the worktree step to it, and replaced "reinstall" with signing out and clearing the app's data when switching Firebase hosts.
 
 ## Consequences
 
