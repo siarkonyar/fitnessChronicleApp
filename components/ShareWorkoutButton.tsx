@@ -17,8 +17,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BUBBLE_VISIBLE_MS = 8000;
-/** Height of the bubble with its tail and margin, at the normal text size. */
-const BUBBLE_SPACE = 90;
+/** Room for the bubble and its tail, at the normal text size. */
+const BUBBLE_SPACE = 110;
 
 type ShareWorkoutButtonProps = {
   onPress: () => void;
@@ -34,7 +34,10 @@ export default function ShareWorkoutButton({
   onPress,
   scrollRef,
 }: ShareWorkoutButtonProps) {
-  const [placement, setPlacement] = useState<BubblePlacement | null>(null);
+  // An object, so that every screenshot restarts the timer below.
+  const [bubble, setBubble] = useState<{ placement: BubblePlacement } | null>(
+    null,
+  );
   const buttonRef = useRef<ViewInstance>(null);
   const navigation = useNavigation();
   const { fontScale } = useWindowDimensions();
@@ -53,30 +56,33 @@ export default function ShareWorkoutButton({
 
       scrollRef.current?.measureInWindow((_x, pageTop, _width, pageHeight) => {
         buttonRef.current?.measureInWindow((_bx, top, _bWidth, height) => {
-          setPlacement(
-            bubblePlacement(
-              { top, bottom: top + height },
-              { top: pageTop, bottom: pageTop + pageHeight - coveredBottom },
-              bubbleSpace,
-            ),
+          const placement = bubblePlacement(
+            { top, bottom: top + height },
+            { top: pageTop, bottom: pageTop + pageHeight - coveredBottom },
+            bubbleSpace,
           );
+          setBubble(placement && { placement });
         });
       });
     });
   }, [isLoading, navigation, scrollRef, coveredBottom, bubbleSpace]);
 
   useEffect(() => {
-    if (!placement) return;
+    if (!bubble) return;
 
     AccessibilityInfo.announceForAccessibility(
       "You can share your workout as a card.",
     );
-    const timer = setTimeout(() => setPlacement(null), BUBBLE_VISIBLE_MS);
+    const timer = setTimeout(() => setBubble(null), BUBBLE_VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, [placement]);
+  }, [bubble]);
+
+  // A hidden tab keeps its state but stops its effects, timer included.
+  // Without this, an old bubble would be there again on return.
+  useEffect(() => () => setBubble(null), []);
 
   const handlePress = () => {
-    setPlacement(null);
+    setBubble(null);
     onPress();
   };
 
@@ -87,7 +93,9 @@ export default function ShareWorkoutButton({
         accessibilityLabel="Share workout"
         onPress={handlePress}
       />
-      {placement && <ShareBubble placement={placement} onPress={handlePress} />}
+      {bubble && (
+        <ShareBubble placement={bubble.placement} onPress={handlePress} />
+      )}
     </View>
   );
 }

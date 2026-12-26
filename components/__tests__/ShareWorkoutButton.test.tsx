@@ -2,7 +2,7 @@ import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { useCountAsOpenSheet } from "@/lib/openSheets";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import React from "react";
+import React, { Activity } from "react";
 import type { ScrollViewInstance } from "react-native";
 
 const mockScreenshotListeners = new Set<() => void>();
@@ -76,6 +76,26 @@ test("shows the bubble after a screenshot and hides it by itself", async () => {
   expect(screen.getByText(BUBBLE)).toBeTruthy();
 
   await act(async () => jest.advanceTimersByTime(8000));
+  expect(screen.queryByText(BUBBLE)).toBeNull();
+});
+
+test("stays the full time after the latest screenshot", async () => {
+  await render(button);
+  await takeScreenshot();
+  await act(async () => jest.advanceTimersByTime(7000));
+  await takeScreenshot();
+  await act(async () => jest.advanceTimersByTime(7000));
+  expect(screen.getByText(BUBBLE)).toBeTruthy();
+});
+
+test("does not come back after its tab was hidden", async () => {
+  const view = await render(<Activity mode="visible">{button}</Activity>);
+  await takeScreenshot();
+  expect(screen.getByText(BUBBLE)).toBeTruthy();
+
+  await view.rerender(<Activity mode="hidden">{button}</Activity>);
+  await view.rerender(<Activity mode="visible">{button}</Activity>);
+
   expect(screen.queryByText(BUBBLE)).toBeNull();
 });
 
