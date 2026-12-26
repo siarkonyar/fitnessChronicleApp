@@ -5,6 +5,8 @@ import {
   getAppleCredential,
   getGoogleCredential,
 } from "@/lib/firebase/credentials";
+import { isUsingEmulators } from "@/lib/firebase/emulators";
+import { signInWithTestAccount } from "@/lib/firebase/testSignIn";
 import {
   getAuth,
   signInWithCredential,
@@ -108,6 +110,19 @@ export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
     }
   }
 
+  // Reports no analytics event: the account is made up, and analytics has no
+  // emulator to send it to.
+  async function onTestButtonPress() {
+    try {
+      setLoading(true);
+      await signInWithTestAccount();
+    } catch (error) {
+      console.error("Test Sign-In Error:", error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <View className="w-full gap-3">
       {Platform.OS === "ios" && (
@@ -130,6 +145,20 @@ export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
         disabled={isDisabled}
         onPress={onGoogleButtonPress}
       />
+      {isUsingEmulators && (
+        <ProviderButton
+          label="Test sign-in"
+          icon={
+            <Ionicons
+              name="flask"
+              size={ICON_SIZE}
+              color={Colors.light.text}
+            />
+          }
+          disabled={isDisabled}
+          onPress={onTestButtonPress}
+        />
+      )}
     </View>
   );
 }

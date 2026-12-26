@@ -83,6 +83,12 @@ export default {
             // Required by React Native Firebase 27 (SPM Firebase).
             useFrameworks: "dynamic",
             buildReactNativeFromSource: true
+          },
+          android: {
+            // React Native Firebase 27 needs Kotlin 2.4 or newer; Expo 58
+            // defaults to 2.2. Expo publishes its compiler plugins per Kotlin
+            // version, so check that they exist before changing this.
+            kotlinVersion: "2.4.20"
           }
         }
       ],

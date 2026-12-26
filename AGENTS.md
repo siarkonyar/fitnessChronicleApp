@@ -65,7 +65,7 @@ Several threads may work on different issues at the same time. Each issue theref
    - If the issue already has a linked branch, run `git worktree add .claude/worktrees/issue-<number> <branch>`.
    - Otherwise run `git worktree add --force .claude/worktrees/issue-<number> <version>`, then run `git issue <number>` inside the new worktree. `--force` lets several worktrees start from one version branch. Do not pull, commit, or push on the version branch: `git issue` branches from GitHub's current copy, and pulling would move the branch under another worktree.
 4. Verify the active issue branch. For a new branch, also verify that HEAD matches `main/<version>`. Stop if they differ.
-5. Prepare the worktree, because ignored files are not shared. Copy `.env`, `.env.local`, `expo-env.d.ts`, `functions/.env`, and `functions/.secret.local` from the main checkout when they exist. Run `npm ci` and `npm --prefix functions ci`, or on macOS clone both `node_modules` directories with `cp -cR` when the lockfiles match. `ios/` and `android/` are also separate: run `npx expo prebuild` in the worktree only when you need a native build.
+5. Prepare the worktree, because ignored files are not shared. Copy `.env`, `.env.local`, `expo-env.d.ts`, `functions/.env`, and `functions/.secret.local` from the main checkout when they exist. Run `npm ci` and `npm --prefix functions ci`, or on macOS clone both `node_modules` directories with `cp -cR` when the lockfiles match. `ios/` and `android/` are also separate: run `npx expo prebuild` in the worktree only when "Reuse the installed app" calls for a native build.
 6. Edit, test, and commit in the worktree. Metro and the emulators use fixed ports, so only one thread at a time can run `npm run dev:emu` or the integration tests. Never stop another thread's processes to free a port. Avoid running native builds in parallel.
 7. Report the results and wait for the user to confirm that the work is complete.
 8. After confirmation, check the remote versions again. Verify that the issue branch is active. Run `git pr <latest-version>` from the worktree. For example, use `git pr v1.1.1` only if it is still the latest version. This alias pushes the issue branch and runs `gh pr create`.
@@ -243,6 +243,7 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 | `weight.ts` | `weightLogs` | Body weight tracking entries |
 | `account.ts` | — | Account deletion; walks and deletes every subcollection (Firestore doesn't cascade) |
 | `credentials.ts` | — | Google/Apple sign-in credential helpers, shared by sign-in and reauthentication |
+| `testSignIn.ts` | — | Signs in to a made-up account; works only with the Auth emulator |
 | `emulators.ts` | — | Development-only SDK connection setup, imported first by the root layout |
 | `firestoreTypes.ts`, `authTypes.ts` | — | The Firestore reference and snapshot types the data layer and its fake share, and Auth types read off the modular functions |
 
@@ -299,13 +300,31 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 `ConnectivityContext` monitors network state via NetInfo. `hooks/useServerErrorHandler.ts` offers navigation to `offline/` after network failures while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
 
+### Reuse the installed app
+
+A native build takes minutes and several gigabytes of memory. When you test or review on an emulator, simulator, or phone, use the development app that is already installed. Do not rebuild or reinstall it for each task, branch, or review.
+
+- **Check first.** The store app cannot load development code, so check that the installed app is a development build. On Android, list the candidates with `adb shell pm list packages | grep fitnessChronicle`; `adb shell run-as <package> id` succeeds only for a development build. On an iOS simulator, look for `com.siar.konyar.fitnessChronicle-dev` in `xcrun simctl listapps booted`. If a development build is there, start Metro (`npm run dev:emu`, or `npm start` for live Firebase) from the checkout you are testing and open the app. Metro delivers that checkout's JavaScript, so switching branches or worktrees needs no build.
+- **Do not rebuild for** changes to TypeScript, JavaScript, styles, images loaded by the code, tests, documentation, Firestore rules, or `functions/`. Reload the app instead. If it shows old code, restart `npm run dev:emu`, which also clears Metro's cache. Do not restart with a plain `npx expo start`: it drops the emulator flag, and the app then uses live Firebase.
+- **Rebuild only when** the app is not installed, or the native code differs from the installed build:
+  - a package with native code was added, removed, or changed version, including Expo SDK and React Native upgrades;
+  - native settings in `app.config.js` changed, such as plugins, permissions, the app icon, the splash, or identifiers;
+  - `plugins/`, `google-services.json`, or `GoogleService-Info.plist` changed;
+  - the app reports a missing native module, or a runtime version that does not match.
+- **Before rebuilding,** tell the user which of these reasons applies. `expo run` does not update an existing `android/` or `ios/` directory, so regenerate it first with `npx expo prebuild --clean --platform <android|ios>`. Build only the platform you are testing.
+- **Do not build while an emulator or `npm run dev:emu` is running** on a computer with 16 GB of memory or less: together they can use all of it, and the system then kills programs. Close the ones you started, and ask before closing the user's. Build the Android app with `./gradlew app:assembleDebug --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64` from `android/` (use the device's architecture), then start the emulator and run `adb install -r` on the APK.
+- **Leave one copy on the device.** Install over the old app: the same identifier replaces the old build and keeps the sign-in and data. If the identifier changed, uninstall the old development app after the new one opens. If an install fails because of a signature or space problem, uninstall the old development app and install again. Never uninstall an app from a physical phone without asking, because it may be the user's store copy.
+- **Clean up the build.** Delete any APK you copied to the device or outside the build directory. Leave the main checkout's `android/` or `ios/` directory in place until the next rebuild regenerates it, and keep the Gradle cache in `~/.gradle`, which survives that and makes the next build faster. In an issue worktree, delete the generated `android/` or `ios/` directory once the app is installed.
+
 ### Local emulator workflow
 
 `npm run dev:emu` runs `scripts/dev-emulators.sh`: it builds the server, starts Auth/Firestore/Functions, waits for readiness, starts the server compiler watcher, then starts Expo with `EXPO_PUBLIC_USE_EMULATORS=true`. Emulator/watcher output goes to `.emulators.log`; the Emulator UI is at `http://localhost:4000`. Shutdown exports data to `emulator-data/`, imported on the next start.
 
 `lib/firebase/emulators.ts` must remain the first import in `app/_layout.tsx` so SDK connections happen before requests. It gates on `__DEV__` and the flag, discovers the host from Metro, and connects Auth `9099`, Firestore `8080`, and Functions `5001` in `europe-west2`. The Firebase iOS SDK refuses to send sign-in tokens over HTTP to a LAN address, so `plugins/ios/withFunctionsEmulatorTokens.js` makes each `pod install` patch React Native Firebase to allow it, in debug builds connected to an emulator only. The old `EXPO_PUBLIC_USE_FUNCTIONS_EMULATOR` switch is superseded. Keep the current flag command-scoped rather than in `.env.local` so plain `npm start` stays live.
 
-The persisted query cache has separate account and live/emulator keys; the native Firestore cache does not. Reinstall the dev app when switching hosts. Analytics and Crashlytics have no emulator, and the coach still calls Gemini. `seed:plan` writes a fake customer document for an existing emulator Auth UID so the real sync trigger applies the plan.
+**Use `npm run dev:emu` for development and testing**, and sign in with the **Test sign-in** button on the sign-in screen. It appears only with the emulators, and signs in to one made-up account (`lib/firebase/testSignIn.ts`) that keeps its data between runs. The Google button still opens Google's real sign-in, which rejects an Android build whose signing key is not registered in Firebase. If Android asks to let the app find nearby devices, allow it: without that permission the app cannot reach the emulators.
+
+The persisted query cache has separate account and live/emulator keys; the native Firestore cache does not. When switching hosts, sign out first, because iOS can keep the Firebase session in the Keychain after an uninstall. Then clear the dev app's data (`adb shell pm clear <package>` on Android, which also resets its permissions; on iOS, uninstall it and install the existing build again) and check that the app opens signed out. This needs no rebuild. Clearing also deletes exercises logged offline and not yet synced, so ask the user before doing it on a physical phone. Analytics and Crashlytics have no emulator, and the coach still calls Gemini. `seed:plan` writes a fake customer document for an existing emulator Auth UID so the real sync trigger applies the plan.
 
 ### Configuration and delivery
 

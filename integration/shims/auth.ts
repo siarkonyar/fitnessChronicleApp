@@ -4,7 +4,7 @@
  *
  * Covers both shapes the app uses: the namespaced `auth().currentUser` (with
  * RNFB's method-style `user.updateProfile(...)`) and the modular `getAuth`,
- * `deleteUser`, `reauthenticateWithCredential`, `onAuthStateChanged`,
+ * `signInWithCredential`, `deleteUser`, `reauthenticateWithCredential`, `onAuthStateChanged`,
  * `signOut`.
  */
 import * as jsAuth from "firebase/auth";
@@ -58,6 +58,14 @@ const authModule = {
 };
 
 export const getAuth = () => authModule;
+
+export const signInWithCredential = async (_auth: unknown, credential: jsAuth.AuthCredential) => {
+  const result = await jsAuth.signInWithCredential(jsAuthInstance, credential);
+  return {
+    user: new RnfbUser(result.user),
+    additionalUserInfo: jsAuth.getAdditionalUserInfo(result),
+  };
+};
 
 export const deleteUser = (user: RnfbUser) => jsAuth.deleteUser(unwrap(user));
 
