@@ -243,6 +243,7 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 | `weight.ts` | `weightLogs` | Body weight tracking entries |
 | `account.ts` | — | Account deletion; walks and deletes every subcollection (Firestore doesn't cascade) |
 | `credentials.ts` | — | Google/Apple sign-in credential helpers, shared by sign-in and reauthentication |
+| `testSignIn.ts` | — | Signs in to a made-up account; works only with the Auth emulator |
 | `emulators.ts` | — | Development-only SDK connection setup, imported first by the root layout |
 | `firestoreTypes.ts`, `authTypes.ts` | — | The Firestore reference and snapshot types the data layer and its fake share, and Auth types read off the modular functions |
 
@@ -320,6 +321,8 @@ A native build takes minutes and several gigabytes of memory. When you test or r
 `npm run dev:emu` runs `scripts/dev-emulators.sh`: it builds the server, starts Auth/Firestore/Functions, waits for readiness, starts the server compiler watcher, then starts Expo with `EXPO_PUBLIC_USE_EMULATORS=true`. Emulator/watcher output goes to `.emulators.log`; the Emulator UI is at `http://localhost:4000`. Shutdown exports data to `emulator-data/`, imported on the next start.
 
 `lib/firebase/emulators.ts` must remain the first import in `app/_layout.tsx` so SDK connections happen before requests. It gates on `__DEV__` and the flag, discovers the host from Metro, and connects Auth `9099`, Firestore `8080`, and Functions `5001` in `europe-west2`. The Firebase iOS SDK refuses to send sign-in tokens over HTTP to a LAN address, so `plugins/ios/withFunctionsEmulatorTokens.js` makes each `pod install` patch React Native Firebase to allow it, in debug builds connected to an emulator only. The old `EXPO_PUBLIC_USE_FUNCTIONS_EMULATOR` switch is superseded. Keep the current flag command-scoped rather than in `.env.local` so plain `npm start` stays live.
+
+**Use `npm run dev:emu` for development and testing**, and sign in with the **Test sign-in** button on the sign-in screen. It appears only with the emulators, and signs in to one made-up account (`lib/firebase/testSignIn.ts`) that keeps its data between runs. The Google button still opens Google's real sign-in, which rejects an Android build whose signing key is not registered in Firebase. If Android asks to let the app find nearby devices, allow it: without that permission the app cannot reach the emulators.
 
 The persisted query cache has separate account and live/emulator keys; the native Firestore cache does not. Clear the dev app's data when switching hosts (`adb shell pm clear <package>` on Android; on iOS, uninstall it and install the existing build again). This needs no rebuild. Analytics and Crashlytics have no emulator, and the coach still calls Gemini. `seed:plan` writes a fake customer document for an existing emulator Auth UID so the real sync trigger applies the plan.
 
