@@ -13,6 +13,8 @@ Agents use the installed app and rebuild only when it is missing or its native c
 
 Agents regenerate the native directory before a rebuild, because `expo run` skips that step when the directory exists.
 
+Builds do not run beside an emulator on a 16 GB computer. On 2026-12-26, a Gradle build next to the Android emulator used all the memory, and the system killed the emulator. The same build with two workers and no emulator peaked at about 4 GB.
+
 ## Alternatives considered
 
 - Compare `@expo/fingerprint` hashes to detect native changes. Rejected: the hash includes the generated `android/` directory, so it depends on more than the committed source.
