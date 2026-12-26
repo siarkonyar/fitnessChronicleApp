@@ -9,7 +9,7 @@ import MyIcon from "@/components/LogoIcon";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
-import { RoundedButton } from "@/components/RoundButton";
+import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
@@ -44,7 +44,10 @@ function CardGlow() {
   const skeletonColor = useSkeletonBlock()?.backgroundColor;
 
   return (
-    <>
+    <View
+      pointerEvents="none"
+      className="absolute inset-0 overflow-hidden rounded-3xl"
+    >
       <View
         pointerEvents="none"
         className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
@@ -55,7 +58,7 @@ function CardGlow() {
         className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
         style={{ backgroundColor: skeletonColor ?? Colors[theme].secondary }}
       />
-    </>
+    </View>
   );
 }
 
@@ -156,16 +159,17 @@ export default function HomeScreen() {
           <View className="px-4 pt-2">
             <StreakDisplay />
 
-            <Card>
+            {/* The share button's bubble reaches out of this card. */}
+            <Card className="overflow-visible">
               <CardGlow />
-              <View className="flex-row items-center justify-between mb-4">
+              <View className="z-10 flex-row items-center justify-between mb-4">
                 <View>
                   <ThemedText type="label">Training dashboard</ThemedText>
                   <ThemedText type="subtitle">Log the work</ThemedText>
                 </View>
                 {logs && logs.length > 0 && (
-                  <RoundedButton
-                    icon="upload"
+                  <ShareWorkoutButton
+                    scrollRef={scrollRef}
                     onPress={() => shareDayModalRef.current?.present()}
                   />
                 )}

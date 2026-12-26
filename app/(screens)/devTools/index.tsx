@@ -7,6 +7,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { DEV_PREVIEW_PARAMS } from "@/hooks/useIsDevPreview";
 import { askForAnalyticsConsent } from "@/lib/analytics/consentPrompt";
+import { simulateScreenshot } from "@/lib/screenshots";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router, type Href } from "expo-router";
 import React from "react";
@@ -21,6 +22,9 @@ type DevScreen = {
 
 // Matches no file in app/, which is what brings up +not-found.
 const MISSING_ROUTE = "/this-route-does-not-exist" as Href;
+
+/** Long enough for Home to be in place, where the share button is measured. */
+const HOME_TRANSITION_MS = 1000;
 
 /**
  * Every screen a user sees only once, or only in some situations. Add new ones
@@ -64,6 +68,15 @@ const DEV_SCREENS: readonly DevScreen[] = [
     description: "The real screen. Logs go to the offline queue.",
     icon: "cloud-off",
     open: () => router.push("/offline"),
+  },
+  {
+    title: "Screenshot Share Bubble",
+    description: "Opens Home. Needs an exercise logged today.",
+    icon: "chat-bubble-outline",
+    open: () => {
+      router.dismissTo("/(tabs)");
+      setTimeout(simulateScreenshot, HOME_TRANSITION_MS);
+    },
   },
   {
     title: "Not Found",

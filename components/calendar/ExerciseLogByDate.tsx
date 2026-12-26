@@ -2,7 +2,7 @@ import GetExerciseCard from "@/components/exercise/GetExerciseCard";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
-import { RoundedButton } from "@/components/RoundButton";
+import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
@@ -16,15 +16,17 @@ import {
 import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import React, { useEffect, useRef } from "react";
-import { View } from "react-native";
+import React, { useEffect, useRef, type RefObject } from "react";
+import { View, type ScrollViewInstance } from "react-native";
 import { Button } from "../Button";
 import DateLabelAssignment from "./DateLabelAssignment";
 
 export default function ExerciseLogByDate({
   selectedDate,
+  scrollRef,
 }: {
   selectedDate: string;
+  scrollRef: RefObject<ScrollViewInstance | null>;
 }) {
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
@@ -114,10 +116,12 @@ export default function ExerciseLogByDate({
           buttonText="Assign a Label to This Day"
         />
         {logs && logs.length > 0 ? (
-          <View className="flex-row items-center justify-between w-full px-4 my-8">
+          <View className="z-10 flex-row items-center justify-between w-full px-4 my-8">
             <ThemedText type="subtitle">Exercise Log</ThemedText>
-            <RoundedButton
-              icon="upload"
+            <ShareWorkoutButton
+              // Another day starts without the bubble of this one.
+              key={selectedDate}
+              scrollRef={scrollRef}
               onPress={() => shareDayModalRef.current?.present()}
             />
           </View>
