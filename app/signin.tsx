@@ -3,6 +3,7 @@ import AuthPage from "@/components/auth/AuthPage";
 import { ClosePreviewButton } from "@/components/dev/ClosePreviewButton";
 import { useIsDevPreview } from "@/hooks/useIsDevPreview";
 import { hideSplash } from "@/lib/splashScreen";
+import { StatusBar } from "expo-status-bar";
 import React from "react";
 import { ImageBackground, View } from "react-native";
 
@@ -18,6 +19,8 @@ export default function SignIn() {
       // Also runs when loading fails, so the splash cannot get stuck.
       onLoadEnd={hideSplash}
     >
+      {/* The photo is dark in both themes, so the clock and icons stay light. */}
+      <StatusBar style="light" />
       {/* Layered tints keep the background visible while improving contrast. */}
       <View
         pointerEvents="none"

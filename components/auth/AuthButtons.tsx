@@ -10,11 +10,20 @@ import {
   signInWithCredential,
 } from "@react-native-firebase/auth";
 import type { UserCredential } from "@/lib/firebase/authTypes";
-import { BlurView } from "expo-blur";
-import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { SvgXml } from "react-native-svg";
+
+const ICON_SIZE = 22;
+
+// Google's own "G" artwork. Its colours are fixed by Google's brand rules.
+const GOOGLE_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+</svg>`;
 
 type AuthButtonsProps = {
   disabled?: boolean;
@@ -23,9 +32,6 @@ type AuthButtonsProps = {
 export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
   const [loading, setLoading] = useState(false);
   const isDisabled = disabled || loading;
-  const theme = useColorScheme() ?? "light";
-  // Keep some transparency so the blur is visible. 0x40 ≈ 25% alpha.
-  const highlightWithAlpha = `${Colors[theme].highlight}40`;
 
   async function onGoogleButtonPress() {
     try {
@@ -103,92 +109,68 @@ export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
   }
 
   return (
-    <View className="mt-4 items-center flex-col justify-center">
+    <View className="w-full gap-3">
       {Platform.OS === "ios" && (
-        <Pressable
-          disabled={isDisabled}
-          onPress={() => {
-            onAppleButtonPress();
-          }}
-          style={{ opacity: isDisabled ? 0.7 : 1 }}
-          className="mb-6"
-        >
-          <BlurView
-            intensity={50}
-            tint={"dark"}
-            style={{
-              paddingVertical: 10,
-              paddingHorizontal: 16,
-              borderRadius: 8,
-              backgroundColor: highlightWithAlpha,
-              overflow: "hidden",
-            }}
-          >
-            <View className="flex-row items-center">
-              <SvgXml
-                width={28}
-                height={28}
-                xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 315" width="28" height="28" preserveAspectRatio="xMidYMid meet">
-                <path fill="white" d="M213.803 167.923c0 45.553 36.983 61.04 37.408 61.263-.416 1.33-5.867 20.27-19.307 40.2-11.645 17.03-23.74 34.013-42.77 34.34-18.86.33-24.904-11.108-46.46-11.108-21.556 0-28.047 10.735-45.764 11.44-18.378.72-32.44-18.422-44.16-35.395-24.096-35.06-42.547-99.05-17.77-142.313 12.284-21.3 34.25-34.8 58.06-35.13 18.095-.35 35.153 12.267 46.46 12.267 11.307 0 31.836-15.146 53.64-12.927 9.136.376 34.756 3.7 50.64 27.787-1.33.823-30.356 17.664-29.678 52.575z"/>
-                  <path fill="white" transform="translate(15 30)" d="M175.053 0c-13.34.883-29.232 9.16-38.823 19.92-8.51 9.523-15.77 24.692-13.72 39.18 14.676 1.12 29.69-7.514 38.823-18.797 8.73-10.695 15.43-25.91 13.72-40.303z"/>
-              </svg>`}
-              />
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: "white",
-                  fontWeight: "600",
-                  marginLeft: 8,
-                }}
-              >
-                Sign in with Apple
-              </Text>
-            </View>
-          </BlurView>
-        </Pressable>
-      )}
-      <Pressable
-        disabled={isDisabled}
-        onPress={() => {
-          onGoogleButtonPress();
-        }}
-        style={{ opacity: isDisabled ? 0.7 : 1 }}
-      >
-        <BlurView
-          intensity={50}
-          tint={"dark"}
-          style={{
-            paddingVertical: 10,
-            paddingHorizontal: 16,
-            borderRadius: 8,
-            backgroundColor: highlightWithAlpha,
-            overflow: "hidden",
-          }}
-        >
-          <View className="flex-row items-center">
-            <SvgXml
-              width={28}
-              height={28}
-              xml={`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 262" preserveAspectRatio="xMidYMid meet">
-                <path fill="#4285F4" d="M255.9 133.5c0-10.7-.9-21-2.7-31H130v58h71.9c-3.1 16.7-12.6 30.9-26.9 40.4v33h43.6c25.6-23.6 40.3-58.5 40.3-100.4z"/>
-                <path fill="#34A853" d="M130 261c36.4 0 66.9-12 89.2-32.6l-43.6-33c-12.1 8.1-27.6 12.9-45.6 12.9-35.1 0-64.9-23.7-75.5-55.5H9.7v34.7C31.8 237.6 78.4 261 130 261z"/>
-                <path fill="#FBBC05" d="M54.5 152.8a79.5 79.5 0 0 1 0-47.6V70.5H9.7a130.6 130.6 0 0 0 0 120.9l44.8-34.6z"/>
-                <path fill="#EA4335" d="M130 50.5c19.8 0 37.6 6.8 51.7 20.1l38.7-38.7C196.8 11 166.4 0 130 0 78.4 0 31.8 23.4 9.7 70.5l44.8 34.7C65.1 74.4 94.9 50.5 130 50.5z"/>
-              </svg>`}
+        <ProviderButton
+          label="Sign in with Apple"
+          icon={
+            <Ionicons
+              name="logo-apple"
+              size={ICON_SIZE}
+              color={Colors.light.text}
             />
-            <Text
-              style={{
-                fontSize: 16,
-                color: "white",
-                fontWeight: "600",
-                marginLeft: 8,
-              }}
-            >
-              Sign in with Google
-            </Text>
-          </View>
-        </BlurView>
-      </Pressable>
+          }
+          disabled={isDisabled}
+          onPress={onAppleButtonPress}
+        />
+      )}
+      <ProviderButton
+        label="Sign in with Google"
+        icon={<SvgXml width={ICON_SIZE} height={ICON_SIZE} xml={GOOGLE_LOGO} />}
+        disabled={isDisabled}
+        onPress={onGoogleButtonPress}
+      />
     </View>
+  );
+}
+
+type ProviderButtonProps = {
+  label: string;
+  icon: ReactNode;
+  disabled: boolean;
+  onPress: () => void;
+};
+
+/**
+ * One sign-in button. Every provider gets the same size and white fill, which
+ * both Apple and Google allow for their logos. The icon column has a matching
+ * empty one on the right, so icons line up and labels stay centred.
+ */
+function ProviderButton({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: ProviderButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      className={`min-h-[52px] w-full flex-row items-center rounded-xl px-4 py-3 active:opacity-80 ${
+        disabled ? "opacity-60" : ""
+      }`}
+      style={{ backgroundColor: Colors.light.cardBackground }}
+    >
+      <View className="w-7 items-center">{icon}</View>
+      <Text
+        className="flex-1 text-center text-base font-semibold"
+        style={{ color: Colors.light.text }}
+      >
+        {label}
+      </Text>
+      <View className="w-7" />
+    </Pressable>
   );
 }
