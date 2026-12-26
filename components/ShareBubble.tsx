@@ -23,7 +23,7 @@ export default function ShareBubble({ placement, onPress }: ShareBubbleProps) {
     <Animated.View
       entering={FadeIn.duration(FADE_MS)}
       exiting={FadeOut.duration(FADE_MS)}
-      className={`absolute right-0 w-60 ${isAbove ? "bottom-full mb-3" : "top-full mt-3"}`}
+      className={`absolute right-0 w-64 ${isAbove ? "bottom-full mb-3" : "top-full mt-3"}`}
     >
       <View
         className={`absolute right-3 h-3 w-3 rotate-45 ${isAbove ? "-bottom-1.5" : "-top-1.5"}`}
@@ -47,7 +47,7 @@ export default function ShareBubble({ placement, onPress }: ShareBubbleProps) {
           lightColor={Colors.light.cardBackground}
           darkColor={Colors.light.cardBackground}
         >
-          Tap here to share it as a card.
+          Tap to share it as a card.
         </ThemedText>
       </Pressable>
     </Animated.View>

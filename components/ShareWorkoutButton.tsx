@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const BUBBLE_VISIBLE_MS = 8000;
 /** Room for the bubble and its tail, at the normal text size. */
-const BUBBLE_SPACE = 110;
+const BUBBLE_SPACE = 130;
 
 type ShareWorkoutButtonProps = {
   onPress: () => void;
