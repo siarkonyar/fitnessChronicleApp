@@ -1,20 +1,26 @@
 export type VerticalSpan = { top: number; bottom: number };
 
+/** Free height on each side of a button, up to the edge of the visible page. */
+export type BubbleRoom = { above: number; below: number };
+
 export type BubblePlacement = "above" | "below";
 
-/**
- * Which side of a button its bubble goes on, or null when the button is not
- * fully inside the part of the page the user can see. Above is preferred;
- * below is for a button scrolled too close to the top.
- */
-export function bubblePlacement(
+/** The room around a button, or null when it is not fully on screen. */
+export function bubbleRoom(
   button: VerticalSpan,
   viewport: VerticalSpan,
-  bubbleSpace: number,
-): BubblePlacement | null {
-  const isVisible =
-    button.top >= viewport.top && button.bottom <= viewport.bottom;
-  if (!isVisible) return null;
+): BubbleRoom | null {
+  const above = button.top - viewport.top;
+  const below = viewport.bottom - button.bottom;
 
-  return button.top - viewport.top >= bubbleSpace ? "above" : "below";
+  return above >= 0 && below >= 0 ? { above, below } : null;
+}
+
+/** The side a bubble of this height goes on: above if it fits, else below. */
+export function bubblePlacement(
+  room: BubbleRoom,
+  height: number,
+): BubblePlacement | null {
+  if (room.above >= height) return "above";
+  return room.below >= height ? "below" : null;
 }

@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
@@ -35,6 +36,7 @@ export default function CalendarScreen() {
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
   const [refreshing, setRefreshing] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const dragSignal = useDragSignal();
   const theme = useColorScheme() ?? "light";
   const { handleQueryError } = useServerErrorHandler();
 
@@ -114,6 +116,7 @@ export default function CalendarScreen() {
     <SkeletonScope loading={isPageLoading} fill>
       <ScrollView
         ref={scrollRef}
+        onScrollBeginDrag={dragSignal.emit}
         contentContainerClassName="pb-6"
         // Room for the tab bar. The system finds only a scroll view that is the
         // first child by itself, and the layout puts a header above this one.
@@ -182,7 +185,11 @@ export default function CalendarScreen() {
           }
         />
 
-        <ExerciseLogByDate selectedDate={selectedDate} scrollRef={scrollRef} />
+        <ExerciseLogByDate
+          selectedDate={selectedDate}
+          scrollRef={scrollRef}
+          dragSignal={dragSignal}
+        />
       </ScrollView>
     </SkeletonScope>
   );

@@ -17,6 +17,7 @@ import { Colors } from "@/constants/Colors";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useAuth } from "@/context/AuthContext";
+import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
@@ -75,6 +76,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const dragSignal = useDragSignal();
   // The system scrolls the other tabs to the top when their tab is tapped
   // again, but it does not find this scroll view below the header.
   useScrollToTop(scrollRef);
@@ -142,6 +144,7 @@ export default function HomeScreen() {
 
         <ScrollView
           ref={scrollRef}
+          onScrollBeginDrag={dragSignal.emit}
           className="flex-1"
           contentContainerClassName="pb-6"
           // Room for the tab bar. The system finds only a scroll view that is
@@ -163,13 +166,14 @@ export default function HomeScreen() {
             <Card className="overflow-visible">
               <CardGlow />
               <View className="z-10 flex-row items-center justify-between mb-4">
-                <View>
+                <View className="flex-1 pr-3">
                   <ThemedText type="label">Training dashboard</ThemedText>
                   <ThemedText type="subtitle">Log the work</ThemedText>
                 </View>
                 {logs && logs.length > 0 && (
                   <ShareWorkoutButton
                     scrollRef={scrollRef}
+                    dragSignal={dragSignal}
                     onPress={() => shareDayModalRef.current?.present()}
                   />
                 )}

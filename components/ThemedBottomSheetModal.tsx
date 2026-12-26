@@ -6,7 +6,7 @@ import {
 } from "@/constants/BottomSheetTheme";
 import { InsideBottomSheetProvider } from "@/context/InsideBottomSheetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { useCountAsOpenSheet } from "@/lib/openSheets";
+import { useCoverPage } from "@/lib/pageCover";
 import {
   BottomSheetModal,
   type BottomSheetModalProps,
@@ -23,8 +23,8 @@ import BottomSheetBlurBackdrop from "./ui/BottomSheetBlurBackdrop";
 const DYNAMIC_SNAP_POINTS: (string | number)[] = [];
 
 /** Sheet content mounts when the sheet is presented and unmounts on dismissal. */
-function OpenSheetCounter() {
-  useCountAsOpenSheet();
+function PageCover() {
+  useCoverPage();
   return null;
 }
 
@@ -86,7 +86,7 @@ const ThemedBottomSheetModal = forwardRef<
       style={[sheetShadowStyle(theme), style]}
       {...rest}
     >
-      <OpenSheetCounter />
+      <PageCover />
       <InsideBottomSheetProvider>{children}</InsideBottomSheetProvider>
     </BottomSheetModal>
   );

@@ -7,6 +7,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
+import type { DragSignal } from "@/hooks/useDragSignal";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   formatDateAsString,
@@ -24,9 +25,11 @@ import DateLabelAssignment from "./DateLabelAssignment";
 export default function ExerciseLogByDate({
   selectedDate,
   scrollRef,
+  dragSignal,
 }: {
   selectedDate: string;
   scrollRef: RefObject<ScrollViewInstance | null>;
+  dragSignal: DragSignal;
 }) {
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
@@ -117,11 +120,14 @@ export default function ExerciseLogByDate({
         />
         {logs && logs.length > 0 ? (
           <View className="z-10 flex-row items-center justify-between w-full px-4 my-8">
-            <ThemedText type="subtitle">Exercise Log</ThemedText>
+            <ThemedText type="subtitle" className="flex-1 pr-3">
+              Exercise Log
+            </ThemedText>
             <ShareWorkoutButton
               // Another day starts without the bubble of this one.
               key={selectedDate}
               scrollRef={scrollRef}
+              dragSignal={dragSignal}
               onPress={() => shareDayModalRef.current?.present()}
             />
           </View>

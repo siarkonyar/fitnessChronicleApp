@@ -8,6 +8,7 @@ import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { deleteExerciseLog } from "@/lib/firebase/exercise";
 import { deleteOfflineExercise } from "@/lib/offlineStorage";
+import { coverPage } from "@/lib/pageCover";
 import { ExerciseLogWithIdSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -69,6 +70,7 @@ export default function GetExerciseCard({
   };
 
   const handleDeletion = async () => {
+    const uncoverPage = coverPage();
     Alert.alert(
       "Delete Exercise Log",
       "Are you sure you want to delete this exercise log?",
@@ -76,11 +78,13 @@ export default function GetExerciseCard({
         {
           text: "Cancel",
           style: "cancel",
+          onPress: uncoverPage,
         },
         {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
+            uncoverPage();
             if (offline) {
               await deleteOfflineExercise(exercise.id);
               offline?.(); // Notify parent component to refresh

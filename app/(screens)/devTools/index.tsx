@@ -23,8 +23,8 @@ type DevScreen = {
 // Matches no file in app/, which is what brings up +not-found.
 const MISSING_ROUTE = "/this-route-does-not-exist" as Href;
 
-/** Long enough for Home to be in place, where the share button is measured. */
-const HOME_TRANSITION_MS = 1000;
+/** Home ignores screenshots until it has been open for a second. */
+const HOME_SETTLE_MS = 2000;
 
 /**
  * Every screen a user sees only once, or only in some situations. Add new ones
@@ -71,11 +71,11 @@ const DEV_SCREENS: readonly DevScreen[] = [
   },
   {
     title: "Screenshot Share Bubble",
-    description: "Opens Home. Needs an exercise logged today.",
+    description: "Opens Home. Needs a log today and its share button in view.",
     icon: "chat-bubble-outline",
     open: () => {
       router.dismissTo("/(tabs)");
-      setTimeout(simulateScreenshot, HOME_TRANSITION_MS);
+      setTimeout(simulateScreenshot, HOME_SETTLE_MS);
     },
   },
   {
