@@ -176,6 +176,19 @@ interface CoachResponse extends AiUsageResponse {
 }
 
 /**
+ * iOS holds back the first 512 bytes of a response with no content type while
+ * it guesses the type, and firebase-functions sets none on a stream. A whole
+ * turn's progress fits in 512 bytes, so it all arrived with the final reply.
+ */
+const declareEventStream = ({ rawRequest }: CallableRequest): void => {
+  const httpResponse = rawRequest?.res;
+  if (!httpResponse || httpResponse.headersSent) return;
+
+  httpResponse.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  httpResponse.setHeader("Cache-Control", "no-cache, no-transform");
+};
+
+/**
  * Sends progress without letting a lost connection fail the turn: the model
  * has already been paid for, so the turn must still finish and be metered.
  */
@@ -268,6 +281,8 @@ export const chatWithCoach = onCall(
     const onChunk = request.acceptsStreaming && response
       ? createChunkForwarder(response)
       : undefined;
+
+    if (onChunk) declareEventStream(request);
 
     let result;
     try {

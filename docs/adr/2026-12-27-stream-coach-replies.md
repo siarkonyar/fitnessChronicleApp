@@ -28,6 +28,7 @@ The final result stays unchanged and authoritative, so installed builds that do 
 - The chat follows a growing reply only while the user is at its end.
 - The clear button is off while a reply is being made, because the reply would land in the cleared chat.
 - `callCoach` gives up after 75 seconds. Neither native SDK reports a stream that ends without a result, which would leave the chat sending forever.
+- `chatWithCoach` declares `text/event-stream`, because iOS otherwise holds back the first 512 bytes and showed no progress on a real iPhone.
 - `coachErrors.ts` also reads the refusal reason from where Android puts it for streamed calls.
 
 ## Consequences

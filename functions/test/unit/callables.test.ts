@@ -147,6 +147,22 @@ describe("callable orchestration with a deterministic coach", () => {
       expect(sendChunk.mock.calls).toEqual([[thinking], [text]]);
     });
 
+    it("declares the content type before the first chunk, so iOS does not hold the stream back", async () => {
+      streamTurn();
+      const setHeader = vi.fn();
+      const sendChunk = vi.fn().mockResolvedValue(true);
+      const withResponse = (headersSent: boolean) => ({ ...streamingRequest(), rawRequest: { res: { headersSent, setHeader } } }) as unknown as CallableRequest;
+
+      await run(withResponse(false), responseWith(sendChunk));
+      expect(setHeader).toHaveBeenCalledWith("Content-Type", expect.stringContaining("text/event-stream"));
+      expect(setHeader.mock.invocationCallOrder[0]).toBeLessThan(sendChunk.mock.invocationCallOrder[0]);
+
+      setHeader.mockClear();
+      await run(withResponse(true), responseWith(sendChunk));
+      await run({ ...withResponse(false), acceptsStreaming: false } as CallableRequest);
+      expect(setHeader).not.toHaveBeenCalled();
+    });
+
     it("does not stream to a client that did not ask for it", async () => {
       const sendChunk = vi.fn();
       await run({ ...request(), acceptsStreaming: false } as CallableRequest, responseWith(sendChunk));
