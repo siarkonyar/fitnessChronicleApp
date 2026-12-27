@@ -10,7 +10,7 @@ The coach showed a spinner and then the whole answer at once. The issue asks for
 
 ## Decision
 
-`chatWithCoach` streams through Firebase's own streaming callables, which React Native Firebase 27 supports. The server sends facts (the step and, for workouts, the dates); the app owns the wording. Steps come from the tools the model really requests, so nothing shown is invented.
+`chatWithCoach` streams through Firebase's own streaming callables, which React Native Firebase 27 supports. The server sends facts (the step and, for workouts, the dates); the app owns the wording. Each tool reports its own step after it accepts its input, so a refused request is never shown as work done.
 
 The final result stays unchanged and authoritative, so installed builds that do not stream keep working.
 
@@ -33,4 +33,6 @@ The final result stays unchanged and authoritative, so installed builds that do 
 ## Consequences
 
 - The functions must be deployed before users see progress; until then the chat shows "Sending your message" and then the full reply.
+- Text is shown before Gemini has finished checking the whole answer. If Gemini blocks a reply part way, the app removes what was shown, but the user may have read it. Holding text back until the end would undo the streaming.
+- After a timeout, React Native Firebase keeps its listener until the native stream ends, because it offers no way to cancel a stream that is waiting.
 - "Putting your program together" appears late, because Gemini sends a tool request only once it is complete.

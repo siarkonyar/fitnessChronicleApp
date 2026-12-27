@@ -47,6 +47,7 @@ it("streams Gemini's own chunks and still meters its totals", async () => {
   expect(chunks).toEqual([
     { type: "status", step: "thinking" },
     { type: "status", step: "readingWorkouts", ...range },
+    { type: "status", step: "thinking" },
     { type: "text", text: "Nothing " },
     { type: "text", text: "logged." },
   ]);

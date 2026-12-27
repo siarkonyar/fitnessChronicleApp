@@ -208,13 +208,29 @@ export function useChatBox() {
 
   const { mutate } = sendMessageMutation;
 
+  // isPending disables the buttons only after the next render, so two quick
+  // taps could both send, and their streamed replies would mix.
+  const isInFlightRef = useRef(false);
+
   // History is captured HERE, from the conversation the user is looking at
   // when they press send. Reading `messages` inside mutationFn instead picks
   // up whichever render is current when TanStack calls it — and onMutate has
   // usually appended the new message by then, so it went to the server twice:
   // once as `message`, once as the last history item.
   const sendMessage = useCallback(
-    (input: SendMessageInput) => mutate({ ...input, history: toHistory(messages) }),
+    (input: SendMessageInput) => {
+      if (isInFlightRef.current) return;
+
+      isInFlightRef.current = true;
+      mutate(
+        { ...input, history: toHistory(messages) },
+        {
+          onSettled: () => {
+            isInFlightRef.current = false;
+          },
+        },
+      );
+    },
     [messages, mutate],
   );
 

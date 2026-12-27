@@ -8,7 +8,7 @@ import {
 } from "../../types.js";
 import { ai, COACH_MODEL, COACH_THINKING_LEVEL } from "../genkit.js";
 import { captureAiGeneration } from "../posthog.js";
-import { createProgressReporter } from "../progress.js";
+import { createTurnProgress } from "../progress.js";
 import { toProgram } from "../programDraft.js";
 import { buildSystemInstruction } from "../prompt.js";
 import { coachTools, type CoachContext } from "../tools.js";
@@ -111,7 +111,8 @@ export const coachFlow = ai.defineFlow(
     const observability = (context as CoachContext | undefined)?.aiObservability;
     const system = buildSystemInstruction(today);
 
-    if (streamingRequested) sendChunk({ type: "status", step: "thinking" });
+    const progress = streamingRequested ? createTurnProgress(sendChunk) : undefined;
+    progress?.reportStep({ step: "thinking" });
 
     const startedAt = Date.now();
 
@@ -128,7 +129,10 @@ export const coachFlow = ai.defineFlow(
       maxTurns: MAX_TOOL_ROUNDS,
       config: { thinkingConfig: { thinkingLevel: COACH_THINKING_LEVEL } },
       // Its presence alone switches Genkit to Gemini's streaming endpoint.
-      ...(streamingRequested && { onChunk: createProgressReporter(sendChunk) }),
+      ...(progress && {
+        onChunk: progress.onChunk,
+        context: { ...context, reportStep: progress.reportStep },
+      }),
     }).catch((error: unknown) => {
       if (observability) {
         captureAiGeneration(observability, {

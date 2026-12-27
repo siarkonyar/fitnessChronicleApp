@@ -93,9 +93,10 @@ describe("coach flow", () => {
 
   it("announces thinking before generation and forwards progress when streaming", async () => {
     const chunks: unknown[] = [];
-    vi.mocked(ai.generate).mockImplementation((async (options: { onChunk: (chunk: unknown) => void }) => {
+    vi.mocked(ai.generate).mockImplementation((async (options: { onChunk: (chunk: unknown) => void; context: { reportStep: (status: unknown) => void } }) => {
       expect(chunks).toEqual([{ type: "status", step: "thinking" }]);
       options.onChunk({ role: "model", content: [{ text: "Checking" }, toolPart("getPrograms", {})] });
+      options.context.reportStep({ step: "readingPrograms" });
       options.onChunk({ role: "tool", content: [{ toolResponse: { name: "getPrograms", output: {} } }] });
       options.onChunk({ role: "model", content: [{ text: "Keep going" }] });
       return { text: "Keep going", messages: [], usage: { totalTokens: 1000 } };
@@ -103,7 +104,8 @@ describe("coach flow", () => {
     const result = await coachFlow(request(), { onChunk: (chunk: CoachChunk) => { chunks.push(chunk); } });
     expect(chunks).toEqual([
       { type: "status", step: "thinking" }, { type: "text", text: "Checking" },
-      { type: "status", step: "readingPrograms" }, { type: "text", text: "Keep going" },
+      { type: "status", step: "readingPrograms" },
+      { type: "status", step: "thinking" }, { type: "text", text: "Keep going" },
     ]);
     expect(result).toMatchObject({ reply: "Keep going", totalTokens: 1000 });
   });

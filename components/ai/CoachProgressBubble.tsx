@@ -3,20 +3,19 @@ import { ThemedText } from "@/components/ThemedText";
 import { Feather } from "@/components/ui/Icons";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { describeCoachStep, type CoachProgress } from "@/lib/ai/coachProgress";
+import {
+  toStepRows,
+  type CoachProgress,
+  type StepRow,
+} from "@/lib/ai/coachProgress";
 import { getTodayString } from "@/lib/dateUtils";
-import React from "react";
-import { ActivityIndicator, View } from "react-native";
+import React, { useEffect } from "react";
+import { AccessibilityInfo, ActivityIndicator, Platform, View } from "react-native";
 
 /** Shown until the server reports its first step. */
 const SENDING_LABEL = "Sending your message";
 
-type StepRowProps = {
-  label: string;
-  isRunning: boolean;
-};
-
-function StepRow({ label, isRunning }: StepRowProps) {
+function StepLine({ label, isRunning }: StepRow) {
   const theme = useColorScheme() ?? "light";
 
   return (
@@ -38,6 +37,42 @@ function StepRow({ label, isRunning }: StepRowProps) {
   );
 }
 
+function StepList({ steps }: Pick<CoachProgress, "steps">) {
+  const theme = useColorScheme() ?? "light";
+  const rows =
+    steps.length === 0
+      ? [{ label: SENDING_LABEL, isRunning: true }]
+      : toStepRows(steps, getTodayString());
+  const running = rows
+    .filter(({ isRunning }) => isRunning)
+    .map(({ label }) => label)
+    .join(", ");
+
+  // Android announces the live region below by itself; iOS has no such thing.
+  useEffect(() => {
+    if (Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(running);
+    }
+  }, [running]);
+
+  return (
+    <View
+      className="mb-3 max-w-[85%] self-start rounded-3xl border px-4 py-2"
+      style={{
+        backgroundColor: Colors[theme].cardBackground,
+        borderColor: Colors[theme].cardBorderColor,
+      }}
+      accessible
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={running}
+    >
+      {rows.map((row, index) => (
+        <StepLine key={index} {...row} />
+      ))}
+    </View>
+  );
+}
+
 /**
  * The coach's side of the chat while a reply is being made: the steps it is
  * taking, then the reply itself as it is written.
@@ -47,36 +82,9 @@ export default function CoachProgressBubble({
 }: {
   progress: CoachProgress;
 }) {
-  const theme = useColorScheme() ?? "light";
-
-  if (text) return <ChatBubble message={{ role: "model", text }} isStreaming />;
-
-  const today = getTodayString();
-  const labels =
-    steps.length === 0
-      ? [SENDING_LABEL]
-      : steps.map((step) => describeCoachStep(step, today));
-  const running = labels[labels.length - 1];
-
-  return (
-    <View
-      className="mb-3 max-w-[85%] self-start rounded-3xl px-4 py-2"
-      style={{
-        backgroundColor: Colors[theme].cardBackground,
-        borderWidth: 1,
-        borderColor: Colors[theme].cardBorderColor,
-      }}
-      accessible
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={running}
-    >
-      {labels.map((label, index) => (
-        <StepRow
-          key={index}
-          label={label}
-          isRunning={index === labels.length - 1}
-        />
-      ))}
-    </View>
+  return text ? (
+    <ChatBubble message={{ role: "model", text }} isStreaming />
+  ) : (
+    <StepList steps={steps} />
   );
 }

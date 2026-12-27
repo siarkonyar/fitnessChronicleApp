@@ -22,6 +22,8 @@ ai.defineModel({ name: "fakeCoach", apiVersion: "v2", supports: { tools: true, m
   const hasToolResult = request.messages.some((message) => message.role === "tool");
   const content = hasToolResult
     ? [{ reasoning: "Private thought" }, { text: "You train " }, { text: "Push." }]
+    : JSON.stringify(request.messages).includes("two years")
+    ? [{ toolRequest: { name: "getWorkoutLogs", ref: "1", input: { startDate: "2024-01-01", endDate: "2026-01-01" } } }]
     : [{ text: "Let me check." }, { toolRequest: { name: "getLabels", ref: "1", input: {} } }];
   if (streamingRequested) content.forEach((part) => sendChunk({ content: [part] }));
   return { message: { role: "model", content }, finishReason: "stop", usage };
@@ -43,6 +45,7 @@ describe("coach streaming through Genkit's real tool loop", () => {
       { type: "status", step: "thinking" },
       { type: "text", text: "Let me check." },
       { type: "status", step: "readingLabels" },
+      { type: "status", step: "thinking" },
       { type: "text", text: "You train " },
       { type: "text", text: "Push." },
     ]);
@@ -51,6 +54,12 @@ describe("coach streaming through Genkit's real tool loop", () => {
     expect(result.reply).toBe(answer);
     expect(getAllLabels).toHaveBeenCalledWith("verified-user");
     expect(JSON.stringify(chunks)).not.toContain("Private");
+  });
+
+  it("never claims a read that the tool refused", async () => {
+    const chunks: CoachChunk[] = [];
+    await coachFlow({ ...request, message: "Compare two years" }, { context, onChunk: (chunk: CoachChunk) => { chunks.push(chunk); } });
+    expect(chunks.filter((chunk) => chunk.type === "status")).toEqual([{ type: "status", step: "thinking" }]);
   });
 
   it("returns the same result with and without streaming", async () => {

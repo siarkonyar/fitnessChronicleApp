@@ -77,3 +77,16 @@ test("a fling away from the end stops it, even when the drag ended near the end"
 
   expect(scrollToEnd).not.toHaveBeenCalled();
 });
+
+test("Android's momentum events for the app's own scroll do not stop it", async () => {
+  const { result, scrollToEnd } = await setup();
+  const { scrollProps } = result.current;
+
+  scrollProps.onContentSizeChange();
+  scrollProps.onMomentumScrollBegin();
+  scrollProps.onContentSizeChange();
+  scrollProps.onMomentumScrollEnd(at(300));
+  scrollProps.onContentSizeChange();
+
+  expect(scrollToEnd).toHaveBeenCalledTimes(3);
+});

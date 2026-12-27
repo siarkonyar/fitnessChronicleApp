@@ -241,6 +241,35 @@ describe("while the reply is written", () => {
     expect(result.current.messages[1]).toEqual({ role: "model", text: "Your month was good" });
   });
 
+  test("ignores a second send before the first is answered, then sends again", async () => {
+    const { result, settle } = await startReply();
+
+    await act(async () => {
+      result.current.sendMessage({ text: "again", source: "pill" });
+    });
+    expect(mockCallCoach).toHaveBeenCalledTimes(1);
+    expect(result.current.messages).toHaveLength(1);
+
+    await act(async () => settle.reject(new Error("internal")));
+    await waitFor(() => expect(result.current.isSending).toBe(false));
+    mockCallCoach.mockResolvedValue(reply("ok"));
+    await send(result, "retry");
+    expect(result.current.messages).toHaveLength(2);
+  });
+
+  test("two taps before a render send one message", async () => {
+    mockCallCoach.mockResolvedValue(reply("ok"));
+    const { result } = await renderChat();
+
+    await act(async () => {
+      result.current.sendMessage({ text: "one", source: "composer" });
+      result.current.sendMessage({ text: "two", source: "composer" });
+    });
+
+    await waitFor(() => expect(result.current.messages).toHaveLength(2));
+    expect(mockCallCoach).toHaveBeenCalledTimes(1);
+  });
+
   test("drops the half-written reply when the turn fails", async () => {
     const { result, push, settle } = await startReply();
     await push({ type: "text", text: "Your mon" });

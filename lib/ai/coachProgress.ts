@@ -28,7 +28,7 @@ const CoachChunkSchema = z.discriminatedUnion("type", [
 export type CoachChunk = z.infer<typeof CoachChunkSchema>;
 
 export interface CoachProgress {
-  /** Every step so far, oldest first. The last one is still running. */
+  /** Every step so far, oldest first. See toStepRows for which still run. */
   steps: readonly CoachStep[];
   /** The part of the reply written so far. */
   text: string;
@@ -59,6 +59,39 @@ export const applyCoachChunk = (
 
   const { type: _type, ...step } = chunk;
   return { steps: [...progress.steps, step], text: "" };
+};
+
+export interface StepRow {
+  label: string;
+  isRunning: boolean;
+}
+
+/**
+ * The steps as the user reads them.
+ *
+ * The server reports "thinking" again once a round of tools has finished, so
+ * everything after the last "thinking" is still running, however many tools
+ * run at once. Later "thinking" steps are shown only while they run, since a
+ * list of finished ones would say nothing.
+ */
+export const toStepRows = (
+  steps: readonly CoachStep[],
+  today: string,
+): StepRow[] => {
+  const lastThinking = steps.map(({ step }) => step).lastIndexOf("thinking");
+  const isLast = (index: number) => index === steps.length - 1;
+
+  return steps
+    .map((step, index) => ({
+      label:
+        step.step === "thinking" && index > 0
+          ? "Working out your answer"
+          : describeCoachStep(step, today),
+      isRunning: index > lastThinking || isLast(index),
+      isHidden: step.step === "thinking" && index > 0 && !isLast(index),
+    }))
+    .filter(({ isHidden }) => !isHidden)
+    .map(({ label, isRunning }) => ({ label, isRunning }));
 };
 
 const formatDay = (date: string, withYear: boolean): string =>

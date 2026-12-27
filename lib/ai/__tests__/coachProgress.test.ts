@@ -3,6 +3,7 @@ import {
   describeCoachStep,
   EMPTY_PROGRESS,
   parseCoachChunk,
+  toStepRows,
   type CoachChunk,
 } from "../coachProgress";
 
@@ -53,4 +54,31 @@ describe("describeCoachStep", () => {
     "has words for %s",
     (step) => expect(describeCoachStep({ step }, TODAY)).toMatch(/^[A-Z]/),
   );
+});
+
+describe("toStepRows", () => {
+  const rows = (...steps: Parameters<typeof describeCoachStep>[0]["step"][]) =>
+    toStepRows(steps.map((step) => ({ step })), TODAY).map(({ label, isRunning }) => [label, isRunning]);
+
+  test("tools requested together all run until the coach thinks again", () => {
+    expect(rows("thinking", "readingLabels", "readingPrograms")).toEqual([
+      ["Thinking about your question", false],
+      ["Checking your workout labels", true],
+      ["Looking at your programs", true],
+    ]);
+    expect(rows("thinking", "readingLabels", "readingPrograms", "thinking")).toEqual([
+      ["Thinking about your question", false],
+      ["Checking your workout labels", false],
+      ["Looking at your programs", false],
+      ["Working out your answer", true],
+    ]);
+  });
+
+  test("hides a later thinking step once it is over", () => {
+    expect(rows("thinking", "readingLabels", "thinking", "buildingProgram").map(([label]) => label)).toEqual([
+      "Thinking about your question",
+      "Checking your workout labels",
+      "Putting your program together",
+    ]);
+  });
 });
