@@ -9,6 +9,10 @@
  * prefixes them ("functions/resource-exhausted"). Matching only the prefixed
  * form made every quota and rate-limit refusal on a phone fall through to the
  * generic "Couldn't reach your coach" banner, so both are accepted here.
+ *
+ * The reason arrives in two places as well. For a streamed call, Android puts
+ * the server's whole error in `details`, so the reason sits one level deeper
+ * (details.details.reason) than on iOS and for plain calls.
  */
 
 export type CoachRejectionReason = "quota" | "rate_limit";
@@ -18,6 +22,17 @@ const FUNCTIONS_CODE_PREFIX = "functions/";
 
 const isResourceExhausted = (code: unknown): boolean =>
   code === RESOURCE_EXHAUSTED || code === `${FUNCTIONS_CODE_PREFIX}${RESOURCE_EXHAUSTED}`;
+
+const readReason = (details: unknown): unknown => {
+  if (typeof details !== "object" || details === null) return undefined;
+
+  const { reason, details: nested } = details as {
+    reason?: unknown;
+    details?: { reason?: unknown } | null;
+  };
+
+  return reason ?? nested?.reason;
+};
 
 /**
  * Which refusal an error is, or null when it is not a refusal at all.
@@ -31,10 +46,10 @@ export const readRejectionReason = (error: unknown): CoachRejectionReason | null
 
   const { code, details } = error as {
     code?: unknown;
-    details?: { reason?: unknown } | null;
+    details?: unknown;
   };
 
   if (!isResourceExhausted(code)) return null;
 
-  return details?.reason === "rate_limit" ? "rate_limit" : "quota";
+  return readReason(details) === "rate_limit" ? "rate_limit" : "quota";
 };

@@ -113,6 +113,7 @@ describe("sending a message", () => {
         today: "2026-06-10",
         prefs: { repType: "fixed", measure: "lbs" },
       }),
+      expect.any(Function),
     );
   });
 
@@ -207,6 +208,49 @@ describe("sending a message", () => {
       "ai_response_received",
       expect.objectContaining({ has_program: false, percent_used: 12 }),
     );
+  });
+});
+
+describe("while the reply is written", () => {
+  const startReply = async () => {
+    let settle: { resolve: (v: unknown) => void; reject: (e: unknown) => void };
+    mockCallCoach.mockReturnValue(
+      new Promise((resolve, reject) => (settle = { resolve, reject })),
+    );
+    const view = await renderChat();
+    await act(() => view.result.current.sendMessage({ text: "How was my month?", source: "composer" }));
+    await waitFor(() => expect(mockCallCoach).toHaveBeenCalled());
+    const onChunk = mockCallCoach.mock.calls[0][1] as (chunk: unknown) => void;
+    return { ...view, settle: settle!, push: (chunk: unknown) => act(async () => onChunk(chunk)) };
+  };
+
+  test("shows the coach's steps and the text so far, without touching the messages", async () => {
+    const { result, push, settle } = await startReply();
+    expect(result.current.progress).toEqual({ steps: [], text: "" });
+
+    await push({ type: "status", step: "thinking" });
+    await push({ type: "text", text: "Your " });
+    await push({ type: "text", text: "month" });
+
+    expect(result.current.progress).toEqual({ steps: [{ step: "thinking" }], text: "Your month" });
+    expect(result.current.messages).toEqual([{ role: "user", text: "How was my month?" }]);
+
+    await act(async () => settle.resolve(reply("Your month was good")));
+    await waitFor(() => expect(result.current.isSending).toBe(false));
+    expect(result.current.progress).toBeNull();
+    expect(result.current.messages[1]).toEqual({ role: "model", text: "Your month was good" });
+  });
+
+  test("drops the half-written reply when the turn fails", async () => {
+    const { result, push, settle } = await startReply();
+    await push({ type: "text", text: "Your mon" });
+
+    await act(async () => settle.reject(new Error("internal")));
+
+    await waitFor(() => expect(result.current.isSending).toBe(false));
+    expect(result.current.progress).toBeNull();
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.sendError).toBe("Couldn't reach your coach. Please try again.");
   });
 });
 
