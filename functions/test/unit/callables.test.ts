@@ -159,6 +159,7 @@ describe("callable orchestration with a deterministic coach", () => {
 
       setHeader.mockClear();
       await run(withResponse(true), responseWith(sendChunk));
+      vi.mocked(coachFlow).mockResolvedValue(result());
       await run({ ...withResponse(false), acceptsStreaming: false } as CallableRequest);
       expect(setHeader).not.toHaveBeenCalled();
     });
