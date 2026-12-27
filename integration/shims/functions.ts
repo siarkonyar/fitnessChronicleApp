@@ -40,7 +40,8 @@ const asRnfbError = (error: unknown): never => {
 
 async function* rethrowAsRnfb<T>(stream: AsyncIterable<T>): AsyncGenerator<T, void> {
   try {
-    yield* stream;
+    // Not `yield*`: Babel's version of it replaces the stream's own error.
+    for await (const chunk of stream) yield chunk;
   } catch (error) {
     asRnfbError(error);
   }
