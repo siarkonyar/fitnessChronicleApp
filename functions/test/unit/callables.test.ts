@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CallableRequest } from "firebase-functions/https";
+import type { CallableRequest, CallableResponse } from "firebase-functions/https";
 
 import { chatWithCoach, getUsagePercentage, ping } from "../../src/index.js";
 import { coachFlow } from "../../src/ai/flows/coach.js";
@@ -129,5 +129,87 @@ describe("callable orchestration with a deterministic coach", () => {
     await expect(chatWithCoach.run(request())).rejects.toThrow("Firestore unavailable");
     expect(coachFlow).not.toHaveBeenCalled();
     expect(recordUsage).not.toHaveBeenCalled();
+  });
+
+  describe("streaming", () => {
+    // The public type of run() has one argument; the SDK forwards both.
+    const run = chatWithCoach.run as (request: CallableRequest, response?: CallableResponse) => Promise<unknown>;
+    const streamingRequest = (data: unknown = input(), uid?: string) => ({ ...request(data, uid), acceptsStreaming: true }) as CallableRequest;
+    const responseWith = (sendChunk: CallableResponse["sendChunk"]): CallableResponse => ({ sendChunk, signal: new AbortController().signal });
+    const thinking = { type: "status", step: "thinking" } as const;
+    const text = { type: "text", text: "A useful reply" } as const;
+    const streamTurn = () => vi.mocked(coachFlow).mockImplementation((async (_input: unknown, options: { onChunk: (chunk: unknown) => void }) => {
+      options.onChunk(thinking);
+      options.onChunk(text);
+      return result();
+    }) as never);
+
+    it("forwards chunks in order and returns the same final response", async () => {
+      const plain = await chatWithCoach.run(request());
+      streamTurn();
+      const sendChunk = vi.fn().mockResolvedValue(true);
+      expect(await run(streamingRequest(), responseWith(sendChunk))).toEqual(plain);
+      expect(sendChunk.mock.calls).toEqual([[thinking], [text]]);
+    });
+
+    it("declares the content type before the first chunk, so iOS does not hold the stream back", async () => {
+      streamTurn();
+      const setHeader = vi.fn();
+      const sendChunk = vi.fn().mockResolvedValue(true);
+      const withResponse = (headersSent: boolean) => ({ ...streamingRequest(), rawRequest: { res: { headersSent, setHeader } } }) as unknown as CallableRequest;
+
+      await run(withResponse(false), responseWith(sendChunk));
+      expect(setHeader).toHaveBeenCalledWith("Content-Type", expect.stringContaining("text/event-stream"));
+      expect(setHeader.mock.invocationCallOrder[0]).toBeLessThan(sendChunk.mock.invocationCallOrder[0]);
+
+      setHeader.mockClear();
+      await run(withResponse(true), responseWith(sendChunk));
+      vi.mocked(coachFlow).mockResolvedValue(result());
+      await run({ ...withResponse(false), acceptsStreaming: false } as CallableRequest);
+      expect(setHeader).not.toHaveBeenCalled();
+    });
+
+    it("does not stream to a client that did not ask for it", async () => {
+      const sendChunk = vi.fn();
+      await run({ ...request(), acceptsStreaming: false } as CallableRequest, responseWith(sendChunk));
+      await run(streamingRequest());
+      for (const [, options] of vi.mocked(coachFlow).mock.calls) {
+        expect(options).toEqual({ context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object) } });
+        expect(options).not.toHaveProperty("onChunk");
+      }
+      expect(sendChunk).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing when a turn is refused", async () => {
+      streamTurn();
+      const sendChunk = vi.fn();
+      const response = responseWith(sendChunk);
+      await expect(run(streamingRequest(input(), ""), response)).rejects.toMatchObject({ code: "unauthenticated" });
+      await expect(run(streamingRequest({}), response)).rejects.toMatchObject({ code: "invalid-argument" });
+      for (const reason of ["quota", "rate_limit"] as const) {
+        vi.mocked(checkQuota).mockResolvedValue({ ...quota(), allowed: false, reason });
+        await expect(run(streamingRequest(), response)).rejects.toMatchObject({ code: "resource-exhausted" });
+      }
+      expect(sendChunk).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["rejects", () => Promise.reject(new Error("socket closed"))],
+      ["throws", () => { throw new Error("socket closed"); }],
+    ])("finishes and bills the turn when sendChunk %s", async (_name, fail) => {
+      streamTurn();
+      const unhandled = vi.fn();
+      process.on("unhandledRejection", unhandled);
+      try {
+        await expect(run(streamingRequest(), responseWith(fail))).resolves.toMatchObject({ reply: "A useful reply" });
+        // Unhandled rejections surface only after the microtask queue drains.
+        await new Promise((resolve) => setImmediate(resolve));
+      } finally {
+        process.off("unhandledRejection", unhandled);
+      }
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(recordUsage).toHaveBeenCalledWith("verified-user", 900);
+      expect(recordTurn).toHaveBeenCalledWith(expect.objectContaining({ outcome: "ok" }));
+    });
   });
 });

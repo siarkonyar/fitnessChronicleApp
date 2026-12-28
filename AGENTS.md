@@ -263,7 +263,16 @@ Query options that more than one component needs live in `lib/queries/`, one fil
 
 ### AI coach (`lib/ai/`, `components/ai/`)
 
-`lib/ai/coachServer.ts` calls a Cloud Function (`httpsCallable`, `europe-west2`) that runs the coach logic in Genkit server-side — no AI/model code runs on-device. It can return a chat `reply` and/or a proposed `program` (a draft `ProgramSchema`). `lib/programLabels.ts` reconciles an AI-proposed program's day labels against the user's existing labels (matching by `description`) before it's accepted. Chat state lives in `hooks/useChatBox.ts`, exposed app-wide via `ChatContext`. `lib/ai/coachErrors.ts` classifies refusals; match callable error codes in both spellings, because React Native Firebase sends them bare (`resource-exhausted`) on device while the Firebase JS SDK prefixes them (`functions/resource-exhausted`). UI pieces (`ChatBubble`, `ChatComposer`, `ProgramProposalCard`, `SuggestionPills`, `UsageBar`, `TypingIndicator`, `CoachDisclaimer`) live in `components/ai/`.
+`lib/ai/coachServer.ts` calls a Cloud Function (`httpsCallable`, `europe-west2`) that runs the coach logic in Genkit server-side — no AI/model code runs on-device. It can return a chat `reply` and/or a proposed `program` (a draft `ProgramSchema`). `lib/programLabels.ts` reconciles an AI-proposed program's day labels against the user's existing labels (matching by `description`) before it's accepted. Chat state lives in `hooks/useChatBox.ts`, exposed app-wide via `ChatContext`. `lib/ai/coachErrors.ts` classifies refusals; match callable error codes in both spellings, because React Native Firebase sends them bare (`resource-exhausted`) on device while the Firebase JS SDK prefixes them (`functions/resource-exhausted`). UI pieces (`ChatBubble`, `ChatComposer`, `CoachProgressBubble`, `ProgramProposalCard`, `SuggestionPills`, `UsageBar`, `CoachDisclaimer`) live in `components/ai/`.
+
+Replies stream. While a turn runs, the server sends `status` chunks (the step it is really on; `thinking` again after each round of tools) and `text` chunks; `lib/ai/coachProgress.ts` reads them and owns the wording of each step.
+
+- Chunks are a preview. The callable's final result is authoritative and replaces them. Keep the preview out of `messages`, because that is sent back as history.
+- A `status` chunk discards the text before it: that text was a line written before a tool call, not the answer.
+- When you add a coach tool, report its step inside the tool with `reportStep`, after its input is validated and before its work starts, and add the step to `CoachChunkSchema` in `functions/src/types.ts`, and `lib/ai/coachProgress.ts`. The app ignores steps it does not know.
+- Keep the `text/event-stream` content type that `chatWithCoach` sets. Without it, iOS holds back the first 512 bytes, which hides all progress until the reply is finished. The JS SDK, Android, and the tests do not show this.
+- Keep `COACH_TIMEOUT_MS`: the native SDKs never report a stream that ends without a result.
+- Android puts a streamed refusal's reason one level deeper (`details.details.reason`); `coachErrors.ts` reads both.
 
 ### Cloud Functions (`functions/src/`)
 

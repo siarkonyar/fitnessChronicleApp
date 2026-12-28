@@ -17,6 +17,18 @@ describe("readRejectionReason", () => {
     },
   );
 
+  test("finds the reason one level deeper, where Android puts it for streamed calls", () => {
+    const streamed = (reason: string) =>
+      refusal("resource-exhausted", {
+        status: "RESOURCE_EXHAUSTED",
+        message: "refused",
+        details: { reason },
+      });
+
+    expect(readRejectionReason(streamed("rate_limit"))).toBe("rate_limit");
+    expect(readRejectionReason(streamed("quota"))).toBe("quota");
+  });
+
   test("treats a refusal without a reason as quota, the safe reading", () => {
     expect(readRejectionReason(refusal("resource-exhausted"))).toBe("quota");
     expect(readRejectionReason(refusal("resource-exhausted", null))).toBe("quota");

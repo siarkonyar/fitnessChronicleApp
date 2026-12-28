@@ -1,7 +1,13 @@
 // Entry point for the Hercule Cloud Functions codebase.
 // Every deployed function must be re-exported from this file.
 
-import { CallableRequest, HttpsError, onCall } from "firebase-functions/https";
+import { logger } from "firebase-functions";
+import {
+  CallableRequest,
+  CallableResponse,
+  HttpsError,
+  onCall,
+} from "firebase-functions/https";
 import { defineSecret } from "firebase-functions/params";
 import { coachFlow } from "./ai/flows/coach.js";
 import { createUsageMeter } from "./ai/usageMeter.js";
@@ -19,7 +25,11 @@ import { checkQuota, toPercentUsed, type QuotaDecision } from "./quota/check.js"
 import { billingPeriodOf, type BillingPeriod } from "./revenuecat/billingPeriod.js";
 import type { Tier } from "./quota/caps.js";
 import { recordUsage } from "./quota/record.js";
-import { CoachRequestSchema, isPlausibleToday } from "./types.js";
+import {
+  CoachRequestSchema,
+  isPlausibleToday,
+  type CoachChunk,
+} from "./types.js";
 
 /**
  * The Gemini API key, held in Secret Manager.
@@ -167,6 +177,38 @@ interface CoachResponse extends AiUsageResponse {
 }
 
 /**
+ * iOS holds back the first 512 bytes of a response with no content type while
+ * it guesses the type, and firebase-functions sets none on a stream. A whole
+ * turn's progress fits in 512 bytes, so it all arrived with the final reply.
+ */
+const declareEventStream = ({ rawRequest }: CallableRequest): void => {
+  const httpResponse = rawRequest?.res;
+  if (!httpResponse || httpResponse.headersSent) return;
+
+  httpResponse.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  httpResponse.setHeader("Cache-Control", "no-cache, no-transform");
+};
+
+/**
+ * Sends progress without letting a lost connection fail the turn: the model
+ * has already been paid for, so the turn must still finish and be metered.
+ */
+const createChunkForwarder = (response: CallableResponse<CoachChunk>) => {
+  let hasLoggedFailure = false;
+
+  return async (chunk: CoachChunk): Promise<void> => {
+    try {
+      await response.sendChunk(chunk);
+    } catch (error) {
+      // Once per turn: after a disconnect every later chunk fails as well.
+      if (hasLoggedFailure) return;
+      hasLoggedFailure = true;
+      logger.warn("Could not stream coach progress to the client", { error });
+    }
+  };
+};
+
+/**
  * One turn of the AI coach.
  *
  * Order is deliberate: authenticate, validate, check quota, THEN spend money.
@@ -175,7 +217,10 @@ interface CoachResponse extends AiUsageResponse {
  */
 export const chatWithCoach = onCall(
   { region: REGION, secrets: [geminiApiKey], maxInstances: 10 },
-  async (request: CallableRequest): Promise<CoachResponse> => {
+  async (
+    request: CallableRequest,
+    response?: CallableResponse<CoachChunk>,
+  ): Promise<CoachResponse> => {
     const uid = request.auth?.uid;
     if (!uid) {
       throw new HttpsError("unauthenticated", "You must be signed in.");
@@ -237,6 +282,12 @@ export const chatWithCoach = onCall(
     // Created here, not in the flow, so a failed turn's usage is still readable.
     const usageMeter = createUsageMeter();
 
+    const onChunk = request.acceptsStreaming && response
+      ? createChunkForwarder(response)
+      : undefined;
+
+    if (onChunk) declareEventStream(request);
+
     let result;
     try {
       result = await coachFlow(parsed.data, {
@@ -246,6 +297,7 @@ export const chatWithCoach = onCall(
           usageMeter,
           ...(aiObservability && { aiObservability }),
         },
+        ...(onChunk && { onChunk }),
       });
     } catch (error) {
       // A failed turn is invisible in the usage counter because recordUsage

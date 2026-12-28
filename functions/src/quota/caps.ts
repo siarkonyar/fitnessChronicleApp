@@ -16,22 +16,18 @@
 /**
  * Free tier allowance per period.
  *
- * Sized to buy three programs. One whole program conversation — the questions
- * plus the proposal — is ESTIMATED at 12,000 to 15,000 tokens, from the sizes of
- * the prompt, tools, and replies. It has not been measured on real turns. The
- * earlier figure of 10,000 dates from when only the last model call of each turn
- * was counted. Check this against totalTokens in the ai_turn logs.
+ * PROVISIONAL, see issue #117. What it buys depends on the user's history, because
+ * the coach reads their workouts. One program conversation used 39,163 tokens in
+ * a real Gemini test with a year of sample workouts, so the cap covers about one
+ * for such a user; a second only gets through by overshooting. With little or no
+ * history it is ESTIMATED at 12,000 to 15,000, which would make at least three.
+ * Issue #116 is about making those lookups cheaper.
  *
  * Note this is NOT the spendable amount. A turn is refused while less than a
  * headroom's worth remains, so what a user can count on spending is
  * `cap - MIN_HEADROOM_TOKENS`:
  *
- *   60_000 cap - 5_000 headroom = 55_000 spendable = three programs, and change
- *
- * Three is the floor being bought here, not the exact figure — the spare 10_000
- * absorbs a program that runs long without dropping anyone to two. Raise the
- * headroom and this number has to rise with it, or the free tier quietly stops
- * being three programs.
+ *   60_000 cap - 5_000 headroom = 55_000 spendable
  */
 export const FREE_TOKEN_CAP = 60_000;
 
@@ -66,10 +62,10 @@ export const MAX_TOKEN_CAP = 10_000_000;
  * without headroom a user sitting on 10 remaining tokens could still start a
  * turn that spends 20,000. It covers an ordinary turn, not the most expensive one.
  *
- * The turn that builds a program is the expensive one, ESTIMATED at 8,000 to
- * 10,000 tokens over its model calls, so one started near the limit can overshoot
- * the cap. That is accepted: the turn finishes, is charged in full, and the next
- * one is refused. Raising this lowers what every tier can spend.
+ * The turn that builds a program is the expensive one: 26,343 tokens over three
+ * model calls in the same test. One started near the limit can overshoot the cap
+ * by about 21,000. That is accepted: the turn finishes, is charged in full, and
+ * the next one is refused. Raising this lowers what every tier can spend.
  */
 export const MIN_HEADROOM_TOKENS = 5_000;
 
@@ -101,8 +97,9 @@ export const BUCKET_CAPACITY = 5;
  * five turns per minute, forever. The division is written out because "12
  * seconds" on its own tells you nothing about where it came from.
  *
- * That ceiling is what makes the token cap hard to drain: at five turns a
- * minute, a script would need days to burn a premium allowance, not minutes.
+ * That ceiling slows a script down but does not protect the token cap by itself:
+ * five expensive turns a minute could still burn the pro allowance in under an
+ * hour.
  */
 export const REFILL_INTERVAL_MS = 12_000;
 

@@ -1,15 +1,16 @@
 import ChatBubble from "@/components/ai/ChatBubble";
 import ChatComposer from "@/components/ai/ChatComposer";
 import CoachDisclaimer from "@/components/ai/CoachDisclaimer";
+import CoachProgressBubble from "@/components/ai/CoachProgressBubble";
 import ProgramProposalCard from "@/components/ai/ProgramProposalCard";
 import SuggestionPills from "@/components/ai/SuggestionPills";
-import TypingIndicator from "@/components/ai/TypingIndicator";
 import UsageBar from "@/components/ai/UsageBar";
 import { ThemedText } from "@/components/ThemedText";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useChatContext } from "@/context/ChatContext";
+import { useFollowEnd } from "@/hooks/useFollowEnd";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { addLabel, getAllLabels } from "@/lib/firebase/label";
@@ -18,8 +19,8 @@ import { reconcileProgramLabels } from "@/lib/programLabels";
 import { ProgramSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
-import { ScrollView, View, type ScrollViewInstance } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { z } from "zod";
 
@@ -28,11 +29,12 @@ type Program = z.infer<typeof ProgramSchema>;
 export default function AIScreen() {
   const theme = useColorScheme() ?? "light";
   const [draft, setDraft] = useState("");
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { followEnd, scrollProps } = useFollowEnd();
   const {
     messages,
     sendMessage,
     isSending,
+    progress,
     percentUsed,
     isUsageLoading,
     sendError,
@@ -123,6 +125,7 @@ export default function AIScreen() {
       return;
     }
 
+    followEnd();
     sendMessage({ text, source: "composer" });
     setDraft("");
   };
@@ -133,11 +136,10 @@ export default function AIScreen() {
 
     logEvent("ai_suggestion_tapped", { suggestion_index: index });
 
+    followEnd();
     sendMessage({ text, source: "pill" });
     setDraft("");
   };
-
-  const scrollToEnd = () => scrollRef.current?.scrollToEnd({ animated: true });
 
   return (
     <View
@@ -146,14 +148,11 @@ export default function AIScreen() {
     >
       <UsageBar percentUsed={percentUsed} isLoading={isUsageLoading} />
       <ScrollView
-        ref={scrollRef}
+        {...scrollProps}
         className="flex-1 px-4"
         contentContainerStyle={{ flexGrow: 1, paddingVertical: 16 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
-        onContentSizeChange={scrollToEnd}
-        // The list shrinks when the keyboard opens; re-anchor to the latest message.
-        onLayout={scrollToEnd}
       >
         {messages.length === 0 ? (
           <View className="flex-1 items-center justify-center">
@@ -190,6 +189,7 @@ export default function AIScreen() {
                     onAccept={() => handleAccept(index, program)}
                     onRegenerate={() => {
                       logEvent("ai_program_regenerated", {});
+                      followEnd();
                       sendMessage({
                         text: "Regenerate that program with some variation.",
                         source: "regenerate",
@@ -211,7 +211,7 @@ export default function AIScreen() {
           })
         )}
 
-        {isSending ? <TypingIndicator /> : null}
+        {progress ? <CoachProgressBubble progress={progress} /> : null}
       </ScrollView>
 
       <CoachDisclaimer />

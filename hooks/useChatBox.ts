@@ -1,6 +1,11 @@
 import { queryKeys } from "@/constants/QueryKeys";
 import { aiUsageQueryOptions } from "@/lib/ai/aiUsageQuery";
 import { readRejectionReason } from "@/lib/ai/coachErrors";
+import {
+  applyCoachChunk,
+  EMPTY_PROGRESS,
+  type CoachProgress,
+} from "@/lib/ai/coachProgress";
 import { callCoach, type CoachHistoryMessage } from "@/lib/ai/coachServer";
 import { getTodayString } from "@/lib/dateUtils";
 import { getDefaultMeasurement, getDefaultRepType } from "@/lib/offlineStorage";
@@ -61,6 +66,9 @@ const createConversationId = (): string =>
 export function useChatBox() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sendError, setSendError] = useState<ChatError | null>(null);
+  // Kept apart from `messages`: a half-written reply must never be sent back
+  // to the coach as history or offered for reporting. Null when not sending.
+  const [progress, setProgress] = useState<CoachProgress | null>(null);
   const { handleMutationError, handleQueryError } = useServerErrorHandler();
   const queryClient = useQueryClient();
 
@@ -113,17 +121,22 @@ export function useChatBox() {
         getDefaultMeasurement(),
       ]);
 
-      return callCoach({
-        message: text,
-        history,
-        today: getTodayString(),
-        prefs: { repType: isRepsFixed ? "fixed" : "range", measure },
-        conversationId: conversationId(),
-      });
+      return callCoach(
+        {
+          message: text,
+          history,
+          today: getTodayString(),
+          prefs: { repType: isRepsFixed ? "fixed" : "range", measure },
+          conversationId: conversationId(),
+        },
+        (chunk) =>
+          setProgress((prev) => applyCoachChunk(prev ?? EMPTY_PROGRESS, chunk)),
+      );
     },
     onMutate: ({ text, source, history }: SendMessageVariables) => {
       setMessages((prev) => [...prev, { role: "user", text }]);
       setSendError(null);
+      setProgress(EMPTY_PROGRESS);
 
       sentAtRef.current = Date.now();
 
@@ -135,6 +148,9 @@ export function useChatBox() {
       });
     },
     onSuccess: ({ reply, program, ...nextUsage }) => {
+      // Cleared in the same update that adds the full reply, so the preview
+      // and the message are never on screen together.
+      setProgress(null);
       setMessages((prev) => [
         ...prev,
         { role: "model", text: reply, ...(program && { program }) },
@@ -155,6 +171,7 @@ export function useChatBox() {
       });
     },
     onError: (error) => {
+      setProgress(null);
       setMessages((prev) => prev.slice(0, -1));
 
       const reason = readRejectionReason(error);
@@ -191,13 +208,29 @@ export function useChatBox() {
 
   const { mutate } = sendMessageMutation;
 
+  // isPending disables the buttons only after the next render, so two quick
+  // taps could both send, and their streamed replies would mix.
+  const isInFlightRef = useRef(false);
+
   // History is captured HERE, from the conversation the user is looking at
   // when they press send. Reading `messages` inside mutationFn instead picks
   // up whichever render is current when TanStack calls it — and onMutate has
   // usually appended the new message by then, so it went to the server twice:
   // once as `message`, once as the last history item.
   const sendMessage = useCallback(
-    (input: SendMessageInput) => mutate({ ...input, history: toHistory(messages) }),
+    (input: SendMessageInput) => {
+      if (isInFlightRef.current) return;
+
+      isInFlightRef.current = true;
+      mutate(
+        { ...input, history: toHistory(messages) },
+        {
+          onSettled: () => {
+            isInFlightRef.current = false;
+          },
+        },
+      );
+    },
     [messages, mutate],
   );
 
@@ -227,6 +260,7 @@ export function useChatBox() {
     messages,
     sendMessage,
     isSending: sendMessageMutation.isPending,
+    progress,
     clearChat,
     percentUsed,
     isUsageLoading,

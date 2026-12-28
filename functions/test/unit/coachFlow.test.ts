@@ -4,7 +4,7 @@ import { logger } from "firebase-functions";
 import type { ModelMiddleware } from "genkit/model";
 import { ai } from "../../src/ai/genkit.js";
 import { coachFlow } from "../../src/ai/flows/coach.js";
-import { MAX_HISTORY_MESSAGES } from "../../src/types.js";
+import { MAX_HISTORY_MESSAGES, type CoachChunk } from "../../src/types.js";
 import { captureAiGeneration } from "../../src/ai/posthog.js";
 
 // Keep real Genkit flow/tool registration and schema validation. Only the
@@ -93,5 +93,29 @@ describe("coach flow", () => {
   it("propagates provider failure without inventing a successful result", async () => {
     vi.mocked(ai.generate).mockRejectedValue(new Error("Provider unavailable"));
     await expect(coachFlow(request())).rejects.toThrow("Provider unavailable");
+  });
+
+  it("announces thinking before generation and forwards progress when streaming", async () => {
+    const chunks: unknown[] = [];
+    vi.mocked(ai.generate).mockImplementation((async (options: { use: ModelMiddleware[]; onChunk: (chunk: unknown) => void; context: { reportStep: (status: unknown) => void } }) => {
+      expect(chunks).toEqual([{ type: "status", step: "thinking" }]);
+      options.onChunk({ role: "model", content: [{ text: "Checking" }, toolPart("getPrograms", {})] });
+      options.context.reportStep({ step: "readingPrograms" });
+      options.onChunk({ role: "tool", content: [{ toolResponse: { name: "getPrograms", output: {} } }] });
+      options.onChunk({ role: "model", content: [{ text: "Keep going" }] });
+      return options.use[0]({ messages: [] }, async () => ({ text: "Keep going", messages: [], usage: { totalTokens: 1000 } }) as never);
+    }) as never);
+    const result = await coachFlow(request(), { onChunk: (chunk: CoachChunk) => { chunks.push(chunk); } });
+    expect(chunks).toEqual([
+      { type: "status", step: "thinking" }, { type: "text", text: "Checking" },
+      { type: "status", step: "readingPrograms" },
+      { type: "status", step: "thinking" }, { type: "text", text: "Keep going" },
+    ]);
+    expect(result).toMatchObject({ reply: "Keep going", totalTokens: 1000 });
+  });
+
+  it("does not ask the model to stream when the caller did not", async () => {
+    await coachFlow(request());
+    expect(vi.mocked(ai.generate).mock.calls[0][0]).not.toHaveProperty("onChunk");
   });
 });
