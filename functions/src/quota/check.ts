@@ -67,10 +67,9 @@ export interface CheckQuotaOptions {
 /**
  * 0-100, measured against what a user can actually SPEND, not the raw cap.
  *
- * The gate below refuses a turn while MIN_HEADROOM_TOKENS still remain, so the
- * cap itself is unreachable: a free user is cut off at 35_000 of a 40_000 cap,
- * and dividing by the cap froze the bar at 88% forever. The bar then claimed
- * "12% left" while the coach refused to answer, which reads as the app being
+ * The gate below refuses a turn once fewer than MIN_HEADROOM_TOKENS remain, so
+ * a free user is cut off at about 50_000 of a 60_000 cap, and dividing by the cap
+ * would leave the bar near 83%. The bar would then claim "17% left" while the coach refused to answer, which reads as the app being
  * broken rather than as the allowance being spent.
  *
  * Dividing by `cap - MIN_HEADROOM_TOKENS` makes the bar reach 100% at exactly

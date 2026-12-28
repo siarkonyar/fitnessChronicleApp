@@ -33,14 +33,14 @@ describe("toPercentUsed", () => {
   });
 
   it("reports 0 for a fresh user with a real cap", () => {
-    expect(toPercentUsed(0, 40_000)).toBe(0);
+    expect(toPercentUsed(0, 60_000)).toBe(0);
   });
 
   it("measures against the spendable budget, not the raw cap", () => {
-    // 40_000 cap - 5_000 headroom = 35_000 spendable, so half of that is 50%.
-    // Against the raw cap this would read 44%, which is the bug: the bar would
-    // then top out at 88% and never reach 100 however much the user spent.
-    expect(toPercentUsed(17_500, 40_000)).toBe(50);
+    // 60_000 cap - 10_000 headroom = 50_000 spendable, so half of that is 50%.
+    // Against the raw cap this would read 42%, which is the bug: the bar would
+    // then top out at 83% and never reach 100 however much the user spent.
+    expect(toPercentUsed(25_000, 60_000)).toBe(50);
   });
 
   it("reports 100 at the exact point the quota gate starts refusing", () => {
@@ -53,14 +53,14 @@ describe("toPercentUsed", () => {
   });
 
   it("rounds to the nearest whole percent", () => {
-    // 10_000/35_000 is 28.57 — the app is handed an integer, not a fraction.
-    expect(toPercentUsed(10_000, 40_000)).toBe(29);
+    // 14_300/50_000 is 28.6 — the app is handed an integer, not a fraction.
+    expect(toPercentUsed(14_300, 60_000)).toBe(29);
   });
 
   it("clamps to 100 when a turn overshoots the budget", () => {
     // Overshoot is by design: the cost of a turn is only known once it has run,
     // so the last allowed turn can push tokensUsed past the budget. A usage bar
     // showing 157% would just look broken.
-    expect(toPercentUsed(55_000, 40_000)).toBe(100);
+    expect(toPercentUsed(75_000, 60_000)).toBe(100);
   });
 });
