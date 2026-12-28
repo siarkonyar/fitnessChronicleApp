@@ -19,6 +19,7 @@ import {
   captureAiToolRun,
   type AiObservabilityContext,
 } from "./posthog.js";
+import type { UsageMeter } from "./usageMeter.js";
 import { isCalendarDate } from "../types.js";
 import { getExerciseLogsByDateRange } from "../data/exerciseLogs.js";
 import { getAllLabels } from "../data/labels.js";
@@ -57,6 +58,8 @@ export interface CoachContext {
   auth?: { uid?: string };
   prefs?: ProgramDraftPrefs;
   aiObservability?: AiObservabilityContext;
+  /** Lets the callable read what a turn spent even when the turn throws. */
+  usageMeter?: UsageMeter;
 }
 
 /**

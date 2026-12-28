@@ -10,6 +10,7 @@ import { captureAiGeneration } from "../posthog.js";
 import { toProgram } from "../programDraft.js";
 import { buildSystemInstruction } from "../prompt.js";
 import { coachTools, type CoachContext } from "../tools.js";
+import { createUsageMeter } from "../usageMeter.js";
 
 /** Ported from useChatBox.ts:21. Used when the model returns no text at all. */
 const FALLBACK_REPLY =
@@ -105,7 +106,9 @@ export const coachFlow = ai.defineFlow(
     // Trimmed here rather than in the callable so the cap cannot be bypassed
     // by any other caller of this flow, including the Genkit dev UI.
     const recent = history.slice(-MAX_HISTORY_MESSAGES);
-    const observability = (context as CoachContext | undefined)?.aiObservability;
+    const coachContext = context as CoachContext | undefined;
+    const observability = coachContext?.aiObservability;
+    const usageMeter = coachContext?.usageMeter ?? createUsageMeter();
     const system = buildSystemInstruction(today);
 
     const startedAt = Date.now();
@@ -122,14 +125,16 @@ export const coachFlow = ai.defineFlow(
       tools: coachTools,
       maxTurns: MAX_TOOL_ROUNDS,
       config: { thinkingConfig: { thinkingLevel: COACH_THINKING_LEVEL } },
+      use: [usageMeter.middleware],
     }).catch((error: unknown) => {
       if (observability) {
+        const { inputTokens, outputTokens, totalTokens } = usageMeter.total();
         captureAiGeneration(observability, {
           model: COACH_MODEL,
           latencyMs: Date.now() - startedAt,
-          inputTokens: 0,
-          outputTokens: 0,
-          totalTokens: 0,
+          inputTokens,
+          outputTokens,
+          totalTokens,
           failed: true,
         });
       }
@@ -137,6 +142,8 @@ export const coachFlow = ai.defineFlow(
     });
 
     const latencyMs = Date.now() - startedAt;
+    // Not response.usage, which covers only the last model call of the turn.
+    const usage = usageMeter.total();
 
     const { program, toolCalls, hadRejectedProposal } = extractTurnArtifacts(
       response.messages,
@@ -168,9 +175,9 @@ export const coachFlow = ai.defineFlow(
       captureAiGeneration(observability, {
         model: COACH_MODEL,
         latencyMs,
-        inputTokens: response.usage?.inputTokens ?? 0,
-        outputTokens: response.usage?.outputTokens ?? 0,
-        totalTokens: response.usage?.totalTokens ?? 0,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        totalTokens: usage.totalTokens,
       });
     }
 
@@ -179,12 +186,12 @@ export const coachFlow = ai.defineFlow(
       ...(program && { program }),
       // totalTokens, not input + output: gemini-3.6-flash bills thinking
       // tokens, which were 93-97% of every call measured at step 3.
-      totalTokens: response.usage?.totalTokens ?? 0,
+      totalTokens: usage.totalTokens,
       // Kept apart from the meter above. These do not decide what anyone is
       // charged; they explain where the charge went.
-      inputTokens: response.usage?.inputTokens ?? 0,
-      outputTokens: response.usage?.outputTokens ?? 0,
-      thoughtsTokens: response.usage?.thoughtsTokens ?? 0,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      thoughtsTokens: usage.thoughtsTokens,
       toolCalls,
       latencyMs,
       usedFallbackReply,
