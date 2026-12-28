@@ -103,7 +103,7 @@ export const CoachResultSchema = z.object({
    * number cannot. Thinking dominated every measurement taken so far, and a
    * total alone would never have shown that.
    *
-   * Defaulted rather than required: response.usage is optional in the SDK, and
+   * Defaulted rather than required: the SDK may report no usage, and
    * a turn that reports no breakdown is still a turn worth recording.
    */
   inputTokens: z.number().default(0),
@@ -124,6 +124,30 @@ export const CoachResultSchema = z.object({
   usedFallbackReply: z.boolean().default(false),
 });
 
+/**
+ * What the app receives while a turn is still running.
+ *
+ * A status also means that any text before it was a preamble, not the answer.
+ * The callable's final result stays authoritative over everything sent here.
+ */
+export const CoachChunkSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("status"),
+    step: z.enum([
+      "thinking",
+      "readingWorkouts",
+      "readingLabels",
+      "readingPrograms",
+      "buildingProgram",
+    ]),
+    /** Only with readingWorkouts, and only as a pair. */
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+  }),
+  z.object({ type: z.literal("text"), text: z.string().min(1) }),
+]);
+
+export type CoachChunk = z.infer<typeof CoachChunkSchema>;
 export type CoachRequest = z.infer<typeof CoachRequestSchema>;
 export type CoachResult = z.infer<typeof CoachResultSchema>;
 

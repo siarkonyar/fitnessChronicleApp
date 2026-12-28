@@ -26,41 +26,40 @@ describe("toPercentUsed", () => {
   });
 
   it("reports 100 for a cap that is entirely headroom", () => {
-    // A cap equal to the headroom is spendable === 0: the gate refuses the very
-    // first turn, so the bar must start full rather than empty. This is the
+    // A cap equal to the headroom is spendable === 0: there is no budget to
+    // measure against, so the bar must start full rather than empty. This is the
     // case the zero-cap guard used to catch only by accident.
     expect(toPercentUsed(0, MIN_HEADROOM_TOKENS)).toBe(100);
   });
 
   it("reports 0 for a fresh user with a real cap", () => {
-    expect(toPercentUsed(0, 40_000)).toBe(0);
+    expect(toPercentUsed(0, 60_000)).toBe(0);
   });
 
   it("measures against the spendable budget, not the raw cap", () => {
-    // 40_000 cap - 5_000 headroom = 35_000 spendable, so half of that is 50%.
-    // Against the raw cap this would read 44%, which is the bug: the bar would
-    // then top out at 88% and never reach 100 however much the user spent.
-    expect(toPercentUsed(17_500, 40_000)).toBe(50);
+    // 60_000 cap - 5_000 headroom = 55_000 spendable, so half of that is 50%.
+    // Against the raw cap this would read 46%, which is the bug: the bar would
+    // then read about 92% when the gate starts refusing.
+    expect(toPercentUsed(27_500, 60_000)).toBe(50);
   });
 
-  it("reports 100 at the exact point the quota gate starts refusing", () => {
-    // This is the property the whole change exists for. checkQuota allows a
-    // turn while `cap - tokensUsed >= MIN_HEADROOM_TOKENS`, so this is the last
-    // spendable token — the bar and the gate now agree on where the wall is.
+  it("reports 100 at the last total the quota gate still accepts", () => {
+    // checkQuota allows a turn while `cap - tokensUsed >= MIN_HEADROOM_TOKENS`,
+    // so this is the last total it accepts; one token more is refused.
     expect(
       toPercentUsed(FREE_TOKEN_CAP - MIN_HEADROOM_TOKENS, FREE_TOKEN_CAP),
     ).toBe(100);
   });
 
   it("rounds to the nearest whole percent", () => {
-    // 10_000/35_000 is 28.57 — the app is handed an integer, not a fraction.
-    expect(toPercentUsed(10_000, 40_000)).toBe(29);
+    // 15_700/55_000 is 28.55 — the app is handed an integer, not a fraction.
+    expect(toPercentUsed(15_700, 60_000)).toBe(29);
   });
 
   it("clamps to 100 when a turn overshoots the budget", () => {
     // Overshoot is by design: the cost of a turn is only known once it has run,
     // so the last allowed turn can push tokensUsed past the budget. A usage bar
-    // showing 157% would just look broken.
-    expect(toPercentUsed(55_000, 40_000)).toBe(100);
+    // showing 136% would just look broken.
+    expect(toPercentUsed(75_000, 60_000)).toBe(100);
   });
 });

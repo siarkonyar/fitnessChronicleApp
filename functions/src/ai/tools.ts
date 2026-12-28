@@ -19,6 +19,8 @@ import {
   captureAiToolRun,
   type AiObservabilityContext,
 } from "./posthog.js";
+import type { UsageMeter } from "./usageMeter.js";
+import type { ReportStep } from "./progress.js";
 import { isCalendarDate } from "../types.js";
 import { getExerciseLogsByDateRange } from "../data/exerciseLogs.js";
 import { getAllLabels } from "../data/labels.js";
@@ -57,6 +59,10 @@ export interface CoachContext {
   auth?: { uid?: string };
   prefs?: ProgramDraftPrefs;
   aiObservability?: AiObservabilityContext;
+  /** Lets the callable read what a turn spent even when the turn throws. */
+  usageMeter?: UsageMeter;
+  /** Present only while the app is streaming the turn. */
+  reportStep?: ReportStep;
 }
 
 /**
@@ -77,6 +83,9 @@ const requireUid = (context: unknown): string => {
 
   return uid;
 };
+
+const reportStep = (context: unknown, status: Parameters<ReportStep>[0]): void =>
+  (context as CoachContext | undefined)?.reportStep?.(status);
 
 const requirePrefs = (context: unknown): ProgramDraftPrefs => {
   const prefs = (context as CoachContext | undefined)?.prefs;
@@ -139,6 +148,8 @@ export const getWorkoutLogsTool = ai.defineTool(
           };
         }
 
+        reportStep(context, { step: "readingWorkouts", startDate, endDate });
+
         const { logs, truncated } = await getExerciseLogsByDateRange(
           uid,
           startDate,
@@ -174,6 +185,7 @@ export const getLabelsTool = ai.defineTool(
       "getLabels",
       async () => {
         const uid = requireUid(context);
+        reportStep(context, { step: "readingLabels" });
         const labels = await getAllLabels(uid);
         return { labels: labels.map(formatLabel) };
       },
@@ -217,6 +229,7 @@ export const getProgramsTool = ai.defineTool(
       "getPrograms",
       async () => {
         const uid = requireUid(context);
+        reportStep(context, { step: "readingPrograms" });
         const programs = await getPrograms(uid);
         return { programs: programs.map(formatProgram) };
       },
@@ -260,6 +273,8 @@ export const proposeProgramTool = ai.defineTool(
               'one emoji or one letter, and that reps is a plain number like "8".',
           };
         }
+
+        reportStep(context, { step: "buildingProgram" });
 
         // Only a summary goes back to the model. The program itself is rebuilt by
         // the flow from these same arguments — sending the whole thing here would

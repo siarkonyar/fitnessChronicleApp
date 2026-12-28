@@ -9,7 +9,12 @@
  * pass validation without running the model.
  */
 import { readRejectionReason } from "@/lib/ai/coachErrors";
-import { callAiUsage, callCoach, type CoachRequest } from "@/lib/ai/coachServer";
+import type { CoachChunk } from "@/lib/ai/coachProgress";
+import {
+  callAiUsage,
+  callCoach as streamCoach,
+  type CoachRequest,
+} from "@/lib/ai/coachServer";
 import { getTodayString } from "@/lib/dateUtils";
 import { toPlanCardState } from "@/lib/planSummary";
 import {
@@ -36,8 +41,13 @@ const request = (overrides: Partial<CoachRequest> = {}): CoachRequest => ({
 });
 
 let user: TestUser;
+let chunks: CoachChunk[] = [];
+
+const callCoach = (input: CoachRequest) =>
+  streamCoach(input, (chunk) => chunks.push(chunk));
 
 beforeEach(async () => {
+  chunks = [];
   user = await signUpNewUser();
   // onUserCreated opens the free period; wait so seeds never race it.
   await waitFor(async () => (await readAsAdmin(`aiUsage/${user.uid}`)) !== undefined);
@@ -151,6 +161,8 @@ describe("chatWithCoach refusals", () => {
 
     expect(error.code).toBe("resource-exhausted");
     expect(error.details).toEqual({ reason: "quota" });
+    // Refused before any work, so the app must not have been told of any.
+    expect(chunks).toEqual([]);
   });
 
   test("an empty rate bucket is refused with reason rate_limit", async () => {

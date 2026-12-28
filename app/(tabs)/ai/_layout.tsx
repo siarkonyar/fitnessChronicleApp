@@ -22,7 +22,7 @@ export default function AIStackLayout() {
   // On iOS a tab's bottom inset includes the tab bar, which the composer rests
   // on. On Android NativeTabs already ends the screen above the bar.
   const tabBarInset = Platform.OS === "ios" ? insets.bottom : 0;
-  const { clearChat } = useChatContext();
+  const { clearChat, isSending } = useChatContext();
   return (
     <KeyboardAvoidingView
       // Shows behind the keyboard's rounded corners.
@@ -62,7 +62,15 @@ export default function AIStackLayout() {
             </ThemedText>
             <BetaBadge className="ml-2" />
           </View>
-          <Pressable onPress={clearChat} className="p-2 active:opacity-70">
+          <Pressable
+            onPress={clearChat}
+            // A reply in progress would land in the chat that was just cleared.
+            disabled={isSending}
+            className={`p-2 active:opacity-70 ${isSending ? "opacity-40" : ""}`}
+            accessibilityRole="button"
+            accessibilityLabel="Clear chat"
+            accessibilityState={{ disabled: isSending }}
+          >
             <Feather
               name="refresh-cw"
               size={20}

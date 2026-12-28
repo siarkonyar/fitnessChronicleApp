@@ -16,22 +16,20 @@
 /**
  * Free tier allowance per period.
  *
- * Sized to buy three programs. Measured on gemini-3.1-flash-lite at MINIMAL
- * thinking, one whole program conversation — the questions plus the proposal —
- * costs at most 10,000 tokens.
+ * PROVISIONAL, see issue #117. What it buys depends on the user's history, because
+ * the coach reads their workouts. One program conversation used 39,163 tokens in
+ * a real Gemini test with a year of sample workouts, so the cap covers about one
+ * for such a user; a second only gets through by overshooting. With little or no
+ * history it is ESTIMATED at 12,000 to 15,000, which would make at least three.
+ * Issue #116 is about making those lookups cheaper.
  *
- * Note this is NOT the spendable amount. A turn is refused while a headroom's
- * worth still remains, so what a user can actually spend is
+ * Note this is NOT the spendable amount. A turn is refused while less than a
+ * headroom's worth remains, so what a user can count on spending is
  * `cap - MIN_HEADROOM_TOKENS`:
  *
- *   40_000 cap - 5_000 headroom = 35_000 spendable = three programs, and change
- *
- * Three is the floor being bought here, not the exact figure — the spare 5_000
- * absorbs a program that runs long without dropping anyone to two. Raise the
- * headroom and this number has to rise with it, or the free tier quietly stops
- * being three programs.
+ *   60_000 cap - 5_000 headroom = 55_000 spendable
  */
-export const FREE_TOKEN_CAP = 40_000;
+export const FREE_TOKEN_CAP = 60_000;
 
 /**
  * Paid tier allowances per period.
@@ -62,20 +60,12 @@ export const MAX_TOKEN_CAP = 10_000_000;
  *
  * The budget is checked before the call but the cost is only known after, so
  * without headroom a user sitting on 10 remaining tokens could still start a
- * turn that spends 20,000. This must therefore cover the most expensive single
- * TURN, not the most expensive conversation.
+ * turn that spends 20,000. It covers an ordinary turn, not the most expensive one.
  *
- * 10,000 is the whole-conversation cost of building a program, so it is a
- * guaranteed-safe ceiling for one turn: a single turn cannot cost more than the
- * conversation that contains it. It is deliberately loose. Tightening it needs
- * per-turn measurements rather than per-program ones, and the win is small —
- * every token cut here has to be added back to FREE_TOKEN_CAP to keep three
- * programs, so the two move together and the user-visible allowance is
- * unchanged.
- *
- * The previous value, 25_000, was measured on gemini-3.6-flash at LOW thinking
- * where reasoning ran to 93-97% of every call. The coach now runs
- * gemini-3.1-flash-lite at MINIMAL, so that figure no longer describes anything.
+ * The turn that builds a program is the expensive one: 26,343 tokens over three
+ * model calls in the same test. One started near the limit can overshoot the cap
+ * by about 21,000. That is accepted: the turn finishes, is charged in full, and
+ * the next one is refused. Raising this lowers what every tier can spend.
  */
 export const MIN_HEADROOM_TOKENS = 5_000;
 
@@ -107,8 +97,9 @@ export const BUCKET_CAPACITY = 5;
  * five turns per minute, forever. The division is written out because "12
  * seconds" on its own tells you nothing about where it came from.
  *
- * That ceiling is what makes the token cap hard to drain: at five turns a
- * minute, a script would need days to burn a premium allowance, not minutes.
+ * That ceiling slows a script down but does not protect the token cap by itself:
+ * five expensive turns a minute could still burn the pro allowance in under an
+ * hour.
  */
 export const REFILL_INTERVAL_MS = 12_000;
 
