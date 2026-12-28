@@ -9,7 +9,7 @@ import MyIcon from "@/components/LogoIcon";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
-import { RoundedButton } from "@/components/RoundButton";
+import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
@@ -17,6 +17,7 @@ import { Colors } from "@/constants/Colors";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useAuth } from "@/context/AuthContext";
+import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
@@ -44,7 +45,10 @@ function CardGlow() {
   const skeletonColor = useSkeletonBlock()?.backgroundColor;
 
   return (
-    <>
+    <View
+      pointerEvents="none"
+      className="absolute inset-0 overflow-hidden rounded-3xl"
+    >
       <View
         pointerEvents="none"
         className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-10"
@@ -55,7 +59,7 @@ function CardGlow() {
         className="absolute -left-14 -bottom-14 h-32 w-32 rounded-full opacity-10"
         style={{ backgroundColor: skeletonColor ?? Colors[theme].secondary }}
       />
-    </>
+    </View>
   );
 }
 
@@ -72,6 +76,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const dragSignal = useDragSignal();
   // The system scrolls the other tabs to the top when their tab is tapped
   // again, but it does not find this scroll view below the header.
   useScrollToTop(scrollRef);
@@ -139,6 +144,7 @@ export default function HomeScreen() {
 
         <ScrollView
           ref={scrollRef}
+          onScrollBeginDrag={dragSignal.emit}
           className="flex-1"
           contentContainerClassName="pb-6"
           // Room for the tab bar. The system finds only a scroll view that is
@@ -156,16 +162,18 @@ export default function HomeScreen() {
           <View className="px-4 pt-2">
             <StreakDisplay />
 
-            <Card>
+            {/* The share button's bubble reaches out of this card. */}
+            <Card className="overflow-visible">
               <CardGlow />
-              <View className="flex-row items-center justify-between mb-4">
-                <View>
+              <View className="z-10 flex-row items-center justify-between mb-4">
+                <View className="flex-1 pr-3">
                   <ThemedText type="label">Training dashboard</ThemedText>
                   <ThemedText type="subtitle">Log the work</ThemedText>
                 </View>
                 {logs && logs.length > 0 && (
-                  <RoundedButton
-                    icon="upload"
+                  <ShareWorkoutButton
+                    scrollRef={scrollRef}
+                    dragSignal={dragSignal}
                     onPress={() => shareDayModalRef.current?.present()}
                   />
                 )}

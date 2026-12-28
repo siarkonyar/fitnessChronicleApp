@@ -46,7 +46,11 @@ export default {
         backgroundColor: "#ffffff"
       },
       package: process.env.APP_ENV === 'production' ? "com.siar.konyar.fitnessChronicle" : "com.siar.konyar.fitnessChronicle_dev",
-      googleServicesFile: "./google-services.json"
+      googleServicesFile: "./google-services.json",
+      // expo-screen-capture asks for this on Android 13 only. Google Play
+      // restricts it to photo apps, so lib/screenshots.ts listens only on
+      // Android 14 and newer, where no permission prompt is needed.
+      blockedPermissions: ["android.permission.READ_MEDIA_IMAGES"]
     },
     web: {
       bundler: "metro",

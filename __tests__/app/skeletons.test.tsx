@@ -40,6 +40,7 @@ const mockLastSession = jest.fn();
 const mockHandleQueryError = jest.fn();
 const mockUpdateUserSettings = jest.fn();
 let mockParams: Record<string, string> = {};
+const mockNavigation = { isFocused: () => true };
 
 jest.mock("@/lib/firebase/exercise", () => ({
   getExerciseLogByDate: (date: string) => mockAnswer("logs", mockLogs(date)),
@@ -171,6 +172,9 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: () => null }));
+jest.mock("expo-screen-capture", () => ({
+  addScreenshotListener: () => ({ remove: jest.fn() }),
+}));
 jest.mock("expo-haptics", () => ({ impactAsync: jest.fn() }));
 jest.mock("expo-updates", () => ({ reloadAsync: jest.fn() }));
 jest.mock("expo-router", () => {
@@ -179,6 +183,7 @@ jest.mock("expo-router", () => {
     router: { push: jest.fn(), replace: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useScrollToTop: jest.fn(),
+    useNavigation: () => mockNavigation,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
