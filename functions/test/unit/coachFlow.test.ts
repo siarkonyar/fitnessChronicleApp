@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logger } from "firebase-functions";
+import type { ModelMiddleware } from "genkit/model";
 import { ai } from "../../src/ai/genkit.js";
 import { coachFlow } from "../../src/ai/flows/coach.js";
 import { MAX_HISTORY_MESSAGES, type CoachChunk } from "../../src/types.js";
@@ -24,7 +25,10 @@ const request = () => ({ message: "Build a plan", today: "2026-10-05", history: 
 const proposal = (name: string) => ({ name, days: [{ isRestDay: false, exercises: [{ activity: "Bench press", sets: [{ setType: "normal", reps: "8" }] }] }] });
 const toolPart = (name: string, input: unknown) => ({ toolRequest: { name, input } });
 const respond = (overrides: Record<string, unknown> = {}) => {
-  vi.mocked(ai.generate).mockResolvedValue({ text: "Keep going", messages: [], usage: { totalTokens: 1000, inputTokens: 100, outputTokens: 200, thoughtsTokens: 700 }, ...overrides } as never);
+  const response = { text: "Keep going", messages: [], usage: { totalTokens: 1000, inputTokens: 100, outputTokens: 200, thoughtsTokens: 700 }, ...overrides };
+  // Runs the flow's middleware around one model call, as Genkit does.
+  vi.mocked(ai.generate).mockImplementation((async (options: { use: ModelMiddleware[] }) =>
+    options.use[0]({ messages: [] }, async () => response as never)) as never);
 };
 
 beforeEach(() => { vi.clearAllMocks(); respond(); });
@@ -93,13 +97,13 @@ describe("coach flow", () => {
 
   it("announces thinking before generation and forwards progress when streaming", async () => {
     const chunks: unknown[] = [];
-    vi.mocked(ai.generate).mockImplementation((async (options: { onChunk: (chunk: unknown) => void; context: { reportStep: (status: unknown) => void } }) => {
+    vi.mocked(ai.generate).mockImplementation((async (options: { use: ModelMiddleware[]; onChunk: (chunk: unknown) => void; context: { reportStep: (status: unknown) => void } }) => {
       expect(chunks).toEqual([{ type: "status", step: "thinking" }]);
       options.onChunk({ role: "model", content: [{ text: "Checking" }, toolPart("getPrograms", {})] });
       options.context.reportStep({ step: "readingPrograms" });
       options.onChunk({ role: "tool", content: [{ toolResponse: { name: "getPrograms", output: {} } }] });
       options.onChunk({ role: "model", content: [{ text: "Keep going" }] });
-      return { text: "Keep going", messages: [], usage: { totalTokens: 1000 } };
+      return options.use[0]({ messages: [] }, async () => ({ text: "Keep going", messages: [], usage: { totalTokens: 1000 } }) as never);
     }) as never);
     const result = await coachFlow(request(), { onChunk: (chunk: CoachChunk) => { chunks.push(chunk); } });
     expect(chunks).toEqual([

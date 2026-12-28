@@ -103,7 +103,7 @@ export const CoachResultSchema = z.object({
    * number cannot. Thinking dominated every measurement taken so far, and a
    * total alone would never have shown that.
    *
-   * Defaulted rather than required: response.usage is optional in the SDK, and
+   * Defaulted rather than required: the SDK may report no usage, and
    * a turn that reports no breakdown is still a turn worth recording.
    */
   inputTokens: z.number().default(0),

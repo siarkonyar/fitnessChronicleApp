@@ -4,8 +4,9 @@ import type { Tier } from "../quota/caps.js";
 /**
  * How a turn ended.
  *
- * "ok" is a turn the model answered. The other three never reached the model,
- * and telling them apart is most of the value here: a wall of "quota" says the
+ * "ok" is a turn the model answered. "quota" and "rate_limit" never reached the
+ * model; "error" may have failed after some model calls finished. Telling them
+ * apart is most of the value here: a wall of "quota" says the
  * free tier is too small, a wall of "rate_limit" says something is hammering
  * the endpoint, and "error" says we are paying for failures.
  */
@@ -18,9 +19,10 @@ export interface TurnRecord {
   /** Characters in the user's message. The message itself is never recorded. */
   messageChars: number;
   historyLength: number;
-  /** Everything below is absent on a turn that never reached the model. */
+  /** Everything below is absent on a refused turn. */
   model?: string;
   thinkingLevel?: string;
+  /** On an "error" turn, only the model calls that finished. Never charged. */
   totalTokens?: number;
   inputTokens?: number;
   outputTokens?: number;

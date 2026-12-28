@@ -10,6 +10,7 @@ import {
 } from "firebase-functions/https";
 import { defineSecret } from "firebase-functions/params";
 import { coachFlow } from "./ai/flows/coach.js";
+import { createUsageMeter } from "./ai/usageMeter.js";
 import { COACH_MODEL, COACH_THINKING_LEVEL } from "./ai/genkit.js";
 import {
   getAiObservabilityContext,
@@ -278,6 +279,9 @@ export const chatWithCoach = onCall(
       ? await getAiObservabilityContext(uid, parsed.data.conversationId)
       : undefined;
 
+    // Created here, not in the flow, so a failed turn's usage is still readable.
+    const usageMeter = createUsageMeter();
+
     const onChunk = request.acceptsStreaming && response
       ? createChunkForwarder(response)
       : undefined;
@@ -290,16 +294,22 @@ export const chatWithCoach = onCall(
         context: {
           auth: { uid },
           prefs: parsed.data.prefs,
+          usageMeter,
           ...(aiObservability && { aiObservability }),
         },
         ...(onChunk && { onChunk }),
       });
     } catch (error) {
-      // A failed turn still cost time and may have cost tokens we cannot see,
-      // and it is invisible in the usage counter because recordUsage never
-      // runs. Logging it here is the only way a rising failure rate shows up
-      // anywhere at all.
-      recordTurn({ ...turnContext, outcome: "error" });
+      // A failed turn is invisible in the usage counter because recordUsage
+      // never runs, so this log is the only place its cost shows up. The usage
+      // covers the model calls that finished; the call that failed reports none.
+      recordTurn({
+        ...turnContext,
+        outcome: "error",
+        model: COACH_MODEL,
+        thinkingLevel: COACH_THINKING_LEVEL,
+        ...usageMeter.total(),
+      });
       throw error;
     } finally {
       if (aiObservability) await flushAiObservability();

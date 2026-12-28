@@ -51,6 +51,6 @@ it("streams Gemini's own chunks and still meters its totals", async () => {
     { type: "text", text: "Nothing " },
     { type: "text", text: "logged." },
   ]);
-  // The last round's total, as without streaming: Genkit does not add up rounds.
-  expect(result).toMatchObject({ reply: "Nothing logged.", totalTokens: 50, inputTokens: 10, outputTokens: 5, thoughtsTokens: 35 });
+  // Both rounds, each counted once from its last chunk: 100 + 50.
+  expect(result).toMatchObject({ reply: "Nothing logged.", totalTokens: 150, inputTokens: 20, outputTokens: 10, thoughtsTokens: 120 });
 });

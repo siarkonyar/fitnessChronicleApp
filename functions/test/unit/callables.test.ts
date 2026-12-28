@@ -3,6 +3,7 @@ import type { CallableRequest, CallableResponse } from "firebase-functions/https
 
 import { chatWithCoach, getUsagePercentage, ping } from "../../src/index.js";
 import { coachFlow } from "../../src/ai/flows/coach.js";
+import type { UsageMeter } from "../../src/ai/usageMeter.js";
 import { checkQuota, toPercentUsed, type QuotaDecision } from "../../src/quota/check.js";
 import { recordUsage } from "../../src/quota/record.js";
 import { recordTurn } from "../../src/telemetry/aiTurn.js";
@@ -22,7 +23,7 @@ vi.mock("../../src/revenuecat/syncCustomer.js", () => ({ onRevenueCatCustomerWri
 
 const input = () => ({ message: "Private message", history: [], today: new Date().toISOString().slice(0, 10), prefs: { repType: "fixed", measure: "kg" } });
 const request = (data: unknown = input(), uid: string | undefined = "verified-user") => ({ data, ...(uid && { auth: { uid, token: {} } }) }) as CallableRequest;
-const quota = (): QuotaDecision => ({ allowed: true, tokensUsed: 100, cap: 40000, percentUsed: 0, tier: "free", resetsAt: new Date("2026-12-01T00:00:00Z"), activeUntil: null, productId: null });
+const quota = (): QuotaDecision => ({ allowed: true, tokensUsed: 100, cap: 60000, percentUsed: 0, tier: "free", resetsAt: new Date("2026-12-01T00:00:00Z"), activeUntil: null, productId: null });
 const result = () => ({ reply: "A useful reply", totalTokens: 900, inputTokens: 100, outputTokens: 200, thoughtsTokens: 600, toolCalls: ["getLabels"], latencyMs: 12, usedFallbackReply: false });
 
 beforeEach(() => {
@@ -48,7 +49,7 @@ describe("callable orchestration with a deterministic coach", () => {
     vi.mocked(coachFlow).mockRejectedValue(error);
     await expect(chatWithCoach.run(request({ ...input(), uid: "victim", analyticsConsent: true, conversationId: "chat" }))).rejects.toBe(error);
     expect(getAiObservabilityContext).toHaveBeenCalledWith("verified-user", "chat");
-    expect(coachFlow).toHaveBeenCalledWith(expect.any(Object), { context: { auth: { uid: "verified-user" }, prefs: input().prefs, aiObservability } });
+    expect(coachFlow).toHaveBeenCalledWith(expect.any(Object), { context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object), aiObservability } });
     expect(flushAiObservability).toHaveBeenCalledOnce();
     expect(recordUsage).not.toHaveBeenCalled();
   });
@@ -56,7 +57,7 @@ describe("callable orchestration with a deterministic coach", () => {
   it("omits tracking context if stored consent is not granted", async () => {
     await chatWithCoach.run(request({ ...input(), analyticsConsent: true }));
     expect(getAiObservabilityContext).toHaveBeenCalledWith("verified-user", undefined);
-    expect(coachFlow).toHaveBeenCalledWith(expect.any(Object), { context: { auth: { uid: "verified-user" }, prefs: input().prefs } });
+    expect(coachFlow).toHaveBeenCalledWith(expect.any(Object), { context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object) } });
     expect(flushAiObservability).not.toHaveBeenCalled();
   });
   it.each([chatWithCoach, getUsagePercentage, ping])("authenticates before other work", async (callable) => {
@@ -84,9 +85,9 @@ describe("callable orchestration with a deterministic coach", () => {
     const data = { ...input(), uid: "victim", tier: "max" };
     const response = await chatWithCoach.run(request(data));
     expect(checkQuota).toHaveBeenCalledWith("verified-user");
-    expect(coachFlow).toHaveBeenCalledWith(input(), { context: { auth: { uid: "verified-user" }, prefs: input().prefs } });
+    expect(coachFlow).toHaveBeenCalledWith(input(), { context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object) } });
     expect(recordUsage).toHaveBeenCalledWith("verified-user", 900);
-    expect(response).toEqual({ reply: "A useful reply", percentUsed: toPercentUsed(1000, 40000), tier: "free", resetsAt: "2026-12-01T00:00:00.000Z", activeUntil: null, billingPeriod: null });
+    expect(response).toEqual({ reply: "A useful reply", percentUsed: toPercentUsed(1000, 60000), tier: "free", resetsAt: "2026-12-01T00:00:00.000Z", activeUntil: null, billingPeriod: null });
     expect(vi.mocked(checkQuota).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(coachFlow).mock.invocationCallOrder[0]);
     expect(vi.mocked(recordUsage).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(recordTurn).mock.invocationCallOrder[0]);
     const serializedTelemetry = JSON.stringify(vi.mocked(recordTurn).mock.calls);
@@ -106,11 +107,15 @@ describe("callable orchestration with a deterministic coach", () => {
     expect(checkQuota).toHaveBeenLastCalledWith("verified-user", expect.any(Date), { spendRateToken: false });
   });
 
-  it("does not bill provider failures and records an error without message text", async () => {
-    vi.mocked(coachFlow).mockRejectedValue(new Error("Provider unavailable"));
+  it("does not bill provider failures but logs the tokens they spent, without message text", async () => {
+    vi.mocked(coachFlow).mockImplementation((async (_input: unknown, options: { context: { usageMeter: UsageMeter } }) => {
+      const usage = { totalTokens: 100, inputTokens: 10, outputTokens: 5, thoughtsTokens: 85 };
+      await options.context.usageMeter.middleware({ messages: [] }, async () => ({ usage }));
+      throw new Error("Provider unavailable");
+    }) as never);
     await expect(chatWithCoach.run(request())).rejects.toThrow("Provider unavailable");
     expect(recordUsage).not.toHaveBeenCalled();
-    expect(recordTurn).toHaveBeenCalledWith({ uid: "verified-user", tier: "free", messageChars: 15, historyLength: 0, outcome: "error" });
+    expect(recordTurn).toHaveBeenCalledWith({ uid: "verified-user", tier: "free", messageChars: 15, historyLength: 0, outcome: "error", model: "test-model", thinkingLevel: "minimal", totalTokens: 100, inputTokens: 10, outputTokens: 5, thoughtsTokens: 85 });
   });
 
   it("propagates metering failure and does not report success", async () => {
@@ -169,7 +174,7 @@ describe("callable orchestration with a deterministic coach", () => {
       await run({ ...request(), acceptsStreaming: false } as CallableRequest, responseWith(sendChunk));
       await run(streamingRequest());
       for (const [, options] of vi.mocked(coachFlow).mock.calls) {
-        expect(options).toEqual({ context: { auth: { uid: "verified-user" }, prefs: input().prefs } });
+        expect(options).toEqual({ context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object) } });
         expect(options).not.toHaveProperty("onChunk");
       }
       expect(sendChunk).not.toHaveBeenCalled();
