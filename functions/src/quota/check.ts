@@ -68,21 +68,21 @@ export interface CheckQuotaOptions {
  * 0-100, measured against what a user can actually SPEND, not the raw cap.
  *
  * The gate below refuses a turn once fewer than MIN_HEADROOM_TOKENS remain, so
- * a free user is cut off at about 50_000 of a 60_000 cap, and dividing by the cap
- * would leave the bar near 83%. The bar would then claim "17% left" while the coach refused to answer, which reads as the app being
- * broken rather than as the allowance being spent.
+ * a free user is cut off just past 50_000 of a 60_000 cap. Dividing by the cap
+ * would leave the bar near 83%, claiming "17% left" while the coach refused to
+ * answer, which reads as the app being broken rather than as the allowance being
+ * spent. Dividing by `cap - MIN_HEADROOM_TOKENS` puts 100% at that cutoff.
  *
- * Dividing by `cap - MIN_HEADROOM_TOKENS` makes the bar reach 100% at exactly
- * the point the gate starts refusing, so the number the user sees and the
- * behaviour they get agree.
+ * The match is to the nearest percent, not exact: 99.5% already rounds to 100,
+ * and the gate still accepts a turn at exactly 100%.
  *
  * Clamped, because a turn can overshoot the budget by design.
  */
 export const toPercentUsed = (tokensUsed: number, cap: number): number => {
   const spendable = cap - MIN_HEADROOM_TOKENS;
 
-  // A cap at or below the headroom means nothing can ever be spent — which is
-  // exactly what FREE_TOKEN_CAP was back when it was 0. It also makes the
+  // A cap at or below the headroom leaves no budget to measure against — which
+  // is what FREE_TOKEN_CAP was back when it was 0. It also makes the
   // division below 0/0, i.e. NaN, or negative. NaN is not valid JSON, so it
   // reaches the app as null and renders as a blank usage bar. That is the
   // opposite of the truth: no spendable allowance is 100% used.

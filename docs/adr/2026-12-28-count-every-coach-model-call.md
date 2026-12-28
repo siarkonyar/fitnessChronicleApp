@@ -33,7 +33,8 @@ and PostHog were all too low for these turns.
 ## Consequences
 
 - The caps rest on estimates (12,000 to 15,000 tokens per program conversation).
-  Check them against `ai_turn` logs. Maximum free cost per user rises by about 50%.
+  Check them against `ai_turn` logs.
+- The free cap is 50% higher in counted tokens. The last turn can still overshoot it.
 - The headroom applies to every tier, so paid users stop 5,000 tokens earlier.
 - Reported usage steps up at deployment. Stored totals are not corrected.
 - A model call that itself fails reports no usage, so its tokens stay unknown.

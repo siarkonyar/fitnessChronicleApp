@@ -23,7 +23,7 @@ vi.mock("../../src/revenuecat/syncCustomer.js", () => ({ onRevenueCatCustomerWri
 
 const input = () => ({ message: "Private message", history: [], today: new Date().toISOString().slice(0, 10), prefs: { repType: "fixed", measure: "kg" } });
 const request = (data: unknown = input(), uid: string | undefined = "verified-user") => ({ data, ...(uid && { auth: { uid, token: {} } }) }) as CallableRequest;
-const quota = (): QuotaDecision => ({ allowed: true, tokensUsed: 100, cap: 40000, percentUsed: 0, tier: "free", resetsAt: new Date("2026-12-01T00:00:00Z"), activeUntil: null, productId: null });
+const quota = (): QuotaDecision => ({ allowed: true, tokensUsed: 100, cap: 60000, percentUsed: 0, tier: "free", resetsAt: new Date("2026-12-01T00:00:00Z"), activeUntil: null, productId: null });
 const result = () => ({ reply: "A useful reply", totalTokens: 900, inputTokens: 100, outputTokens: 200, thoughtsTokens: 600, toolCalls: ["getLabels"], latencyMs: 12, usedFallbackReply: false });
 
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe("callable orchestration with a deterministic coach", () => {
     expect(checkQuota).toHaveBeenCalledWith("verified-user");
     expect(coachFlow).toHaveBeenCalledWith(input(), { context: { auth: { uid: "verified-user" }, prefs: input().prefs, usageMeter: expect.any(Object) } });
     expect(recordUsage).toHaveBeenCalledWith("verified-user", 900);
-    expect(response).toEqual({ reply: "A useful reply", percentUsed: toPercentUsed(1000, 40000), tier: "free", resetsAt: "2026-12-01T00:00:00.000Z", activeUntil: null, billingPeriod: null });
+    expect(response).toEqual({ reply: "A useful reply", percentUsed: toPercentUsed(1000, 60000), tier: "free", resetsAt: "2026-12-01T00:00:00.000Z", activeUntil: null, billingPeriod: null });
     expect(vi.mocked(checkQuota).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(coachFlow).mock.invocationCallOrder[0]);
     expect(vi.mocked(recordUsage).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(recordTurn).mock.invocationCallOrder[0]);
     const serializedTelemetry = JSON.stringify(vi.mocked(recordTurn).mock.calls);
