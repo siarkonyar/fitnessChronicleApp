@@ -26,9 +26,9 @@
  * headroom's worth remains, so what a user can count on spending is
  * `cap - MIN_HEADROOM_TOKENS`:
  *
- *   60_000 cap - 10_000 headroom = 50_000 spendable = three programs, and change
+ *   60_000 cap - 5_000 headroom = 55_000 spendable = three programs, and change
  *
- * Three is the floor being bought here, not the exact figure — the spare 5_000
+ * Three is the floor being bought here, not the exact figure — the spare 10_000
  * absorbs a program that runs long without dropping anyone to two. Raise the
  * headroom and this number has to rise with it, or the free tier quietly stops
  * being three programs.
@@ -64,15 +64,14 @@ export const MAX_TOKEN_CAP = 10_000_000;
  *
  * The budget is checked before the call but the cost is only known after, so
  * without headroom a user sitting on 10 remaining tokens could still start a
- * turn that spends 20,000. This should cover a typical expensive TURN, not the
- * most expensive conversation.
+ * turn that spends 20,000. It covers an ordinary turn, not the most expensive one.
  *
  * The turn that builds a program is the expensive one, ESTIMATED at 8,000 to
- * 10,000 tokens over its model calls. This is not a hard ceiling: a turn that
- * reads several long workout ranges can cost more and overshoot the cap. Every
- * token added here has to be added to FREE_TOKEN_CAP too, to keep three programs.
+ * 10,000 tokens over its model calls, so one started near the limit can overshoot
+ * the cap. That is accepted: the turn finishes, is charged in full, and the next
+ * one is refused. Raising this lowers what every tier can spend.
  */
-export const MIN_HEADROOM_TOKENS = 10_000;
+export const MIN_HEADROOM_TOKENS = 5_000;
 
 /**
  * The tiers, spelled exactly as the app spells them in types/types.ts.
