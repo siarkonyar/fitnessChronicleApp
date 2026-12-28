@@ -270,7 +270,7 @@ Query options that more than one component needs live in `lib/queries/`, one fil
 - `index.ts` exports deployed callables (`ping`, `chatWithCoach`, `getUsagePercentage`) and background triggers. New deployed functions must be exported here.
 - `ai/` holds Genkit setup, the coach flow, system prompt, user-data tools, formatting, and program draft conversion. Model configuration lives in `ai/genkit.ts`; the system instruction lives in `ai/prompt.ts`.
 - Authenticate and validate callable input before checking quota and calling Gemini. Tools take the Firebase UID from verified server context, never request data or model-selected arguments; the Admin SDK bypasses Firestore rules.
-- `quota/` enforces total-token allowances, headroom, a burst/refill bucket, usage periods, and entitlement expiry. `recordUsage` charges successful turns; rate-limit and allowance refusals share `resource-exhausted` and are distinguished by `details.reason`.
+- `quota/` enforces total-token allowances, headroom, a burst/refill bucket, usage periods, and entitlement expiry. `ai/usageMeter.ts` adds up every model call in a turn, because Genkit's `response.usage` covers only the last one; never meter from `response.usage`. `recordUsage` charges successful turns, and failed turns only log their usage; rate-limit and allowance refusals share `resource-exhausted` and are distinguished by `details.reason`.
 - `account/` initializes free usage on Auth creation and deletes server-only usage/customer documents on Auth deletion. `consent/` records analytics consent changes. `telemetry/` logs AI-turn metadata without message text.
 - Keep `europe-west2` aligned with `constants/firebase.ts`, function/trigger region declarations, and `firebase.json`.
 
