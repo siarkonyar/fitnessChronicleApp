@@ -64,6 +64,7 @@ entities.json
 #
 docs/*
 !docs/adr/
+!docs/userflow/
 
 # firebase emulator data (npm run emulators)
 emulator-data/
