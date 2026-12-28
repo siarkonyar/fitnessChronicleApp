@@ -1,6 +1,7 @@
 import { FUNCTIONS_REGION } from "@/constants/firebase";
 import { ProgramSchema, SubscriptionTierSchema } from "@/types/types";
 import { z } from "zod";
+import { parseCoachChunk, type CoachChunk } from "@/lib/ai/coachProgress";
 import { isPostHogCollectionEnabled } from "@/lib/analytics/posthog";
 
 import { getApp } from "@react-native-firebase/app";
@@ -60,20 +61,68 @@ export interface CoachRequest {
   conversationId: string;
 }
 
+/**
+ * Longer than the server's own 60-second limit, so a slow answer still arrives.
+ *
+ * Needed because neither native SDK reports a stream that ends before its
+ * result (the connection closes cleanly when a server instance dies). Without
+ * a limit here the chat would stay on "sending" until the app restarts.
+ */
+export const COACH_TIMEOUT_MS = 75_000;
+
+const createTimeoutError = (): Error =>
+  Object.assign(new Error("The coach did not finish answering in time."), {
+    code: "deadline-exceeded",
+  });
+
+/**
+ * Sends one message and reports progress through `onChunk` while the reply is
+ * written. The returned response is the authoritative copy; chunks are only a
+ * preview of it. A server that does not stream simply sends no chunks.
+ */
 export const callCoach = async (
   request: CoachRequest,
+  onChunk: (chunk: CoachChunk) => void,
 ): Promise<CoachResponse> => {
-  const coach = httpsCallable<CoachRequest & { analyticsConsent: boolean }, unknown>(
+  const coach = httpsCallable<
+    CoachRequest & { analyticsConsent: boolean },
+    unknown,
+    unknown
+  >(
     getFunctions(getApp(), FUNCTIONS_REGION),
     "chatWithCoach",
   );
 
-  const result = await coach({
-    ...request,
-    analyticsConsent: isPostHogCollectionEnabled(),
+  let isSettled = false;
+
+  const readReply = async (): Promise<unknown> => {
+    const { stream, data } = await coach.stream({
+      ...request,
+      analyticsConsent: isPostHogCollectionEnabled(),
+    });
+    // A refusal rejects both the stream and this promise. The stream throws
+    // first, which would leave this one as an unhandled rejection.
+    data.catch(() => undefined);
+
+    for await (const value of stream) {
+      const chunk = parseCoachChunk(value);
+      if (chunk && !isSettled) onChunk(chunk);
+    }
+
+    return data;
+  };
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(createTimeoutError()), COACH_TIMEOUT_MS);
   });
 
-  return CoachResponseSchema.parse(result.data);
+  try {
+    return CoachResponseSchema.parse(await Promise.race([readReply(), timeout]));
+  } finally {
+    isSettled = true;
+    clearTimeout(timer);
+  }
 };
 
 /**

@@ -38,10 +38,33 @@ const asRnfbError = (error: unknown): never => {
   throw new HttpsError((code ?? "unknown").replace(/^functions\//, ""), message ?? "", details ?? null);
 };
 
-export const httpsCallable =
-  <Req = unknown, Res = unknown>(functions: jsFunctions.Functions, name: string) =>
-  async (data?: Req): Promise<{ data: Res }> => {
-    const callable = jsFunctions.httpsCallable<Req, Res>(functions, name);
+async function* rethrowAsRnfb<T>(stream: AsyncIterable<T>): AsyncGenerator<T, void> {
+  try {
+    // Not `yield*`: Babel's version of it replaces the stream's own error.
+    for await (const chunk of stream) yield chunk;
+  } catch (error) {
+    asRnfbError(error);
+  }
+}
+
+export const httpsCallable = <Req = unknown, Res = unknown, Chunk = unknown>(
+  functions: jsFunctions.Functions,
+  name: string,
+) => {
+  const callable = jsFunctions.httpsCallable<Req, Res, Chunk>(functions, name);
+
+  const call = async (data?: Req): Promise<{ data: Res }> => {
     const result = await callable(data as Req).catch(asRnfbError);
     return { data: result.data };
   };
+
+  return Object.assign(call, {
+    stream: async (data?: Req) => {
+      const result = await callable.stream(data as Req).catch(asRnfbError);
+      return {
+        stream: rethrowAsRnfb(result.stream),
+        data: result.data.catch(asRnfbError) as Promise<Res>,
+      };
+    },
+  });
+};

@@ -2,6 +2,7 @@ import { getFunctions, httpsCallable } from "@react-native-firebase/functions";
 import { aiUsageQueryOptions } from "../aiUsageQuery";
 import {
   AiUsageSchema,
+  COACH_TIMEOUT_MS,
   CoachResponseSchema,
   callAiUsage,
   callCoach,
@@ -105,26 +106,39 @@ describe("callable wrappers", () => {
     return callable;
   };
 
+  /** A streamed call, shaped like React Native Firebase's. */
+  const streamWith = (chunks: unknown[], data: Promise<unknown>) => {
+    const stream = jest.fn(async () => ({
+      stream: (async function* () {
+        yield* chunks;
+        await data;
+      })(),
+      data,
+    }));
+    (httpsCallable as jest.Mock).mockReturnValue(Object.assign(jest.fn(), { stream }));
+    return stream;
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
     (getFunctions as jest.Mock).mockReturnValue("functions-instance");
   });
 
   test("callCoach calls chatWithCoach in europe-west2 with the request and current analytics consent", async () => {
-    const callable = respondWith({ ...PAID, reply: "Here you go" });
+    const stream = streamWith([], Promise.resolve({ ...PAID, reply: "Here you go" }));
 
-    const response = await callCoach(request);
+    const response = await callCoach(request, jest.fn());
 
     expect(getFunctions).toHaveBeenCalledWith(undefined, "europe-west2");
     expect(httpsCallable).toHaveBeenCalledWith("functions-instance", "chatWithCoach");
-    expect(callable).toHaveBeenCalledWith({ ...request, analyticsConsent: false });
+    expect(stream).toHaveBeenCalledWith({ ...request, analyticsConsent: false });
     expect(response.reply).toBe("Here you go");
   });
 
   test("callCoach rejects a response it cannot read", async () => {
-    respondWith({ reply: 42 });
+    streamWith([], Promise.resolve({ reply: 42 }));
 
-    await expect(callCoach(request)).rejects.toThrow();
+    await expect(callCoach(request, jest.fn())).rejects.toThrow();
   });
 
   test("callCoach passes a server refusal through untouched", async () => {
@@ -132,9 +146,43 @@ describe("callable wrappers", () => {
       code: "resource-exhausted",
       details: { reason: "quota" },
     });
-    (httpsCallable as jest.Mock).mockReturnValue(jest.fn().mockRejectedValue(refusal));
+    streamWith([], Promise.reject(refusal));
 
-    await expect(callCoach(request)).rejects.toBe(refusal);
+    await expect(callCoach(request, jest.fn())).rejects.toBe(refusal);
+  });
+
+  test("callCoach reports each chunk in order and skips ones it does not know", async () => {
+    const onChunk = jest.fn();
+    streamWith(
+      [
+        { type: "status", step: "thinking" },
+        { type: "status", step: "doingMagic" },
+        { type: "sparkle" },
+        null,
+        { type: "text", text: "Hi" },
+      ],
+      Promise.resolve({ ...PAID, reply: "Hi" }),
+    );
+
+    await callCoach(request, onChunk);
+
+    expect(onChunk.mock.calls.map(([chunk]) => chunk)).toEqual([
+      { type: "status", step: "thinking" },
+      { type: "text", text: "Hi" },
+    ]);
+  });
+
+  test("callCoach gives up on a stream that never delivers its result", async () => {
+    jest.useFakeTimers();
+    streamWith([], new Promise(() => undefined));
+
+    const outcome = expect(callCoach(request, jest.fn())).rejects.toMatchObject({
+      code: "deadline-exceeded",
+    });
+    await jest.advanceTimersByTimeAsync(COACH_TIMEOUT_MS);
+
+    await outcome;
+    jest.useRealTimers();
   });
 
   test("callAiUsage calls the legacy getUsagePercentage name with no payload", async () => {

@@ -1,12 +1,14 @@
 import { logger } from "firebase-functions";
 import type { Program } from "../../data/schemas.js";
 import {
+  CoachChunkSchema,
   CoachRequestSchema,
   CoachResultSchema,
   MAX_HISTORY_MESSAGES,
 } from "../../types.js";
 import { ai, COACH_MODEL, COACH_THINKING_LEVEL } from "../genkit.js";
 import { captureAiGeneration } from "../posthog.js";
+import { createTurnProgress } from "../progress.js";
 import { toProgram } from "../programDraft.js";
 import { buildSystemInstruction } from "../prompt.js";
 import { coachTools, type CoachContext } from "../tools.js";
@@ -100,13 +102,17 @@ export const coachFlow = ai.defineFlow(
     name: "coach",
     inputSchema: CoachRequestSchema,
     outputSchema: CoachResultSchema,
+    streamSchema: CoachChunkSchema,
   },
-  async ({ message, history, today, prefs }, { context }) => {
+  async ({ message, history, today, prefs }, { context, sendChunk, streamingRequested }) => {
     // Trimmed here rather than in the callable so the cap cannot be bypassed
     // by any other caller of this flow, including the Genkit dev UI.
     const recent = history.slice(-MAX_HISTORY_MESSAGES);
     const observability = (context as CoachContext | undefined)?.aiObservability;
     const system = buildSystemInstruction(today);
+
+    const progress = streamingRequested ? createTurnProgress(sendChunk) : undefined;
+    progress?.reportStep({ step: "thinking" });
 
     const startedAt = Date.now();
 
@@ -122,6 +128,11 @@ export const coachFlow = ai.defineFlow(
       tools: coachTools,
       maxTurns: MAX_TOOL_ROUNDS,
       config: { thinkingConfig: { thinkingLevel: COACH_THINKING_LEVEL } },
+      // Its presence alone switches Genkit to Gemini's streaming endpoint.
+      ...(progress && {
+        onChunk: progress.onChunk,
+        context: { ...context, reportStep: progress.reportStep },
+      }),
     }).catch((error: unknown) => {
       if (observability) {
         captureAiGeneration(observability, {

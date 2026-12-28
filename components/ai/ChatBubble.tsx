@@ -14,6 +14,8 @@ type ChatBubbleProps = {
   message: ChatMessage;
   /** The user message the coach was replying to, included for context. */
   precedingUserText?: string;
+  /** The reply is still being written, so it cannot be reported yet. */
+  isStreaming?: boolean;
 };
 
 /**
@@ -42,6 +44,7 @@ const buildReportMailto = (
 export default function ChatBubble({
   message,
   precedingUserText,
+  isStreaming = false,
 }: ChatBubbleProps) {
   const theme = useColorScheme() ?? "light";
   const isUser = message.role === "user";
@@ -80,7 +83,7 @@ export default function ChatBubble({
         </ThemedText>
       </View>
 
-      {isUser ? null : (
+      {isUser || isStreaming ? null : (
         <TouchableOpacity
           onPress={handleReport}
           className="mt-1 flex-row items-center self-start px-1"
