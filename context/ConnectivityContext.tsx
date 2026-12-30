@@ -1,4 +1,5 @@
 import { logEvent } from "@/lib/analytics/client";
+import { isConnectionUsable } from "@/lib/connectivity";
 import NetInfo, { NetInfoState } from "@react-native-community/netinfo";
 import React, {
   createContext,
@@ -40,11 +41,7 @@ export function ConnectivityProvider({
       const state = await NetInfo.fetch();
       setLastState(state);
 
-      // More robust connectivity check
-      const connected = Boolean(state.isConnected);
-      const internetReachable = state.isInternetReachable !== false; // Default to true if undefined
-
-      const online = connected && internetReachable;
+      const online = isConnectionUsable(state);
       console.log("NetInfo State:", {
         isConnected: state.isConnected,
         isInternetReachable: state.isInternetReachable,
@@ -76,9 +73,7 @@ export function ConnectivityProvider({
 
       setLastState(state);
 
-      const connected = Boolean(state.isConnected);
-      const internetReachable = state.isInternetReachable !== false;
-      const online = connected && internetReachable;
+      const online = isConnectionUsable(state);
 
       console.log("NetInfo Update:", {
         isConnected: state.isConnected,

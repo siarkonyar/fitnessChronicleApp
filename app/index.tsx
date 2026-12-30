@@ -14,6 +14,7 @@ import {
   getLabelAsignmentByDate,
 } from "@/lib/firebase/label";
 import { updateStreak } from "@/lib/firebase/streaks";
+import { WAITS_FOR_CONNECTION } from "@/lib/offlineMutations";
 import { getSignedInRoute } from "@/lib/startRoute";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Redirect, type Href } from "expo-router";
@@ -33,6 +34,7 @@ export default function App() {
 
   const { mutate: checkStreak } = useMutation({
     mutationFn: updateStreak,
+    meta: WAITS_FOR_CONNECTION,
     onError: (error) => {
       handleMutationError(error);
     },

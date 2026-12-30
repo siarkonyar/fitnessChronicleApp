@@ -1,4 +1,5 @@
 import { useConnectivity } from "@/context/ConnectivityContext";
+import { OfflineError } from "@/lib/offlineMutations";
 import { router, usePathname } from "expo-router";
 import * as Updates from "expo-updates";
 import { useCallback } from "react";
@@ -6,6 +7,12 @@ import { Alert } from "react-native";
 
 // Global state to track if offline alert is showing
 let isOfflineAlertShowing = false;
+
+/**
+ * React Native Firebase puts the module's name before a Firestore code
+ * ("firestore/unavailable") and sends a callable's code bare ("unavailable").
+ */
+const UNAVAILABLE_CODE = /^([a-z-]+\/)?unavailable$/;
 
 export function useServerErrorHandler() {
   const { isOnline } = useConnectivity();
@@ -34,8 +41,12 @@ export function useServerErrorHandler() {
         error?.code === "TIMEOUT" ||
         error?.code === "CONNECTION_REFUSED" ||
         // Firebase-specific network error codes
-        error?.code === "unavailable" ||
+        UNAVAILABLE_CODE.test(error?.code ?? "") ||
+        // Bare only: from Firestore it means a missing index, not the network.
         error?.code === "failed-precondition";
+
+      // The save was refused before it started, whatever this render knew.
+      const isOffline = !isOnline || error instanceof OfflineError;
 
       // Check if it's a validation error
       const isValidationError =
@@ -63,7 +74,7 @@ export function useServerErrorHandler() {
       }
 
       // If it's a network error and we're offline, show offline alert
-      if (isNetworkError && !isOnline) {
+      if (isNetworkError && isOffline) {
         // Don't show offline alert if we're already on the offline page or offline log exercise page
         if (pathname === "/offline" || pathname === "/offline/logExercise") {
           console.log("Network error on offline page - not showing alert");
@@ -84,6 +95,21 @@ export function useServerErrorHandler() {
 
         // Set flag to prevent multiple alerts
         isOfflineAlertShowing = true;
+
+        // The page still holds what the user entered, so this offers neither
+        // the offline page nor a reload: both would lose it.
+        if (operation === "mutation") {
+          const resetFlag = () => {
+            isOfflineAlertShowing = false;
+          };
+          Alert.alert(
+            "You're Offline",
+            "There is no internet connection, so this didn't go through. Try again when you're back online.",
+            [{ text: "OK", onPress: resetFlag }],
+            { onDismiss: resetFlag },
+          );
+          return true;
+        }
 
         // Default offline behavior
         Alert.alert(
@@ -121,7 +147,7 @@ export function useServerErrorHandler() {
 
       // If it's a network error but we think we're online, just log it silently
       // The queries will retry automatically when connection is restored
-      if (isNetworkError && isOnline) {
+      if (isNetworkError) {
         console.log(
           `Network error detected while online for ${operation}:`,
           error

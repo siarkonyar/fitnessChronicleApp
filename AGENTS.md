@@ -313,7 +313,11 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 ### Offline support
 
-`ConnectivityContext` monitors network state via NetInfo. `hooks/useServerErrorHandler.ts` offers navigation to `offline/` after network failures while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
+`ConnectivityContext` and TanStack Query's `onlineManager` both follow NetInfo through `lib/connectivity.ts`.
+
+Without a connection, a mutation fails at once with `OfflineError` (`lib/offlineMutations.ts`), before its own `onMutate`, so `onError` must not rely on `onMutate` having run. Pass that error to `handleMutationError`, which tells the user and leaves the page as it is. Give a mutation that the app starts by itself `meta: WAITS_FOR_CONNECTION`: it waits silently and runs once back online.
+
+`hooks/useServerErrorHandler.ts` offers navigation to `offline/` after a failed query while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
 
 ### Reuse the installed app
 

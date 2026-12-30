@@ -18,6 +18,10 @@ jest.mock("expo-router", () => ({
   router: { back: () => mockBack(), replace: (href: string) => mockReplace(href) },
   useLocalSearchParams: () => mockParams(),
 }));
+const mockHandleMutationError = jest.fn();
+jest.mock("@/hooks/useServerErrorHandler", () => ({
+  useServerErrorHandler: () => ({ handleMutationError: mockHandleMutationError }),
+}));
 jest.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ refreshUser: () => Promise.resolve() }),
 }));
