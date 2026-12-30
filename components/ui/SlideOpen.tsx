@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import Animated, {
   Easing,
@@ -23,18 +23,25 @@ export interface SlideOpenProps {
   open: boolean;
   /** Slide in when mounted open, for something new. Off: it is just there. */
   appear?: boolean;
+  /** Called when it has slid shut and its children are gone. */
+  onClosed?: () => void;
   testID?: string;
   children: React.ReactNode;
 }
 
 /** Whether the children are rendered: from opening until fully closed. */
-function useIsPresent(open: boolean): boolean {
+function useIsPresent(open: boolean, onClosed?: () => void): boolean {
   const [isPresent, setIsPresent] = useState(open);
   if (open && !isPresent) setIsPresent(true);
 
+  const handleClosed = useEffectEvent(() => {
+    setIsPresent(false);
+    onClosed?.();
+  });
+
   useEffect(() => {
     if (open) return;
-    const timer = setTimeout(() => setIsPresent(false), UNMOUNT_DELAY_MS);
+    const timer = setTimeout(() => handleClosed(), UNMOUNT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -51,10 +58,11 @@ function useIsPresent(open: boolean): boolean {
 export function SlideOpen({
   open,
   appear = false,
+  onClosed,
   testID,
   children,
 }: SlideOpenProps) {
-  const isPresent = useIsPresent(open);
+  const isPresent = useIsPresent(open, onClosed);
   const contentHeight = useSharedValue(0);
   const progress = useSharedValue(open && !appear ? OPEN : CLOSED);
 

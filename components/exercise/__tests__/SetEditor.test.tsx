@@ -243,6 +243,29 @@ test("offers only the types an old log's unit allows", async () => {
   expect(screen.queryByRole("button", { name: /^Failed PR/ })).toBeNull();
 });
 
+test("slides a removed set shut, in its place, before it goes", async () => {
+  await renderForm();
+  await openRow(1);
+  jest.useFakeTimers();
+
+  await fireEvent.press(screen.getByRole("button", { name: "Remove set" }));
+
+  expect(rows()).toHaveLength(2);
+  const values = screen
+    .getAllByText(/^(40|62\.5|kg)$/, { includeHiddenElements: true })
+    .map((node) => node.props.children);
+  expect(values).toEqual(["40", "kg", "kg", "62.5", "kg"]);
+
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+  });
+  jest.useRealTimers();
+
+  expect(
+    screen.getAllByTestId("set-card", { includeHiddenElements: true }),
+  ).toHaveLength(2);
+});
+
 test("leaves the weight out in reps-only mode", async () => {
   await renderForm({ repsOnly: true });
 

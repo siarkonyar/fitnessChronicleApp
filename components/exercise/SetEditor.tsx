@@ -7,7 +7,8 @@ import { SlideOpen } from "@/components/ui/SlideOpen";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import type { ExerciseSets } from "@/hooks/useExerciseSets";
-import { numberNormalSets, type SetType } from "@/lib/setTypes";
+import { useSetRows } from "@/hooks/useSetRows";
+import type { SetType } from "@/lib/setTypes";
 import type { Measure } from "@/lib/setValues";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import React, { useRef } from "react";
@@ -62,7 +63,7 @@ export default function SetEditor({
   repsOnly = false,
 }: SetEditorProps) {
   const typeSheet = useRef<BottomSheetModal>(null);
-  const numbers = numberNormalSets(form.sets);
+  const { rows, dropRow } = useSetRows(form.sets, form.openId);
   const openSet = form.sets.find((set) => set.id === form.openId);
 
   const openTypeSheet = () => {
@@ -77,17 +78,22 @@ export default function SetEditor({
 
   return (
     <View>
-      {form.sets.map((set, index) => (
+      {rows.map(({ set, number, isOpen, isLeaving }) => (
         // Loaded sets are just there. A new or copied set mounts open, and
-        // slides in.
-        <SlideOpen key={set.id} open appear={set.id === form.openId}>
+        // slides in; a removed one slides shut.
+        <SlideOpen
+          key={set.id}
+          open={!isLeaving}
+          appear={isOpen}
+          onClosed={() => dropRow(set.id)}
+        >
           <SetCard
             set={set}
-            number={numbers[index]}
+            number={number}
             measure={measure}
             repType={form.repType}
             repsOnly={repsOnly}
-            isOpen={set.id === form.openId}
+            isOpen={isOpen}
             onOpen={() => form.openSet(set.id)}
             onChange={(patch) => form.updateSet(set.id, patch)}
             onChooseType={openTypeSheet}

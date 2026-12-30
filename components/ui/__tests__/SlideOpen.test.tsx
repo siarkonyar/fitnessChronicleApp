@@ -75,6 +75,22 @@ test("keeps the children out of reach while closing, then removes them", async (
   expect(screen.queryByText("Reps", HIDDEN)).toBeNull();
 });
 
+test("says when it has closed", async () => {
+  const onClosed = jest.fn();
+  const slide = (open: boolean) => (
+    <SlideOpen open={open} onClosed={onClosed}>
+      <Text>Reps</Text>
+    </SlideOpen>
+  );
+  const { rerender } = await render(slide(true));
+
+  await rerender(slide(false));
+  expect(onClosed).not.toHaveBeenCalled();
+  await settle();
+
+  expect(onClosed).toHaveBeenCalledTimes(1);
+});
+
 test("keeps the children when it opens again before it has closed", async () => {
   const { rerender } = await render(panel(true));
 
