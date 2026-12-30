@@ -165,6 +165,19 @@ test("opens the program sheet with a tap on the days", async () => {
   expect(onChoose).not.toHaveBeenCalled();
 });
 
+test("chooses a day with a tap on its tile", async () => {
+  const onChooseDay = jest.fn();
+  await show({ isActive: true, currentDay: 1, onChooseDay });
+
+  expect(
+    button("Day 2, Label U, current day").props.accessibilityState,
+  ).toMatchObject({ selected: true });
+  await fireEvent.press(button("Day 3, Rest day"));
+
+  expect(onChooseDay).toHaveBeenCalledWith(2);
+  expect(screen.queryByRole("button", { name: /details/ })).toBeNull();
+});
+
 test("closes every sheet and opens the edit page with the pencil", async () => {
   await show();
 

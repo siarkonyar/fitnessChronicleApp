@@ -74,13 +74,19 @@ function Head({ name, isActive, onChoose, onEdit }: HeadProps) {
   );
 }
 
+/** Half the gap between two tiles, so that their touch areas meet. */
+const TILE_HIT_SLOP = 3;
+
 interface DayTilesProps {
   days: Program["days"];
   currentDay?: number;
+  /** Makes each day a button of its own. */
+  onChooseDay?: (index: number) => void;
 }
 
 /** The days in rows of seven columns, which are equally wide in every row. */
-function DayTiles({ days, currentDay }: DayTilesProps) {
+function DayTiles({ days, currentDay, onChooseDay }: DayTilesProps) {
+  const isSkeleton = useIsSkeleton();
   const rowStarts = days
     .map((_, index) => index)
     .filter((index) => index % DAYS_PER_ROW === 0);
@@ -95,15 +101,35 @@ function DayTiles({ days, currentDay }: DayTilesProps) {
         >
           {COLUMNS.map((column) => {
             const index = start + column;
-            return (
+            if (index >= days.length) {
+              return <View key={column} className="flex-1" />;
+            }
+
+            const day = days[index];
+            const isCurrent = index === currentDay;
+            const tile = (
+              <ProgramDayTile
+                number={index + 1}
+                day={day}
+                isCurrent={isCurrent}
+              />
+            );
+            return onChooseDay ? (
+              <Pressable
+                key={column}
+                accessibilityRole="button"
+                accessibilityLabel={describeProgramDay(day, index, isCurrent)}
+                accessibilityState={{ selected: isCurrent }}
+                disabled={isSkeleton}
+                hitSlop={TILE_HIT_SLOP}
+                onPress={() => onChooseDay(index)}
+                className="flex-1 active:opacity-70"
+              >
+                {tile}
+              </Pressable>
+            ) : (
               <View key={column} className="flex-1">
-                {index < days.length && (
-                  <ProgramDayTile
-                    number={index + 1}
-                    day={days[index]}
-                    isCurrent={index === currentDay}
-                  />
-                )}
+                {tile}
               </View>
             );
           })}
@@ -121,14 +147,20 @@ export interface ProgramCardProps {
   currentDay?: number;
   /** A tap on the head. Without it the head is not a button. */
   onChoose?: (programId: string) => void;
+  /** A tap on a day. The days then no longer open the program sheet. */
+  onChooseDay?: (index: number) => void;
 }
 
-/** A program: its name, a pencil and its days, which open the program sheet. */
+/**
+ * A program: its name, a pencil and its days, which open the program sheet or,
+ * with `onChooseDay`, are there to choose from.
+ */
 export default function ProgramCard({
   program,
   isActive = false,
   currentDay,
   onChoose,
+  onChooseDay,
 }: ProgramCardProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
@@ -160,7 +192,15 @@ export default function ProgramCard({
         onChoose={onChoose && (() => onChoose(program.id))}
         onEdit={openEditor}
       />
-      {program.days.length > 0 ? (
+      {program.days.length > 0 && onChooseDay ? (
+        <View className={INNER_CLASS_NAME} style={surface}>
+          <DayTiles
+            days={program.days}
+            currentDay={shownDay}
+            onChooseDay={onChooseDay}
+          />
+        </View>
+      ) : program.days.length > 0 ? (
         <>
           <Pressable
             accessibilityRole="button"
