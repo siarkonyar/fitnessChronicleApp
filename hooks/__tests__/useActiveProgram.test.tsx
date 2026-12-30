@@ -6,6 +6,7 @@ import { createTestQueryClient, queryWrapper } from "./queryWrapper";
 const mockGetPrograms = jest.fn();
 const mockGetUserSettings = jest.fn();
 const mockUpdateUserSettings = jest.fn();
+const mockApplyLabel = jest.fn();
 const mockLogEvent = jest.fn();
 const mockHandleMutationError = jest.fn();
 const mockHandleQueryError = jest.fn();
@@ -17,6 +18,10 @@ jest.mock("@/lib/firebase/program", () => ({
 jest.mock("@/lib/firebase/user", () => ({
   getUserSettings: () => mockGetUserSettings(),
   updateUserSettings: (...args: unknown[]) => mockUpdateUserSettings(...args),
+}));
+
+jest.mock("@/lib/programDayLabel", () => ({
+  applyProgramDayLabel: (change: unknown) => mockApplyLabel(change),
 }));
 
 jest.mock("@/lib/analytics/client", () => ({
@@ -62,6 +67,7 @@ beforeEach(() => {
   mockUpdateUserSettings.mockImplementation(async (updates: Record<string, unknown>) => {
     storedSettings = { ...storedSettings, ...updates };
   });
+  mockApplyLabel.mockResolvedValue(undefined);
   mockGetPrograms.mockResolvedValue([program("ppl", 3), program("full", 1)]);
 });
 
@@ -208,7 +214,7 @@ describe("changing the selection", () => {
     expect(mockLogEvent).toHaveBeenCalledWith("program_selected", {});
   });
 
-  test("jumping to a day keeps the anchor date", async () => {
+  test("jumping to a day anchors it to today", async () => {
     storedSettings = { measure: "kg", activeProgramId: "ppl", activeProgramDay: 0, activeProgramDayDate: TODAY };
     const { result } = await renderActive();
     await waitFor(() => expect(result.current.activeProgram).toBeDefined());
@@ -216,7 +222,7 @@ describe("changing the selection", () => {
     await act(() => result.current.selectProgramDay(2));
 
     await waitFor(() => expect(result.current.programDay).toBe(2));
-    expect(mockUpdateUserSettings).toHaveBeenCalledWith({ activeProgramDay: 2 });
+    expect(mockUpdateUserSettings).toHaveBeenCalledWith({ activeProgramDay: 2, activeProgramDayDate: TODAY });
   });
 
   test("removing the selection clears the id with an empty string", async () => {
@@ -244,5 +250,107 @@ describe("changing the selection", () => {
 
     await waitFor(() => expect(mockHandleMutationError).toHaveBeenCalledWith(error));
     expect(mockLogEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("labelling today with the program day", () => {
+  const labelled = (id: string, names: string[]) => ({
+    id,
+    name: id,
+    days: names.map((description) => ({
+      isRestDay: false,
+      label: { label: description[0], description },
+    })),
+  });
+  const ppl = labelled("ppl", ["Push", "Pull", "Legs"]);
+  const full = labelled("full", ["Full body"]);
+  const YESTERDAY = "2026-06-09";
+
+  beforeEach(() => {
+    mockGetPrograms.mockResolvedValue([ppl, full]);
+    storedSettings = { measure: "kg", activeProgramId: "ppl", activeProgramDay: 0, activeProgramDayDate: TODAY };
+  });
+
+  const renderLoaded = async () => {
+    const view = await renderActive();
+    await waitFor(() => expect(view.result.current.activeProgram).toBeDefined());
+    return view;
+  };
+
+  test("uses the label of a chosen day and loads today's label again", async () => {
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    const { result } = await renderLoaded();
+
+    await act(() => result.current.selectProgramDay(1));
+
+    await waitFor(() =>
+      expect(mockApplyLabel).toHaveBeenCalledWith({ date: TODAY, day: ppl.days[1], previousDays: ppl.days }),
+    );
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["labelAssignments"] }));
+  });
+
+  test("uses the first day of a chosen program", async () => {
+    const { result } = await renderLoaded();
+
+    await act(() => result.current.selectProgram("full"));
+
+    await waitFor(() =>
+      expect(mockApplyLabel).toHaveBeenCalledWith({ date: TODAY, day: full.days[0], previousDays: ppl.days }),
+    );
+  });
+
+  test("uses the day the program advances to, once", async () => {
+    storedSettings = { ...storedSettings, activeProgramDayDate: YESTERDAY };
+    await renderLoaded();
+
+    await waitFor(() => expect(mockUpdateUserSettings).toHaveBeenCalled());
+    expect(mockApplyLabel.mock.calls).toEqual([[{ date: TODAY, day: ppl.days[1] }]]);
+  });
+
+  test("leaves the label alone when the day does not change", async () => {
+    await renderLoaded();
+
+    expect(mockApplyLabel).not.toHaveBeenCalled();
+  });
+
+  test("does not save an advance whose label failed, so it is tried again", async () => {
+    storedSettings = { ...storedSettings, activeProgramDayDate: YESTERDAY };
+    mockApplyLabel.mockRejectedValue(new Error("unavailable"));
+    const { result } = await renderLoaded();
+
+    await waitFor(() => expect(mockApplyLabel).toHaveBeenCalledTimes(1));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(result.current.programDay).toBe(1);
+    expect(mockUpdateUserSettings).not.toHaveBeenCalled();
+    expect(mockHandleMutationError).not.toHaveBeenCalled();
+  });
+
+  test("a day chosen during an advance is not overwritten by it", async () => {
+    storedSettings = { ...storedSettings, activeProgramDayDate: YESTERDAY };
+    let finishLabel = () => {};
+    mockApplyLabel.mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishLabel = resolve; }),
+    );
+    const { result } = await renderLoaded();
+    await waitFor(() => expect(mockApplyLabel).toHaveBeenCalledTimes(1));
+
+    await act(() => result.current.selectProgramDay(2));
+    await act(async () => finishLabel());
+
+    await waitFor(() => expect(mockApplyLabel).toHaveBeenCalledTimes(2));
+    expect(mockApplyLabel.mock.calls[1][0].day).toEqual(ppl.days[2]);
+    expect(firstArgs()).toEqual([{ activeProgramDay: 2, activeProgramDayDate: TODAY }]);
+  });
+
+  test("reports a label that could not be saved after a choice", async () => {
+    const error = new Error("unavailable");
+    mockApplyLabel.mockRejectedValue(error);
+    const { result } = await renderLoaded();
+
+    await act(() => result.current.selectProgramDay(1));
+
+    await waitFor(() => expect(mockHandleMutationError).toHaveBeenCalledWith(error));
+    await waitFor(() => expect(result.current.programDay).toBe(1));
   });
 });
