@@ -44,7 +44,7 @@ function Unassigned({
   );
 }
 
-/** Asks for a day's label, and becomes that label once it has one. */
+/** Asks for a day's label, and becomes that label, only as wide as it, once it has one. */
 export default function AssignLabelButton({
   label,
   isRestDay = false,
@@ -73,7 +73,7 @@ export default function AssignLabelButton({
       accessibilityLabel={says}
       disabled={isSkeleton}
       onPress={onPress}
-      className={`w-full min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${isChosen ? "py-[10px] pr-[14px]" : "gap-[14px] pr-[16px]"}`}
+      className={`min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${isChosen ? "self-start max-w-full py-[10px] pr-[18px]" : "w-full gap-[14px] pr-[16px]"}`}
       style={{ backgroundColor: surface }}
     >
       {face}

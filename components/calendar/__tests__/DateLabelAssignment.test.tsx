@@ -141,6 +141,15 @@ test("assigns a label and shows it on the button", async () => {
   expect(screen.queryByText("Assign label")).toBeNull();
 });
 
+test("is only as wide as the label it shows", async () => {
+  mockAssigned = PUSH;
+  await show();
+
+  expect(button("Push, change label").props.className).toContain("self-start");
+  // A basis of 0, as flex-1 has, would leave the name no width.
+  expect(screen.getByText("Push").props.className).not.toContain("flex-1");
+});
+
 test("shows the choice while it is saved, and takes no other", async () => {
   mockAssigned = PUSH;
   const finish = held(mockAssign);

@@ -16,7 +16,8 @@ function Name({ children }: { children: string }) {
 
   return (
     <SkeletonText
-      className="flex-1 text-2xl leading-[28px] font-semibold tracking-[-0.72px]"
+      // Fills a wide row, and still gives a row that fits its content a width.
+      className="grow shrink text-2xl leading-[28px] font-semibold tracking-[-0.72px]"
       style={{ color: Colors[theme].text }}
     >
       {children}
