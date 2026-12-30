@@ -51,6 +51,13 @@ import {
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+/**
+ * A field in a row has no line height: iOS puts the text at the bottom of the
+ * line, below the icon beside it. "text-base" brings one.
+ */
+const DATE_PART_CLASS_NAME =
+  "text-[16px] text-center border-b px-0 pt-[3px] pb-[2px]";
+
 /** Its own component so that it sits inside the page's skeleton scope. */
 function MeasurementPill({ measurement }: { measurement: "kg" | "lbs" }) {
   const theme = useColorScheme() ?? "light";
@@ -285,7 +292,7 @@ export default function Settings() {
                     onChangeText={setName}
                     placeholder="Your name"
                     placeholderTextColor={Colors[theme].mutedText}
-                    className="flex-1 text-base ml-3"
+                    className="flex-1 text-[16px] p-0 ml-3"
                     maxLength={100}
                     returnKeyType="done"
                     onSubmitEditing={handleSaveName}
@@ -344,7 +351,7 @@ export default function Settings() {
                       }}
                       placeholder="DD"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-7 text-base text-center border-b pb-0.5"
+                      className={`min-w-[32px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={2}
@@ -368,7 +375,7 @@ export default function Settings() {
                       }}
                       placeholder="MM"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-7 text-base text-center border-b pb-0.5"
+                      className={`min-w-[36px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={2}
@@ -390,7 +397,7 @@ export default function Settings() {
                       }}
                       placeholder="YYYY"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-12 text-base text-center border-b pb-0.5"
+                      className={`min-w-[52px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={4}
