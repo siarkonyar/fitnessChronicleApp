@@ -211,7 +211,7 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 | `(screens)/logExercise/` | Log a new exercise |
 | `(screens)/editExercise/` | Edit an existing exercise log |
 | `(screens)/createProgram/` | Create a workout program template |
-| `(screens)/editProgram/` | Edit an existing program |
+| `(screens)/editProgram/` | Edit an existing program, or delete it from the header |
 | `(screens)/settings/` | Plan/AI usage card, profile, analytics consent, measurement and rep preferences |
 | `(screens)/deleteAccount/` | Account deletion flow |
 | `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
@@ -355,6 +355,21 @@ Infer domain types from Zod schemas with `z.infer<typeof SomeSchema>`. Key schem
 
 Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `LabelEditor` and `SetNumberField` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
 
+### Pages, sheets and rows (`components/ui/`)
+
+Use these shared parts for new screens instead of building their look again:
+
+- **Form page:** `FormPage` draws the page's own header, its scrolling content and one button fixed to the bottom. The route's `_layout.tsx` hides the native header. Use `FormLayout` directly for another kind of header, as `AddProgramExerciseModal` does. `TitleInput`, `SectionHeading` and `FieldError` go inside. Log and Edit exercise share `ExerciseFormPage`; Create and Edit program share `ProgramForm`.
+- **Orange sheet:** `OrangeSheet` for a sheet to choose from or look at, with `HeadPill` and `CalendarIcon` in its head. Pass `stackBehavior="push"` to open it above another sheet. A sheet's content is drawn in a portal above the providers of the tab bar, so read `ActiveProgramContext` in the component that renders the sheet and pass the values in. `ChooseLabelSheet` is the one label picker, for days in the calendar and in programs.
+- **Slide:** anything that opens, appears or leaves in place goes in `SlideOpen`, with its margins inside. For a list, `useSlidingRows` keeps a removed row until it has slid shut. `useKeepInView` with `useOpenView` scrolls an opened panel into view.
+- **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
+- **Buttons:** `IconButton` for edit, delete, cancel, save and copy: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
+- **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules. Only the offline log page still uses `AddSetCard` and `MeasurementToggle`.
+
+Exercise names are stored in lower case (`toStoredName`) and shown with `toTitleCase`. Never use `textTransform` on an input, because iOS then changes the text it stores; `ExerciseNameInput` shows title case only while it does not have the focus.
+
+A program is deleted only from the Edit program header (`useDeleteProgram`). A day becomes a rest day through the "Rest day" pill in its label sheet. The open form keeps that day's label and exercises, and `toSavedDays` leaves them out when saving.
+
 ### Loading states (`components/ui/SkeletonScope.tsx`)
 
 A loading screen is the real screen drawn as a skeleton, never a second layout, so changing a layout changes its skeleton too.
@@ -376,7 +391,8 @@ NativeWind (Tailwind) for styling. Use `ThemedView`/`ThemedText` for theme-aware
 - Always use NativeWind `className` for layout, spacing, colors, typography, borders, and shadows.
 - Only use the `style` prop when the value **cannot** be expressed as a Tailwind class — for example: dynamic numeric values computed at runtime (e.g. `paddingTop: topPadding`), runtime theme tokens from `Colors[theme]`, animated styles, shadow objects requiring JS values, or platform-specific values with no Tailwind equivalent.
 - Never use `style` to set colors, font sizes, font weights, padding, margin, border radius, or flex properties that have a direct Tailwind class.
-- **Never set `fontSize` or `lineHeight` manually via `style` on `ThemedText` (or any text).** Always use a Tailwind font-size class (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`) and `leading-*` for line height. The font-size scale is defined in `tailwind.config.js`.
+- **Never set `fontSize` or `lineHeight` manually via `style` on `ThemedText` (or any text).** Always use a Tailwind font-size class (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`) and `leading-*` for line height. The font-size scale is defined in `tailwind.config.js`; only `text-base` and `text-2xl` bring a line height. When a design needs a size the scale does not have, use a pixel class such as `text-[22px] leading-[28px]`.
+- Write a design's exact dimensions as pixel classes (`h-[44px]`, `px-[16px]`). The spacing scale is in rem, and NativeWind's 1rem is 14 px on a device, so `p-4` is 14 px, not 16.
 - Only reach for `StyleSheet.create()` when there is a concrete reason it cannot be done with `className` or an inline `style`. Do not use it as a default pattern for new components.
 
 **CRITICAL — always use colors from `constants/Colors.ts`.**
