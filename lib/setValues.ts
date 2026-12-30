@@ -12,8 +12,17 @@ export const SET_UNITS: Record<Measure, string> = {
   steps: "steps",
 };
 
-const MAX_WHOLE_DIGITS = 3;
-const MAX_DECIMALS = 2;
+const DEFAULT_WHOLE_DIGITS = 3;
+export const MAX_DECIMALS = 2;
+
+/** How many digits a set's value may have before its decimals. */
+export const MAX_WHOLE_DIGITS: Record<Measure, number> = {
+  kg: DEFAULT_WHOLE_DIGITS,
+  lbs: DEFAULT_WHOLE_DIGITS,
+  distance: DEFAULT_WHOLE_DIGITS,
+  time: 6,
+  steps: 6,
+};
 
 /** Time, distance and steps are logged without reps. */
 export const measureHasReps = (measure: Measure): boolean =>
@@ -24,21 +33,28 @@ export const formatReps = (reps: string): string => reps.replace("-", "–");
 
 /**
  * What a decimal field keeps of the typed text, or null when it refuses the
- * change: up to three digits, then up to two decimals.
+ * change: up to three digits (or maxWholeDigits), then up to two decimals.
  */
-export function parseDecimalInput(text: string): string | null {
+export function parseDecimalInput(
+  text: string,
+  maxWholeDigits: number = DEFAULT_WHOLE_DIGITS,
+): string | null {
   const clean = text.replace(/[^0-9.,]/g, "");
   const [whole, decimals = "", ...rest] = clean.split(/[.,]/);
   const isAccepted =
     rest.length === 0 &&
-    whole.length <= MAX_WHOLE_DIGITS &&
+    whole.length <= maxWholeDigits &&
     decimals.length <= MAX_DECIMALS;
 
   return isAccepted ? clean : null;
 }
 
-/** As parseDecimalInput, for a field that takes whole numbers only. */
+/**
+ * As parseDecimalInput, for a field that takes whole numbers only. A separator
+ * is refused: leaving it out would turn "8.5" into "85".
+ */
 export function parseWholeInput(text: string): string | null {
+  if (/[.,]/.test(text)) return null;
   const clean = text.replace(/[^0-9]/g, "");
-  return clean.length <= MAX_WHOLE_DIGITS ? clean : null;
+  return clean.length <= DEFAULT_WHOLE_DIGITS ? clean : null;
 }

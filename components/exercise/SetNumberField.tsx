@@ -4,12 +4,14 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { parseDecimalInput, parseWholeInput } from "@/lib/setValues";
+import {
+  MAX_DECIMALS,
+  MAX_WHOLE_DIGITS,
+  parseDecimalInput,
+  parseWholeInput,
+} from "@/lib/setValues";
 import React, { useRef } from "react";
 import { Pressable, type TextInputInstance } from "react-native";
-
-/** "999.99" */
-const MAX_LENGTH = 6;
 
 const SIZES = {
   medium: "text-[48px] tracking-[-2.4px]",
@@ -23,6 +25,8 @@ export interface SetNumberFieldProps {
   onChange: (value: string) => void;
   /** Whole numbers only, without a decimal key on the keyboard. */
   isWhole?: boolean;
+  /** How many digits a decimal number may have before its separator. */
+  maxWholeDigits?: number;
   size?: keyof typeof SIZES;
 }
 
@@ -36,6 +40,7 @@ export default function SetNumberField({
   unit,
   onChange,
   isWhole = false,
+  maxWholeDigits = MAX_WHOLE_DIGITS.kg,
   size = "large",
 }: SetNumberFieldProps) {
   const theme = useColorScheme() ?? "light";
@@ -46,7 +51,9 @@ export default function SetNumberField({
     : ThemedTextInput;
 
   const handleChangeText = (text: string) => {
-    const accepted = isWhole ? parseWholeInput(text) : parseDecimalInput(text);
+    const accepted = isWhole
+      ? parseWholeInput(text)
+      : parseDecimalInput(text, maxWholeDigits);
     if (accepted !== null) onChange(accepted);
   };
 
@@ -68,7 +75,7 @@ export default function SetNumberField({
         }}
         keyboardType={isWhole ? "number-pad" : "decimal-pad"}
         returnKeyType="done"
-        maxLength={MAX_LENGTH}
+        maxLength={maxWholeDigits + 1 + MAX_DECIMALS}
         placeholder="0"
         placeholderTextColor={`${palette.text}${theme === "dark" ? "52" : "4D"}`}
         selectionColor={palette.highlight}

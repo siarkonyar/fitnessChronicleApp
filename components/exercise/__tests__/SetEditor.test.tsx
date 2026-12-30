@@ -156,9 +156,10 @@ test("types whole reps next to the weight when reps are fixed", async () => {
   await openRow(1);
   const reps = screen.getByLabelText("Reps");
 
+  await fireEvent.changeText(reps, "8");
   await fireEvent.changeText(reps, "8.5");
 
-  expect(screen.getByLabelText("Reps").props.value).toBe("85");
+  expect(screen.getByLabelText("Reps").props.value).toBe("8");
   expect(screen.queryByRole("adjustable")).toBeNull();
 });
 
@@ -209,6 +210,21 @@ test.each([
   await openRow(0);
   expect(screen.getByLabelText(label).props.value).toBe("90");
   expect(screen.queryByLabelText("Reps")).toBeNull();
+});
+
+test("lets a long step count be typed again", async () => {
+  await renderForm({
+    saved: [{ setType: "normal", value: "8500" }],
+    measure: "steps",
+  });
+  await openRow(0);
+  const steps = screen.getByLabelText("Steps");
+
+  await fireEvent(steps, "focus");
+  await fireEvent.changeText(steps, "12500");
+
+  expect(screen.getByLabelText("Steps").props.value).toBe("12500");
+  expect(steps.props.maxLength).toBeGreaterThanOrEqual(6);
 });
 
 test("leaves the weight out in reps-only mode", async () => {

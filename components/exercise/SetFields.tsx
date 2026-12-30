@@ -6,7 +6,12 @@ import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import type { FormSet, RepType } from "@/hooks/useExerciseSets";
-import { measureHasReps, SET_UNITS, type Measure } from "@/lib/setValues";
+import {
+  MAX_WHOLE_DIGITS,
+  measureHasReps,
+  SET_UNITS,
+  type Measure,
+} from "@/lib/setValues";
 import React from "react";
 import { View } from "react-native";
 
@@ -85,6 +90,7 @@ export default function SetFields({
               label={VALUE_LABELS[measure]}
               value={set.value}
               unit={SET_UNITS[measure]}
+              maxWholeDigits={MAX_WHOLE_DIGITS[measure]}
               size={hasTypedReps ? "medium" : "large"}
               onChange={(value) => onChange({ value })}
             />
