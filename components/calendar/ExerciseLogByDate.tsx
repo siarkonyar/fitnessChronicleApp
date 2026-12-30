@@ -38,10 +38,12 @@ export default function ExerciseLogByDate({
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
 
-  const { data, isLoading, error } = useQuery(
+  const { data, isLoading, error, refetch } = useQuery(
     exerciseLogsByDateQuery(selectedDate),
   );
   const logs = isLoading ? SAMPLE_EXERCISE_LOGS : data;
+  // The request failed or waits for a connection, so the day may have logs.
+  const isUnknown = !isLoading && data === undefined;
 
   useEffect(() => {
     if (error) {
@@ -99,6 +101,17 @@ export default function ExerciseLogByDate({
                 <ExerciseCard key={index} exercise={log} copyable />
               ))}
           </ThemedView>
+        ) : isUnknown ? (
+          <View className="items-center px-6">
+            <EmptyState
+              icon="cloud-off"
+              title="Exercises not loaded"
+              description="Check your connection and try again."
+            />
+            <Button accessibilityRole="button" onPress={() => refetch()}>
+              Try again
+            </Button>
+          </View>
         ) : (
           <View className="items-center px-6">
             <EmptyState
