@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
 } from "@react-native-firebase/auth";
 import type { AuthCredential, User } from "./authTypes";
+import { SignInCancelledError } from "./signInCancellation";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 export const GOOGLE_PROVIDER_ID = "google.com";
@@ -22,6 +23,8 @@ export const getGoogleCredential =
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
     const signInResult = await GoogleSignin.signIn();
+    // Google does not throw when the user closes its prompt.
+    if (signInResult.type === "cancelled") throw new SignInCancelledError();
     const idToken = signInResult.data?.idToken;
     if (!idToken) {
       throw new Error("No ID token found");
