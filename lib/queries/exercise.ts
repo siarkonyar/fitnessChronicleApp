@@ -89,3 +89,12 @@ export function invalidateExerciseLists(
     queryKeys.labels.prevExercises,
   ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
 }
+
+/** After an exercise was logged. The first one of a week raises the streak. */
+export function invalidateAfterLogging(
+  queryClient: QueryClient,
+  date: string,
+): void {
+  invalidateExerciseLists(queryClient, date);
+  queryClient.invalidateQueries({ queryKey: queryKeys.streak.all });
+}

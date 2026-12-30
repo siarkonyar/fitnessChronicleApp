@@ -46,7 +46,24 @@ const fitnessLog = (userId: string, logId: string) =>
 const exerciseNames = (userId: string) =>
   collection(getFirestore(), "users", userId, "exerciseNames");
 
-export const addExerciseLog = async (exerciseLog: ExerciseLog) => {
+/** An id for a log that is not saved yet. Needs no connection. */
+export const newExerciseLogId = (): string =>
+  doc(fitnessLogs(GetCurrentUserId())).id;
+
+export const isSignedInAs = (userId: string): boolean =>
+  getAuth().currentUser?.uid === userId;
+
+export interface AddExerciseLogOptions {
+  /** From newExerciseLogId. Saving the same id again replaces the log. */
+  id?: string;
+  /** When the user logged it, if it could not be saved right then. */
+  loggedAt?: Date;
+}
+
+export const addExerciseLog = async (
+  exerciseLog: ExerciseLog,
+  { id = newExerciseLogId(), loggedAt = new Date() }: AddExerciseLogOptions = {},
+) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
   const exerciseName = exerciseLog.activity;
@@ -56,14 +73,16 @@ export const addExerciseLog = async (exerciseLog: ExerciseLog) => {
 
   const { streakWeeks = 0, lastLoggedWeek = "" } = userDoc.data() ?? {};
 
-  const newLogRef = await addDoc(fitnessLogs(userId), {
+  await setDoc(fitnessLog(userId, id), {
     ...exerciseLog,
     createdAt: serverTimestamp(),
   });
 
-  const currentWeek = getISOWeek(new Date());
+  // The week of logging counts. A log that was kept on the phone may come after
+  // one of a later week, which has already moved the streak on.
+  const currentWeek = getISOWeek(loggedAt);
 
-  if (lastLoggedWeek !== currentWeek) {
+  if (lastLoggedWeek < currentWeek) {
     const prevWeek = getPreviousWeek(currentWeek);
     const newStreak = lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1;
 
@@ -92,7 +111,7 @@ export const addExerciseLog = async (exerciseLog: ExerciseLog) => {
     console.log("Exercise name added successfully");
   }
 
-  return newLogRef.id;
+  return id;
 };
 
 export const getExerciseLogByDate = async (date: string) => {

@@ -7,7 +7,8 @@ import {
 import { logEvent } from "@/lib/analytics/client";
 import { getTodayString } from "@/lib/dateUtils";
 import { queryKeys } from "@/constants/QueryKeys";
-import { QueryObserver } from "@tanstack/react-query";
+import { pendingExercisesOf } from "@/lib/pendingExercises";
+import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -25,8 +26,18 @@ jest.mock("@/components/exercise/UnitToggle", () =>
 );
 jest.mock("@/lib/firebase/exercise", () => ({
   addExerciseLog: (log: unknown) => mockAddExerciseLog(log),
+  newExerciseLogId: () => "new-log",
+  isSignedInAs: () => true,
   getLatestExercisesByName: (name: string) => mockGetLatest(name),
   getAllExerciseNames: () => Promise.resolve([]),
+}));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual(
+    "@react-native-async-storage/async-storage/jest/async-storage-mock",
+  ),
+);
+jest.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({ user: { uid: "test-user" } }),
 }));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
@@ -356,4 +367,24 @@ describe("copying a previous session", () => {
 
     expect(screen.getByText("60")).toBeTruthy();
   });
+});
+
+test("keeps an exercise logged offline and goes Home", async () => {
+  mockParams = copied;
+  await show();
+  onlineManager.setOnline(false);
+
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+  onlineManager.setOnline(true);
+
+  expect(mockAddExerciseLog).not.toHaveBeenCalled();
+  expect(router.push).toHaveBeenCalledWith("/(tabs)");
+  expect(pendingExercisesOf("test-user")).toMatchObject([
+    { log: { activity: "bench press", date: getTodayString() } },
+  ]);
+  expect(logEvent).toHaveBeenCalledWith(
+    "exercise_logged",
+    expect.objectContaining({ source: "offline" }),
+  );
 });

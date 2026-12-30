@@ -5,6 +5,7 @@ import ChooseProgram from "@/components/ChooseProgram";
 import ChooseProgramDay from "@/components/ChooseProgramDay";
 import StreakDisplay from "@/components/display/StreakDisplay";
 import ExerciseCard from "@/components/exercise/ExerciseCard";
+import PendingExercises from "@/components/exercise/PendingExercises";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
@@ -195,6 +196,7 @@ export default function HomeScreen() {
               ) : (
                 <></>
               )}
+              <PendingExercises date={today} />
               <View className="mt-4 flex-row items-center gap-3">
                 <View className="flex-1">
                   <Button type="primary" onPress={handleNavigateToExercise}>
