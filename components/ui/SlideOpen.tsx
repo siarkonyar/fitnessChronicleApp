@@ -86,7 +86,10 @@ export function SlideOpen({
     <Animated.View
       testID={testID}
       // NativeWind does not reach Animated.View, so its layout is a style.
-      style={[{ overflow: "hidden" }, heightStyle]}
+      // "scroll" also cuts off what does not fit, but lets the content have its
+      // full height in a panel of height 0. With "hidden" that height is 0 too,
+      // so the panel would have nothing to slide open to.
+      style={[{ overflow: "scroll" }, heightStyle]}
       pointerEvents={open ? "auto" : "none"}
       accessibilityElementsHidden={!open}
       importantForAccessibility={open ? "auto" : "no-hide-descendants"}
