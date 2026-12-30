@@ -171,6 +171,17 @@ describe("the label", () => {
     expect(isSelected("Rest day")).toBe(false);
   });
 
+  test.each([
+    ["a label", FULL, "pull , change label"],
+    ["a rest day", REST, "Rest day, change label"],
+  ])("fills the card with %s", async (_name, day, name) => {
+    await show({ day });
+
+    const { className } = button(name).props;
+    expect(className).toContain("w-full");
+    expect(className).not.toContain("self-");
+  });
+
   test("is handed over from the sheet, which closes", async () => {
     await show({ day: EMPTY });
     await press("Assign label");

@@ -23,6 +23,8 @@ export interface AssignLabelButtonProps {
   onCard?: boolean;
   /** Centres the button once it is only as wide as its label. */
   isCentered?: boolean;
+  /** Keeps the button as wide as its container once it shows a label. */
+  isFullWidth?: boolean;
   onPress: () => void;
 }
 
@@ -46,7 +48,10 @@ function Unassigned({
   );
 }
 
-/** Asks for a day's label, and becomes that label, only as wide as it, once it has one. */
+/**
+ * Asks for a day's label, and becomes that label once it has one: only as wide
+ * as the label, unless `isFullWidth`.
+ */
 export default function AssignLabelButton({
   label,
   isRestDay = false,
@@ -54,12 +59,14 @@ export default function AssignLabelButton({
   text,
   onCard = false,
   isCentered = false,
+  isFullWidth = false,
   onPress,
 }: AssignLabelButtonProps) {
   const isSkeleton = useIsSkeleton();
   const surface = useRowSurface(onCard);
   const isChosen = isRestDay || label !== null;
   const side = isCentered ? "self-center" : "self-start";
+  const chosenWidth = isFullWidth ? "w-full" : `${side} max-w-full`;
 
   let face = <Unassigned icon={icon} text={text} />;
   let says = text;
@@ -67,7 +74,7 @@ export default function AssignLabelButton({
     face = <RestDayFace />;
     says = "Rest day, change label";
   } else if (label) {
-    face = <LabelFace label={label} fitsContent />;
+    face = <LabelFace label={label} fitsContent={!isFullWidth} />;
     says = `${label.description}, change label`;
   }
 
@@ -77,7 +84,7 @@ export default function AssignLabelButton({
       accessibilityLabel={says}
       disabled={isSkeleton}
       onPress={onPress}
-      className={`min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${isChosen ? `${side} max-w-full py-[10px] pr-[18px]` : "w-full gap-[14px] pr-[16px]"}`}
+      className={`min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${isChosen ? `${chosenWidth} py-[10px] pr-[18px]` : "w-full gap-[14px] pr-[16px]"}`}
       style={{ backgroundColor: surface }}
     >
       {face}

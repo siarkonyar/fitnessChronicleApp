@@ -101,6 +101,7 @@ function DayLabel({
         icon={<CalendarIcon top="DAY" number={number} on="row" />}
         text="Assign label"
         onCard
+        isFullWidth
         onPress={openSheet}
       />
       <ChooseLabelSheet
