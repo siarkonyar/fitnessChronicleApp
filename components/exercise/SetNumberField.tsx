@@ -13,7 +13,7 @@ import {
   parseWholeInput,
 } from "@/lib/setValues";
 import React, { useRef } from "react";
-import { Pressable, type TextInputInstance } from "react-native";
+import { Pressable, Text, View, type TextInputInstance } from "react-native";
 
 const SIZES = {
   medium: "text-[48px] tracking-[-2.4px]",
@@ -47,6 +47,7 @@ export default function SetNumberField({
 }: SetNumberFieldProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
+  const numberClassName = `font-semibold tabular-nums ${SIZES[size]}`;
   const inputRef = useRef<TextInputInstance>(null);
   const TextInput = useInsideBottomSheet()
     ? ThemedBottomSheetTextInput
@@ -61,29 +62,42 @@ export default function SetNumberField({
 
   return (
     // The input is only as wide as its number, so the whole field focuses it.
+    // An input does not grow reliably while something is typed, which cut the
+    // number off. A hidden text of the same number gives it its width.
     <Pressable
       accessible={false}
       className="flex-1 min-w-0 h-[68px] flex-row items-baseline gap-[6px]"
       onPress={() => inputRef.current?.focus()}
     >
-      <TextInput
-        ref={inputRef}
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={handleChangeText}
-        onFocus={() => onChange("")}
-        onBlur={() => {
-          if (!value) onChange("0");
-        }}
-        keyboardType={isWhole ? "number-pad" : "decimal-pad"}
-        returnKeyType={NUMBER_RETURN_KEY}
-        maxLength={maxWholeDigits + 1 + MAX_DECIMALS}
-        placeholder="0"
-        placeholderTextColor={placeholderColor(theme)}
-        selectionColor={palette.highlight}
-        cursorColor={palette.highlight}
-        className={`shrink p-0 font-semibold tabular-nums ${SIZES[size]}`}
-      />
+      <View className="shrink">
+        <Text
+          testID="number-width"
+          className={`opacity-0 pr-[6px] ${numberClassName}`}
+          numberOfLines={1}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {value || "0"}
+        </Text>
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={handleChangeText}
+          onFocus={() => onChange("")}
+          onBlur={() => {
+            if (!value) onChange("0");
+          }}
+          keyboardType={isWhole ? "number-pad" : "decimal-pad"}
+          returnKeyType={NUMBER_RETURN_KEY}
+          maxLength={maxWholeDigits + 1 + MAX_DECIMALS}
+          placeholder="0"
+          placeholderTextColor={placeholderColor(theme)}
+          selectionColor={palette.highlight}
+          cursorColor={palette.highlight}
+          className={`absolute inset-0 p-0 ${numberClassName}`}
+        />
+      </View>
       <SkeletonText
         className="text-lg leading-[24px] font-medium"
         style={{ color: palette.mutedText }}

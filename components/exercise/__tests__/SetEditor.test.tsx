@@ -59,6 +59,11 @@ const SAVED: SavedSet[] = [
   { setType: "normal", value: "62.5", reps: "7-8" },
 ];
 
+/** The hidden text that gives a number's field its width. */
+const widthOf = (index: number) =>
+  screen.getAllByTestId("number-width", { includeHiddenElements: true })[index]
+    .props.children;
+
 interface FormProps {
   saved?: SavedSet[];
   measure?: Measure;
@@ -342,4 +347,18 @@ test("adds no bar above the number keyboard on iOS", async () => {
   await fireEvent.press(screen.getAllByTestId("set-row-closed")[1]);
 
   expect(screen.getByLabelText("Weight").props.returnKeyType).toBeUndefined();
+});
+
+test("makes room for the whole number while it is typed", async () => {
+  mockGetDefaultRepType.mockResolvedValue(true);
+  await renderForm();
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[1]);
+
+  await fireEvent.changeText(screen.getByLabelText("Weight"), "102.5");
+  await fireEvent.changeText(screen.getByLabelText("Reps"), "38");
+  expect([widthOf(0), widthOf(1)]).toEqual(["102.5", "38"]);
+
+  // An empty field shows a 0 to type over.
+  await fireEvent.changeText(screen.getByLabelText("Reps"), "");
+  expect(widthOf(1)).toBe("0");
 });
