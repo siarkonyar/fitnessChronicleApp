@@ -8,6 +8,7 @@
 import {
   daysBetween,
   formatDateAsString,
+  getCalendarPage,
   getISOWeek,
   getTodayString,
 } from "../dateUtils";
@@ -46,6 +47,19 @@ describe(`dates in ${zone}`, () => {
     ]) {
       expect(daysBetween(from, to)).toBe(1);
     }
+  });
+
+  test("a calendar page shows the day of the date itself", () => {
+    expect(getCalendarPage("2026-12-21")).toEqual({
+      weekday: "Monday",
+      month: "DEC",
+      day: 21,
+    });
+    expect(getCalendarPage("2026-09-01")).toEqual({
+      weekday: "Tuesday",
+      month: "SEP",
+      day: 1,
+    });
   });
 
   test("a program advances one day per night over a DST weekend", () => {

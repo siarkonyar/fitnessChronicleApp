@@ -97,6 +97,18 @@ export const formatSessionDate = (dateString: string): string => {
   return `${weekday}, ${date.getDate()} ${month}${isThisYear ? "" : ` ${year}`}`;
 };
 
+/** What a page of a desk calendar shows for this date. */
+export const getCalendarPage = (
+  dateString: string,
+): { weekday: string; month: string; day: number } => {
+  const date = parseLocalDate(dateString);
+  return {
+    weekday: date.toLocaleDateString("en-US", { weekday: "long" }),
+    month: date.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+    day: date.getDate(),
+  };
+};
+
 export const getISOWeek = (date: Date): string => {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
