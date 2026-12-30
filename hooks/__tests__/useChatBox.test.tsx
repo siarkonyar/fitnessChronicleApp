@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { QueryClient } from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { useChatBox } from "../useChatBox";
 import { createTestQueryClient, queryWrapper } from "./queryWrapper";
 
@@ -345,6 +345,32 @@ describe("refusals and failures", () => {
 
     expect(result.current.sendError).toBeNull();
     expect(mockLogEvent).toHaveBeenCalledWith("ai_response_failed", expect.objectContaining({ reason: "offline" }));
+  });
+
+  test("refuses to send without a connection and gives the text back", async () => {
+    mockHandleMutationError.mockReturnValue(true);
+    mockCallCoach.mockResolvedValue(reply("first answer"));
+    const { result } = await renderChat();
+    await send(result, "first");
+    const giveBack = jest.fn();
+
+    onlineManager.setOnline(false);
+    try {
+      await act(() => result.current.sendMessage({ text: "second", source: "composer" }, giveBack));
+      await waitFor(() => expect(giveBack).toHaveBeenCalledTimes(1));
+    } finally {
+      await act(() => onlineManager.setOnline(true));
+    }
+
+    await waitFor(() => expect(result.current.isSending).toBe(false));
+    expect(result.current.progress).toBeNull();
+    // The earlier turn stays, and nothing is sent once the phone is back online.
+    expect(result.current.messages.map((m) => m.text)).toEqual(["first", "first answer"]);
+    expect(mockCallCoach).toHaveBeenCalledTimes(1);
+    expect(mockHandleMutationError).toHaveBeenCalledWith(expect.objectContaining({ code: "unavailable" }));
+
+    await send(result, "second");
+    expect(mockCallCoach).toHaveBeenCalledTimes(2);
   });
 
   test("any other failure shows the generic retry banner", async () => {

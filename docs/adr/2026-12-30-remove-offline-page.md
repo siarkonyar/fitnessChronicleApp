@@ -31,4 +31,4 @@ Developer Tools entry, `AddSetCard`, `MeasurementToggle`,
 ## Consequences
 
 - Anything a developer logged on the old page stays unsent on that phone.
-- PR #150 edits the same alert and will conflict with this change.
+- With #150, a failed save shows only "OK"; a failed read shows "OK" and "Retry".

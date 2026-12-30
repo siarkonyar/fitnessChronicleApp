@@ -40,7 +40,7 @@ refresh, and accessibility labels.
 
 - An old name in unusual capitals, such as "barbell ROW", is not found once its
   remembered name is deleted.
-- PR #150 refuses changes made offline. Once both are merged, the log exercise
-  mutation needs its `WAITS_FOR_CONNECTION` meta, or it never reaches the outbox.
+- PR #150 refuses changes made offline. The log exercise mutation is exempt
+  through its `WAITS_FOR_CONNECTION` meta, or it would never reach the outbox.
 - iOS fixes were tested in code only. The Android ones were checked on an
   emulator.

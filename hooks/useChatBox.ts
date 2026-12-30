@@ -138,7 +138,8 @@ export function useChatBox() {
       setSendError(null);
       setProgress(EMPTY_PROGRESS);
 
-      sentAtRef.current = Date.now();
+      const sentAt = Date.now();
+      sentAtRef.current = sentAt;
 
       // Length, never the text. What someone asks their coach is theirs.
       logEvent("ai_message_sent", {
@@ -146,6 +147,8 @@ export function useChatBox() {
         message_length: text.length,
         history_length: history.length,
       });
+
+      return { sentAt };
     },
     onSuccess: ({ reply, program, ...nextUsage }) => {
       // Cleared in the same update that adds the full reply, so the preview
@@ -170,16 +173,19 @@ export function useChatBox() {
         percent_used: nextUsage.percentUsed,
       });
     },
-    onError: (error) => {
+    onError: (error, _variables, started) => {
       setProgress(null);
-      setMessages((prev) => prev.slice(0, -1));
+      // Without a connection the send is refused before onMutate, so there is
+      // no message to take back: the last one belongs to an earlier turn.
+      if (started) setMessages((prev) => prev.slice(0, -1));
+      const latencyMs = started ? Date.now() - started.sentAt : 0;
 
       const reason = readRejectionReason(error);
 
       if (reason) {
         logEvent("ai_response_failed", {
           reason,
-          latency_ms: elapsedMs(),
+          latency_ms: latencyMs,
         });
 
         setSendError({
@@ -201,7 +207,7 @@ export function useChatBox() {
       // it says nothing about the coach.
       logEvent("ai_response_failed", {
         reason: wasHandled ? "offline" : "unknown",
-        latency_ms: elapsedMs(),
+        latency_ms: latencyMs,
       });
     },
   });

@@ -45,7 +45,8 @@ function useNameSuggestions(title: string) {
 
   const { mutate: deleteName } = useMutation({
     mutationFn: deleteExerciseName,
-    onError: (error) => {
+    onError: (error, name) => {
+      setDeletedNames((prev) => prev.filter((deleted) => deleted !== name));
       handleMutationError(error);
     },
     onSuccess: () => {

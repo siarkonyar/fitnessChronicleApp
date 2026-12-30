@@ -12,6 +12,10 @@ const mockUpdateUserProfile = jest.fn();
 const mockRefreshUser = jest.fn();
 
 const mockSignOut = jest.fn();
+const mockHandleMutationError = jest.fn();
+jest.mock("@/hooks/useServerErrorHandler", () => ({
+  useServerErrorHandler: () => ({ handleMutationError: mockHandleMutationError }),
+}));
 jest.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ refreshUser: mockRefreshUser, signOut: () => mockSignOut() }),
 }));

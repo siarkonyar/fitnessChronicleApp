@@ -5,6 +5,7 @@ import { useExerciseForm } from "@/hooks/useExerciseForm";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { parseCopiedSets, type ExerciseLog } from "@/lib/exerciseForm";
+import { WAITS_FOR_CONNECTION } from "@/lib/offlineMutations";
 import { getDefaultMeasurement } from "@/lib/offlineStorage";
 import { invalidateAfterLogging } from "@/lib/queries/exercise";
 import { submitExercise } from "@/lib/sendExercises";
@@ -37,6 +38,7 @@ export default function Index() {
   const { mutateAsync, isPending } = useMutation({
     // It must also run without a connection, to keep the exercise on the phone.
     networkMode: "always",
+    meta: WAITS_FOR_CONNECTION,
     mutationFn: (exercise: ExerciseLog) => {
       if (!user) throw new Error("User not authenticated");
       return submitExercise(user.uid, exercise, (saved) =>

@@ -6,11 +6,13 @@ import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
 import { useIsDevPreview } from "@/hooks/useIsDevPreview";
+import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { setCollectionEnabled } from "@/lib/analytics/client";
 import { askForAnalyticsConsent } from "@/lib/analytics/consentPrompt";
 import { flushPendingSignUp } from "@/lib/analytics/pendingSignUp";
 import { updateUserProfile, updateUserSettings } from "@/lib/firebase/user";
 import { saveDefaultMeasurement } from "@/lib/offlineStorage";
+import { OfflineError } from "@/lib/offlineMutations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -58,6 +60,7 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { refreshUser } = useAuth();
+  const { handleMutationError } = useServerErrorHandler();
   const isPreview = useIsDevPreview();
 
   const [name, setName] = useState("");
@@ -108,8 +111,10 @@ export default function Onboarding() {
 
       goToApp();
     },
-    onError: () =>
-      Alert.alert("Error", "Could not save your details. Please try again."),
+    onError: (saveError) => {
+      if (saveError instanceof OfflineError) handleMutationError(saveError);
+      else Alert.alert("Error", "Could not save your details. Please try again.");
+    },
   });
 
   // Guards the gap between the tap and the alert appearing. saveMutation is not

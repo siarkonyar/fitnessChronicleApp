@@ -26,6 +26,7 @@ import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect, useState } from "react";
 import { CACHE_MAX_AGE_MS, createAccountQueryCache } from "@/lib/queryCache";
 import { posthog } from "@/lib/analytics/posthog";
+import { isConnectionUsable } from "@/lib/connectivity";
 import { holdSplash } from "@/lib/splashScreen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
@@ -37,7 +38,7 @@ holdSplash();
 
 onlineManager.setEventListener((setOnline) => {
   return NetInfo.addEventListener((state) => {
-    setOnline(!!state.isConnected);
+    setOnline(isConnectionUsable(state));
   });
 });
 

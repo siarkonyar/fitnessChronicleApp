@@ -312,7 +312,11 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 ### Offline support
 
-`ConnectivityContext` monitors network state via NetInfo. There is no separate offline page: `hooks/useServerErrorHandler.ts` only shows an alert after network failures while offline. The normal log page works offline. `lib/sendExercises.ts` keeps each exercise on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
+`ConnectivityContext` and TanStack Query's `onlineManager` both follow NetInfo through `lib/connectivity.ts`.
+
+Without a connection, a mutation fails at once with `OfflineError` (`lib/offlineMutations.ts`), before its own `onMutate`, so `onError` must not rely on `onMutate` having run. Pass that error to `handleMutationError`, which tells the user and leaves the page as it is. Give a mutation that the app starts by itself `meta: WAITS_FOR_CONNECTION`: it waits silently and runs once back online.
+
+There is no separate offline page: `hooks/useServerErrorHandler.ts` only shows an alert after network failures while offline. The normal log page works offline: its mutation has `networkMode: "always"` and `meta: WAITS_FOR_CONNECTION`, so it reaches the outbox. `lib/sendExercises.ts` keeps each exercise on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
 
 `lib/offlineStorage.ts` holds only device preferences.
 

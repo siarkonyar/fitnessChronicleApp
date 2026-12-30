@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
+import { OfflineError } from "@/lib/offlineMutations";
 import { useServerErrorHandler } from "../useServerErrorHandler";
 
 let mockIsOnline = false;
@@ -49,6 +50,25 @@ describe("offline network errors", () => {
 
     expect(lastAlert().title).toBe("You're Offline");
     expect(lastAlert().buttons.map((b) => b.text)).toEqual(["OK", "Retry"]);
+  });
+
+  test("keep the user on the page after a failed save, without a reload", async () => {
+    const { handleMutationError } = await handler();
+    expect(handleMutationError(NETWORK_ERROR)).toBe(true);
+
+    expect(lastAlert().title).toBe("You're Offline");
+    expect(lastAlert().buttons.map((b) => b.text)).toEqual(["OK"]);
+
+    press("OK");
+    handleMutationError(NETWORK_ERROR);
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("are reported for a refused save before the connection state arrives", async () => {
+    mockIsOnline = true;
+
+    expect((await handler()).handleMutationError(new OfflineError())).toBe(true);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
   test("Retry reloads the app, and a failed reload does not throw", async () => {
@@ -105,17 +125,11 @@ describe("classifying errors", () => {
     ["ENOTFOUND", new Error("getaddrinfo ENOTFOUND example.com")],
     ["a NETWORK_ERROR code", { code: "NETWORK_ERROR" }],
     ["a callable 'unavailable' code", { code: "unavailable" }],
+    ["a Firestore 'unavailable' code", { code: "firestore/unavailable", message: "x" }],
     ["a callable 'failed-precondition' code", { code: "failed-precondition" }],
   ])("treat %s as a network error", async (_name, error) => {
     expect((await handler()).handleQueryError(error)).toBe(true);
     expect(alertSpy).toHaveBeenCalledTimes(1);
-  });
-
-  // FIXME: React Native Firebase prefixes Firestore error codes with the
-  // module name ("firestore/unavailable"), so this comparison never matches
-  // a Firestore outage on device.
-  test.failing("treats a Firestore 'firestore/unavailable' error as a network error", async () => {
-    expect((await handler()).handleQueryError({ code: "firestore/unavailable", message: "x" })).toBe(true);
   });
 
   test("log a network error silently while the device believes it is online", async () => {
@@ -127,6 +141,7 @@ describe("classifying errors", () => {
 
   test.each([
     ["a permission error", { code: "permission-denied", message: "Missing permissions" }],
+    ["a missing Firestore index", { code: "firestore/failed-precondition", message: "x" }],
     ["a plain Error", new Error("Something broke")],
     ["null", null],
     ["undefined", undefined],
