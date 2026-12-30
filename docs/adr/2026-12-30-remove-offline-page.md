@@ -12,13 +12,14 @@ was never sent online. Siar asked to remove it completely.
 
 ## Decision
 
-- Delete the page, every way to it, and the code only it used.
-- Logs it left on the phone move to the outbox of the account that is signed in
-  and are sent from there. They keep their ID, so a repeat cannot double them.
+Delete the page, every way to it, and the code only it used. Nothing is done
+about its old queue: Siar confirmed that users could never reach the page.
 
 ## Alternatives considered
 
 - Connecting the old queue and keeping the page: two ways to do the same thing.
+- Moving logs from the old queue to the outbox: written, then removed, because
+  no user has any.
 - A separate issue: Siar wanted it on the `fix/open-bugs` branch.
 
 ## Changes
@@ -29,6 +30,5 @@ Developer Tools entry, `AddSetCard`, `MeasurementToggle`,
 
 ## Consequences
 
-- The old queue did not record an account, so its logs go to whoever is signed
-  in at the first start after the update.
+- Anything a developer logged on the old page stays unsent on that phone.
 - PR #150 edits the same alert and will conflict with this change.

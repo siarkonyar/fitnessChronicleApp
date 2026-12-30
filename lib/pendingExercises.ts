@@ -18,8 +18,6 @@ const PendingExerciseSchema = z.object({
 export type PendingExercise = z.infer<typeof PendingExerciseSchema>;
 
 const KEY_PREFIX = "HERCULE_PENDING_EXERCISES:";
-/** Where the former offline page kept its logs, for no account in particular. */
-const OLD_QUEUE_KEY = "offlineExercises";
 const NONE: readonly PendingExercise[] = [];
 
 /** Whether this storage key holds logs that must survive signing out. */
@@ -86,60 +84,12 @@ const change = (
     publish(uid, next);
   });
 
-/** An entry of the former offline page. Its id also keeps a repeat harmless. */
-const readOldEntry = (entry: unknown): PendingExercise | null => {
-  const old = z
-    .object({ id: z.string(), timestamp: z.string() })
-    .safeParse(entry);
-  if (!old.success) return null;
-  const { id, timestamp } = old.data;
-  const result = PendingExerciseSchema.safeParse({
-    id,
-    loggedAt: timestamp,
-    log: entry,
-  });
-  return result.success ? result.data : null;
-};
-
-/**
- * Hands the logs of the former offline page, which were never sent, to the
- * account that is signed in. What cannot be read stays where it is.
- */
-const withOldQueue = async (
-  uid: string,
-  entries: readonly PendingExercise[],
-): Promise<readonly PendingExercise[]> => {
-  try {
-    const stored = await AsyncStorage.getItem(OLD_QUEUE_KEY);
-    if (!stored) return entries;
-    const old: unknown = JSON.parse(stored);
-    if (!Array.isArray(old)) return entries;
-
-    const known = new Set(entries.map(({ id }) => id));
-    const moved = old.flatMap((entry) => readOldEntry(entry) ?? []);
-    const unreadable = old.filter((entry) => !readOldEntry(entry));
-    if (moved.length === 0) return entries;
-
-    const next = [...entries, ...moved.filter(({ id }) => !known.has(id))];
-    // Stored in the new place before it leaves the old one.
-    await AsyncStorage.setItem(KEY_PREFIX + uid, JSON.stringify(next));
-    if (unreadable.length > 0)
-      await AsyncStorage.setItem(OLD_QUEUE_KEY, JSON.stringify(unreadable));
-    else await AsyncStorage.removeItem(OLD_QUEUE_KEY);
-    return next;
-  } catch (error) {
-    console.error("Could not move the old offline exercises:", error);
-    return entries;
-  }
-};
-
 /** Reads this account's exercises from the phone. */
 export const loadPendingExercises = (
   uid: string,
 ): Promise<readonly PendingExercise[]> =>
   inTurn(async () => {
-    const stored = parse(await AsyncStorage.getItem(KEY_PREFIX + uid));
-    const entries = await withOldQueue(uid, stored);
+    const entries = parse(await AsyncStorage.getItem(KEY_PREFIX + uid));
     publish(uid, entries);
     return entries;
   });

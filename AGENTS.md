@@ -314,7 +314,7 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 `ConnectivityContext` monitors network state via NetInfo. There is no separate offline page: `hooks/useServerErrorHandler.ts` only shows an alert after network failures while offline. The normal log page works offline. `lib/sendExercises.ts` keeps each exercise on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
 
-`loadPendingExercises` also moves logs that the removed offline page left under the `offlineExercises` key into this outbox. Keep that until no old installs remain. `lib/offlineStorage.ts` now holds only device preferences.
+`lib/offlineStorage.ts` holds only device preferences.
 
 ### Reuse the installed app
 
