@@ -84,6 +84,8 @@ export default function SetTypeSheet({
       ref={ref}
       // The default would close the sheet the set is being edited in.
       stackBehavior="push"
+      // Otherwise a screen reader sees the whole sheet as one element.
+      accessible={false}
       backgroundStyle={{
         backgroundColor: Colors[theme].cardBackground,
         borderTopLeftRadius: CORNER_RADIUS,
