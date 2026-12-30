@@ -1,0 +1,163 @@
+import MyIcon from "@/components/LogoIcon";
+import { SkeletonText } from "@/components/ui/SkeletonText";
+import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { BlurView, type BlurTint } from "expo-blur";
+import React, { type RefObject } from "react";
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type ViewInstance,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+/** The design's 58 above the title, less the 47 of an iPhone's status bar. */
+const TOP_GAP = 11;
+/** The same as the header's `pb-[12px]`. */
+const BOTTOM_PADDING = 12;
+/** One line of a GlassTitle, `leading-[32px]`, at the normal text size. */
+export const TITLE_HEIGHT = 32;
+/**
+ * TalkBack reads overlapping siblings from the top one down, and the larger
+ * first when they start level. Starting this far above the page, off the
+ * screen, puts the header before the content behind it.
+ */
+const READ_FIRST_PX = 1;
+
+/** Hex alpha suffixes for the page colour over the blur. */
+const FILL_ALPHA = { light: "8F", dark: "94" } as const;
+/** Without a blur the content behind would get in the way of the title. */
+const FILL_ALPHA_WITHOUT_BLUR = "F2";
+
+/** The system material that tints the least, so the fill decides the colour. */
+const BLUR_TINT: Record<keyof typeof Colors, BlurTint> = {
+  light: "systemUltraThinMaterialLight",
+  dark: "systemUltraThinMaterialDark",
+};
+/**
+ * Nearest to the design's blur(20px). On iOS the intensity is the share of the
+ * material's own blur, which has a radius of 22.5. Android blurs with 4 *
+ * intensity / blurReductionFactor physical pixels. A higher intensity also
+ * makes its tint more opaque, so there is no reduction.
+ */
+const IOS_BLUR = { intensity: 89 };
+const ANDROID_BLUR = { intensity: 23, blurReductionFactor: 1 };
+/** Older Android versions would blur in software on every scrolled frame. */
+const FIRST_ANDROID_WITH_BLUR = 31;
+
+const canBlur = () =>
+  Platform.OS === "ios" || Number(Platform.Version) >= FIRST_ANDROID_WITH_BLUR;
+
+/** How far a header with rows this high reaches down the page. */
+export const glassHeaderHeight = (topInset: number, rowsHeight: number) =>
+  topInset + TOP_GAP + rowsHeight + BOTTOM_PADDING;
+
+/** Drawn outside the header only, so it does not darken the glass. */
+function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
+  const drop = { offsetX: 0, offsetY: 6, blurRadius: 20 };
+  const { text } = Colors.light;
+
+  return theme === "dark"
+    ? [{ ...drop, color: `${Colors.dark.background}73` }]
+    : [
+        { offsetX: 0, offsetY: 1, blurRadius: 0, color: `${text}14` },
+        { ...drop, color: `${text}1A` },
+      ];
+}
+
+interface GlassTitleProps {
+  /** With the logo, which stands for the H of Hercule. */
+  hasLogo?: boolean;
+  /** What a screen reader says in place of the text. */
+  accessibilityLabel?: string;
+  children: string;
+}
+
+/** The title of a tab. */
+export function GlassTitle({
+  hasLogo = false,
+  accessibilityLabel,
+  children,
+}: GlassTitleProps) {
+  const theme = useColorScheme() ?? "light";
+  const color = Colors[theme].highlight;
+
+  return (
+    <View className="flex-row items-center gap-[3px]">
+      {hasLogo ? <MyIcon size={32} color={color} /> : null}
+      <SkeletonText
+        accessibilityRole="header"
+        accessibilityLabel={accessibilityLabel}
+        className="shrink text-2xl leading-[32px] font-['Inter-Bold'] tracking-[-0.48px]"
+        style={{ color }}
+      >
+        {children}
+      </SkeletonText>
+    </View>
+  );
+}
+
+interface GlassHeaderProps {
+  /** Android blurs only this view. It must not contain the header. */
+  blurTarget: RefObject<ViewInstance | null>;
+  /** Called with how far the header reaches down the page. */
+  onHeightChange: (height: number) => void;
+  children: React.ReactNode;
+}
+
+/** A header of glass, laid over the top of a page. See GlassPage. */
+export function GlassHeader({
+  blurTarget,
+  onHeightChange,
+  children,
+}: GlassHeaderProps) {
+  const theme = useColorScheme() ?? "light";
+  const insets = useSafeAreaInsets();
+  const { background, cardBackground, text } = Colors[theme];
+  const hasBlur = canBlur();
+  const alpha = hasBlur ? FILL_ALPHA[theme] : FILL_ALPHA_WITHOUT_BLUR;
+
+  return (
+    <View
+      testID="glass-header"
+      className="absolute left-0 right-0 px-[16px] pb-[12px]"
+      style={{
+        top: -READ_FIRST_PX,
+        paddingTop: READ_FIRST_PX + insets.top + TOP_GAP,
+        boxShadow: shadowOf(theme),
+      }}
+      onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+        onHeightChange(layout.y + layout.height)
+      }
+    >
+      {hasBlur ? (
+        <BlurView
+          {...(Platform.OS === "ios" ? IOS_BLUR : ANDROID_BLUR)}
+          blurMethod="dimezisBlurView"
+          blurTarget={blurTarget}
+          tint={BLUR_TINT[theme]}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <View
+        testID="glass-fill"
+        pointerEvents="none"
+        className="absolute inset-0"
+        style={{ backgroundColor: `${background}${alpha}` }}
+      />
+      <View
+        pointerEvents="none"
+        className="absolute bottom-0 left-0 right-0 h-[1px]"
+        style={{
+          backgroundColor:
+            theme === "dark" ? `${text}1F` : `${cardBackground}CC`,
+        }}
+      />
+      {children}
+    </View>
+  );
+}
