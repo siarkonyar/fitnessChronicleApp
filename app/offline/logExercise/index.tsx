@@ -45,15 +45,6 @@ export default function Index() {
 
   const [isRepsFixed, setIsRepsFixed] = useState(false);
 
-  const handleMeasurementChange = (
-    newMeasurement: "kg" | "lbs" | "time" | "distance" | "steps",
-  ) => {
-    if (newMeasurement !== measurement) {
-      setSets([]); // Reset sets only when measurement actually changes
-    }
-    setMeasurement(newMeasurement);
-  };
-
   const addSet = () => {
     const newSet = {
       id: Date.now(),
@@ -207,7 +198,8 @@ export default function Index() {
       >
         {/* Measurement Selector */}
         <ThemedView className="mb-4">
-          <MeasurementToggle value={measurement} onChange={handleMeasurementChange} />
+          {/* Only kg and lbs, so the sets and their figures stay. */}
+          <MeasurementToggle value={measurement} onChange={setMeasurement} />
         </ThemedView>
         <ThemedView className="mb-4 flex-row items-center justify-end">
           <Checkbox
