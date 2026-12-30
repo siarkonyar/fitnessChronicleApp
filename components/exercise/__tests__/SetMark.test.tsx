@@ -72,3 +72,14 @@ test("is a plain block inside a loading skeleton", async () => {
     backgroundColor: Colors.light.skeleton,
   });
 });
+
+test("comes in 32 pixels for the set editor", async () => {
+  await render(<SetMark setType="normal" number={1} size="large" />);
+
+  expect(screen.getByTestId("set-mark").props.className).toEqual(
+    expect.stringContaining("min-w-[32px] h-[32px] px-[7px] rounded-[16px]"),
+  );
+  expect(screen.getByText("1").props.className).toEqual(
+    expect.stringContaining("text-sm leading-[20px]"),
+  );
+});
