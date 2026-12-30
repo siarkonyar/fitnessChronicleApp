@@ -3,7 +3,7 @@ import { GlassPage } from "@/components/ui/GlassPage";
 import { GlassTitle } from "@/components/ui/GlassHeader";
 import { setMeasuredHeight } from "@/components/ui/__tests__/measureMock";
 import { Colors } from "@/constants/Colors";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import type { TestInstance } from "test-renderer";
 import { Platform, StyleSheet, Text } from "react-native";
@@ -79,6 +79,21 @@ test("blurs the page's content on Android 12 and newer", async () => {
   expect(styleOf("glass-fill").backgroundColor).toBe(
     `${Colors.light.background}80`,
   );
+});
+
+// expo-blur forgets the first radius when it is given its target.
+test("sends the blur again once Android has something to blur", async () => {
+  jest.useFakeTimers();
+  try {
+    onAndroid(31);
+    await show();
+    const { intensity: first } = mockBlurView.mock.lastCall[0];
+    await act(async () => jest.advanceTimersByTime(1000));
+
+    expect(mockBlurView.mock.lastCall[0].intensity).not.toBe(first);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("is almost opaque where there is no blur", async () => {

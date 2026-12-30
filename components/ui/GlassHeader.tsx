@@ -3,7 +3,13 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { BlurView, type BlurTint } from "expo-blur";
-import React, { useLayoutEffect, useRef, type RefObject } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Platform,
   StyleSheet,
@@ -45,6 +51,13 @@ const BLUR_TINT: Record<keyof typeof Colors, BlurTint> = {
  */
 const IOS_BLUR = { intensity: 55 };
 const ANDROID_BLUR = { intensity: 25, blurReductionFactor: 1 };
+/**
+ * expo-blur on Android gives its view something to blur only after the first
+ * render, and then forgets the radius it was given before. Only a different
+ * intensity, sent once that is done, makes it use the radius at all.
+ */
+const ANDROID_INTENSITY_AT_FIRST = ANDROID_BLUR.intensity - 1;
+const ANDROID_BLUR_SETUP_MS = 500;
 /** Older Android versions would blur in software on every scrolled frame. */
 const FIRST_ANDROID_WITH_BLUR = 31;
 
@@ -67,6 +80,19 @@ function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
         { offsetX: 0, offsetY: 1, blurRadius: 0, color: `${text}14` },
         { ...drop, color: `${text}1A` },
       ];
+}
+
+function useAndroidBlur() {
+  const [isSetUp, setIsSetUp] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSetUp(true), ANDROID_BLUR_SETUP_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return isSetUp
+    ? ANDROID_BLUR
+    : { ...ANDROID_BLUR, intensity: ANDROID_INTENSITY_AT_FIRST };
 }
 
 interface GlassTitleProps {
@@ -120,6 +146,7 @@ export function GlassHeader({
   const { background, cardBackground, text } = Colors[theme];
   const headerRef = useRef<ViewInstance>(null);
   const hasBlur = canBlur();
+  const androidBlur = useAndroidBlur();
   const alpha = fillAlpha(theme);
 
   // After every render, so that a page and its header change size in the same
@@ -147,7 +174,7 @@ export function GlassHeader({
     >
       {hasBlur ? (
         <BlurView
-          {...(Platform.OS === "ios" ? IOS_BLUR : ANDROID_BLUR)}
+          {...(Platform.OS === "ios" ? IOS_BLUR : androidBlur)}
           blurMethod="dimezisBlurView"
           blurTarget={blurTarget}
           tint={BLUR_TINT[theme]}
