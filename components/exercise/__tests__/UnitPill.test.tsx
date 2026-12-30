@@ -1,5 +1,5 @@
 /** The Kg / Lbs pill. */
-import UnitToggle from "@/components/exercise/UnitToggle";
+import UnitPill from "@/components/exercise/UnitPill";
 import {
   readableText,
   type RenderedTree,
@@ -20,7 +20,7 @@ afterEach(() => {
 
 test("marks the chosen unit and reports another", async () => {
   const onChange = jest.fn();
-  await render(<UnitToggle value="kg" onChange={onChange} />);
+  await render(<UnitPill value="kg" onChange={onChange} />);
 
   expect(
     screen.getByRole("button", { name: "Kg", selected: true }),
@@ -37,7 +37,7 @@ test.each([
   ["dark", Colors.dark.inputBackground],
 ] as const)("raises the chosen unit in %s mode", async (scheme, color) => {
   mockScheme = scheme;
-  await render(<UnitToggle value="lbs" onChange={jest.fn()} />);
+  await render(<UnitPill value="lbs" onChange={jest.fn()} />);
 
   expect(screen.getByRole("button", { name: "Lbs" })).toHaveStyle({
     backgroundColor: color,
@@ -48,7 +48,7 @@ test("cannot be used while loading", async () => {
   const onChange = jest.fn();
   await render(
     <SkeletonScope loading>
-      <UnitToggle value="kg" onChange={onChange} />
+      <UnitPill value="kg" onChange={onChange} />
     </SkeletonScope>,
   );
 

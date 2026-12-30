@@ -15,6 +15,10 @@ const mockEditExerciseLog = jest.fn();
 const mockGetLatest = jest.fn();
 const mockHandleMutationError = jest.fn();
 
+// jest-expo has every native module, but draws nothing for the system's switch.
+jest.mock("@/components/exercise/UnitToggle", () =>
+  jest.requireActual("@/components/exercise/UnitPill"),
+);
 jest.mock("@/lib/firebase/exercise", () => ({
   getExerciseLogById: (id: string) => mockGetExerciseLogById(id),
   editExerciseLog: (id: string, log: unknown) => mockEditExerciseLog(id, log),

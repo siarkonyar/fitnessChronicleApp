@@ -17,6 +17,10 @@ const mockHandleMutationError = jest.fn();
 const mockGetDefaultMeasurement = jest.fn();
 let mockParams: Record<string, string> = {};
 
+// jest-expo has every native module, but draws nothing for the system's switch.
+jest.mock("@/components/exercise/UnitToggle", () =>
+  jest.requireActual("@/components/exercise/UnitPill"),
+);
 jest.mock("@/lib/firebase/exercise", () => ({
   addExerciseLog: (log: unknown) => mockAddExerciseLog(log),
   getLatestExercisesByName: (name: string) => mockGetLatest(name),

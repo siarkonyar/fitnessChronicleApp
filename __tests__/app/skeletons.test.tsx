@@ -43,6 +43,10 @@ const mockUpdateUserSettings = jest.fn();
 let mockParams: Record<string, string> = {};
 const mockNavigation = { isFocused: () => true };
 
+// jest-expo has every native module, but draws nothing for the system's switch.
+jest.mock("@/components/exercise/UnitToggle", () =>
+  jest.requireActual("@/components/exercise/UnitPill"),
+);
 jest.mock("@/lib/firebase/exercise", () => ({
   getExerciseLogByDate: (date: string) => mockAnswer("logs", mockLogs(date)),
   getExerciseLogsByMonth: (month: string) =>

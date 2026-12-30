@@ -1,66 +1,24 @@
-import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
-import { SkeletonText } from "@/components/ui/SkeletonText";
-import { faintFillColor } from "@/components/ui/textTints";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import type { WeightUnit } from "@/lib/setValues";
+import type GlassUnitSwitchType from "@/components/exercise/GlassUnitSwitch";
+import UnitPill, { type UnitSwitchProps } from "@/components/exercise/UnitPill";
+import { useIsSkeleton } from "@/components/ui/SkeletonScope";
+import { requireOptionalNativeModule } from "expo";
 import React from "react";
-import { Pressable, View } from "react-native";
+import { Platform } from "react-native";
 
-export interface UnitToggleProps {
-  value: WeightUnit;
-  onChange: (unit: WeightUnit) => void;
-}
-
-const UNITS: readonly { unit: WeightUnit; label: string }[] = [
-  { unit: "kg", label: "Kg" },
-  { unit: "lbs", label: "Lbs" },
-];
-
-/** The pill's own edge makes up the rest of a 44 point touch area. */
-const HIT_SLOP = { top: 2, bottom: 2 };
+/** Null on Android, and in an iOS build made before @expo/ui was added. */
+const GlassUnitSwitch: typeof GlassUnitSwitchType | null =
+  Platform.OS === "ios" && requireOptionalNativeModule("ExpoUI")
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("@/components/exercise/GlassUnitSwitch").default
+    : null;
 
 /** Switches a form between kilograms and pounds. */
-export default function UnitToggle({ value, onChange }: UnitToggleProps) {
-  const theme = useColorScheme() ?? "light";
-  const block = useSkeletonBlock();
-  const palette = Colors[theme];
-  const track = faintFillColor(theme);
-  const raised =
-    theme === "dark" ? palette.inputBackground : palette.cardBackground;
+export default function UnitToggle(props: UnitSwitchProps) {
+  const isSkeleton = useIsSkeleton();
 
-  return (
-    <View
-      role="group"
-      aria-label="Unit"
-      className="flex-row p-[2px] rounded-[22px]"
-      style={[{ backgroundColor: track }, block]}
-    >
-      {UNITS.map(({ unit, label }) => {
-        const isSelected = unit === value;
-        return (
-          <Pressable
-            key={unit}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            disabled={block !== null}
-            hitSlop={HIT_SLOP}
-            onPress={() => onChange(unit)}
-            className="min-w-[52px] h-[40px] px-[8px] rounded-[20px] items-center justify-center"
-            style={[
-              { backgroundColor: isSelected ? raised : palette.transparent },
-              block,
-            ]}
-          >
-            <SkeletonText
-              className="text-sm leading-[20px] font-semibold"
-              style={{ color: isSelected ? palette.text : palette.mutedText }}
-            >
-              {label}
-            </SkeletonText>
-          </Pressable>
-        );
-      })}
-    </View>
+  return GlassUnitSwitch && !isSkeleton ? (
+    <GlassUnitSwitch {...props} />
+  ) : (
+    <UnitPill {...props} />
   );
 }
