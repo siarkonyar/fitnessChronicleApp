@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/analytics/client";
 import { asignLabelToDay, deleteAssignment } from "@/lib/firebase/label";
 import { labelAssignmentByDateQuery } from "@/lib/queries/label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** What a date's label becomes. */
 interface LabelChange {
@@ -20,6 +20,8 @@ export function useDateLabel(date: string) {
   // Shown instead of the loaded label until the date has loaded again, so the
   // old one does not come back for a moment.
   const [pending, setPending] = useState<LabelChange | null>(null);
+  // A second quick tap comes before the rows are drawn as off.
+  const isSending = useRef(false);
   const { data, isLoading, error } = useQuery(labelAssignmentByDateQuery(date));
 
   useEffect(() => {
@@ -57,18 +59,26 @@ export function useDateLabel(date: string) {
       // Not awaited: the change is saved, so the sheet can close.
       void loadAgain(change);
     },
+    onSettled: () => {
+      isSending.current = false;
+    },
   });
 
   /** Calls onDone once the label is saved, or could not be. */
   const assign = (label: SavedLabel, onDone: () => void) => {
+    if (isSending.current) return;
+    isSending.current = true;
     const change = { date, label };
     setPending(change);
     mutate(change, { onSettled: onDone });
   };
 
   /** Calls onDone once the label is removed. */
-  const remove = (onDone: () => void) =>
+  const remove = (onDone: () => void) => {
+    if (isSending.current) return;
+    isSending.current = true;
     mutate({ date, label: null }, { onSuccess: onDone });
+  };
 
   return {
     label: pending?.date === date ? pending.label : (data ?? null),

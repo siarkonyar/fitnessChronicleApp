@@ -107,7 +107,6 @@ beforeEach(() => {
   mockUnassign.mockImplementation(async () => {
     mockAssigned = null;
   });
-  jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -164,6 +163,22 @@ test("shows the choice while it is saved, and takes no other", async () => {
   expect(sheetTitle()).toBeNull();
 });
 
+test("saves one choice when two rows are tapped at once", async () => {
+  await show();
+  await press("Assign label");
+  const taps = [button("Pull"), button("Push")].map((row) => row.props.onClick);
+
+  await act(async () => taps.forEach((tap) => tap()));
+  await pause();
+
+  expect(mockAssign).toHaveBeenCalledTimes(1);
+  expect(button("Pull, change label")).toBeTruthy();
+
+  await press("Pull, change label");
+  await press("Push");
+  expect(mockAssign).toHaveBeenCalledTimes(2);
+});
+
 test("closes on the new label before the date has loaded again", async () => {
   mockAssigned = PUSH;
   mockAssign.mockResolvedValue(undefined);
@@ -203,6 +218,7 @@ test("just closes when the same label is chosen again", async () => {
 
 test("closes and keeps the old label when assigning fails", async () => {
   mockAssigned = PUSH;
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
   mockAssign.mockRejectedValue(new Error("offline"));
   await show();
   await press("Push, change label");
@@ -229,6 +245,7 @@ test("removes the label from the date", async () => {
 
 test("stays open when removing fails", async () => {
   mockAssigned = PUSH;
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
   mockUnassign.mockRejectedValue(new Error("offline"));
   await show();
   await press("Push, change label");
