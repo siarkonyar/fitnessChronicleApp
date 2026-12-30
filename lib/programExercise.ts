@@ -1,4 +1,5 @@
-import { toStoredName, type SetValues } from "@/lib/exerciseForm";
+import type { SetValues } from "@/lib/exerciseForm";
+import { toStoredName } from "@/lib/exerciseNames";
 import type { ProgramExercise } from "@/lib/programForm";
 import type { WeightUnit } from "@/lib/setValues";
 

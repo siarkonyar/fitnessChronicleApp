@@ -1,4 +1,5 @@
 import { getTodayString } from "@/lib/dateUtils";
+import { toStoredName } from "@/lib/exerciseNames";
 import type { SetType } from "@/lib/setTypes";
 import { SET_UNITS, type Measure } from "@/lib/setValues";
 import {
@@ -43,10 +44,6 @@ export const toLoggedSets = (
           value,
         },
   );
-
-/** Names are saved in lower case, so the same exercise is always found. */
-export const toStoredName = (title: string): string =>
-  title.trim().toLowerCase();
 
 /** Whether an exercise saved with this name can be read back. */
 export function isValidExerciseName(title: string): boolean {

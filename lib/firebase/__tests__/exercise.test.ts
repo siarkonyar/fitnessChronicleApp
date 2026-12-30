@@ -395,7 +395,7 @@ describe("getLatestExercisesByName", () => {
     seedAt("d5", "squat", "2026-06-05T10:00:00Z");
     seedAt("other", "bench press", "2026-06-06T10:00:00Z");
 
-    const logs = await getLatestExercisesByName("squat");
+    const logs = await getLatestExercisesByName(["squat"]);
 
     expect(logs.map((log) => log.id)).toEqual(["d5", "d4", "d3", "d2"]);
   });
@@ -405,28 +405,32 @@ describe("getLatestExercisesByName", () => {
       seedAt(`d${day}`, "squat", `2026-06-0${day}T10:00:00Z`);
     }
 
-    const logs = await getLatestExercisesByName("squat", 5);
+    const logs = await getLatestExercisesByName(["squat"], 5);
 
     expect(logs.map((log) => log.id)).toEqual(["d6", "d5", "d4", "d3", "d2"]);
   });
 
   test("returns an empty list for an exercise never logged", async () => {
-    expect(await getLatestExercisesByName("squat")).toEqual([]);
+    expect(await getLatestExercisesByName(["squat"])).toEqual([]);
   });
 
   test("skips logs written without a createdAt, as Firestore's orderBy does", async () => {
     seedDoc(logPath("legacy"), makeLog({ activity: "squat" }));
     seedAt("new", "squat", "2026-06-05T10:00:00Z");
 
-    const logs = await getLatestExercisesByName("squat");
+    const logs = await getLatestExercisesByName(["squat"]);
 
     expect(logs.map((log) => log.id)).toEqual(["new"]);
   });
 
-  test("matches the name exactly", async () => {
-    seedAt("a", "Squat", "2026-06-05T10:00:00Z");
+  test("finds every given form of the name, newest first", async () => {
+    seedAt("old", "Squat", "2026-06-05T10:00:00Z");
+    seedAt("new", "squat", "2026-06-06T10:00:00Z");
+    seedAt("other", "SQUAT", "2026-06-07T10:00:00Z");
 
-    expect(await getLatestExercisesByName("squat")).toEqual([]);
+    const logs = await getLatestExercisesByName(["squat", "Squat"]);
+
+    expect(logs.map(({ id }) => id)).toEqual(["new", "old"]);
   });
 });
 
@@ -451,11 +455,14 @@ describe("deleteExerciseName", () => {
     expect(userNames()).toEqual([]);
   });
 
-  test("matches the name exactly, so other casings stay", async () => {
-    seedDoc([...USER, "exerciseNames", "n1"], { name: "Squat" });
+  test("removes every form of that name, whatever its capital letters", async () => {
+    seedDoc([...USER, "exerciseNames", "n1"], { name: "Bench Press" });
+    seedDoc([...USER, "exerciseNames", "n2"], { name: "bench press" });
+    seedDoc([...USER, "exerciseNames", "n3"], { name: "bench press machine" });
 
-    await expect(deleteExerciseName("squat")).rejects.toThrow("Exercise name not found.");
-    expect(userNames()).toHaveLength(1);
+    await deleteExerciseName("bench press");
+
+    expect(userNames()).toEqual([`users/${TEST_UID}/exerciseNames/n3`]);
   });
 
   test("keeps past logs of that exercise", async () => {

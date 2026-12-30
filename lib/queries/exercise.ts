@@ -1,5 +1,7 @@
 import { queryKeys } from "@/constants/QueryKeys";
+import { nameForms } from "@/lib/exerciseNames";
 import {
+  getAllExerciseNames,
   getExerciseLogByDate,
   getExerciseLogsByMonth,
   getLatestExercisesByName,
@@ -27,6 +29,22 @@ export const exerciseLogsByMonthQuery = (month: string) =>
     queryFn: () => getExerciseLogsByMonth(month),
   });
 
+export const exerciseNamesQuery = queryOptions({
+  queryKey: queryKeys.exerciseNames.all,
+  queryFn: () => getAllExerciseNames(),
+});
+
+/** Without them, a search for an exercise still tries the usual forms. */
+const rememberedNames = async (client: QueryClient): Promise<string[]> => {
+  try {
+    const names = await client.ensureQueryData(exerciseNamesQuery);
+    return names.map(({ name }) => name);
+  } catch (error) {
+    console.warn("Could not load the exercise names:", error);
+    return [];
+  }
+};
+
 /** How many previous sessions are shown, and added each time. */
 export const SESSIONS_PER_PAGE = 3;
 
@@ -39,7 +57,11 @@ export const SESSIONS_PER_PAGE = 3;
 export const previousSessionsQuery = (name: string) =>
   infiniteQueryOptions({
     queryKey: queryKeys.latestExercises.byName(name),
-    queryFn: ({ pageParam }) => getLatestExercisesByName(name, pageParam),
+    queryFn: async ({ pageParam, client }) =>
+      getLatestExercisesByName(
+        nameForms(name, await rememberedNames(client)),
+        pageParam,
+      ),
     initialPageParam: SESSIONS_PER_PAGE + 1,
     getNextPageParam: (lastPage, _pages, count) =>
       lastPage.length < count ? undefined : count + SESSIONS_PER_PAGE,

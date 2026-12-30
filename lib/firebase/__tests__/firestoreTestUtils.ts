@@ -258,6 +258,8 @@ class Query {
           return a < b;
         case "<=":
           return a <= b;
+        case "in":
+          return (value as unknown[]).includes(data[field]);
         case "array-contains":
           return Array.isArray(data[field]) && (data[field] as unknown[]).includes(value);
         default:
