@@ -73,7 +73,7 @@ function LabelListRow({
         isOpen={isOpen}
         label={label}
         onOpen={(view) => keepInView?.(view, { now: true })}
-        onBusyChange={editing.setIsBusy}
+        onBusyChange={editing.setBusy}
         onClose={() => editing.closeLabel(label.id)}
       />
     </SlideOpen>
@@ -127,7 +127,7 @@ export default function LabelList({
         hasAutoFocus={isAddingAsked}
         onOpen={(view) => keepInView?.(view, { now: isAddingAsked })}
         onType={editing.keepNew}
-        onBusyChange={editing.setIsBusy}
+        onBusyChange={editing.setBusy}
         onDone={onAdded}
         onClose={editing.closeNew}
       />

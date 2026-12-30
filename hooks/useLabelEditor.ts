@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/analytics/client";
 import { addLabel, deleteLabel, editLabel } from "@/lib/firebase/label";
 import { pickSymbol } from "@/lib/labelSymbol";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Alert, Keyboard } from "react-native";
 
 interface LabelValues {
@@ -62,9 +62,12 @@ interface LabelEditorOptions {
   label: SavedLabel | undefined;
   /** Called when a field changes. */
   onType?: () => void;
-  /** Called when saving or deleting starts, and when it ends either way. */
-  onBusyChange: (isBusy: boolean) => void;
-  /** Called once the label is saved or deleted. */
+  /**
+   * Called when saving or deleting starts, and when it ends either way or the
+   * editor is cancelled. Without a connection it may end much later.
+   */
+  onBusyChange: (editorId: string, isBusy: boolean) => void;
+  /** Called once the label is saved or deleted, unless it was cancelled. */
   onDone: () => void;
 }
 
@@ -79,9 +82,11 @@ export function useLabelEditor({
   const [name, setName] = useState(label?.description ?? "");
   // A second quick tap comes before the buttons are drawn as off.
   const isSending = useRef(false);
+  const isCancelled = useRef(false);
+  const editorId = useId();
   const { saveMutation, deleteMutation } = useLabelMutations(label?.id, () => {
     isSending.current = false;
-    onBusyChange(false);
+    onBusyChange(editorId, false);
   });
   const isBusy = saveMutation.isPending || deleteMutation.isPending;
 
@@ -90,20 +95,31 @@ export function useLabelEditor({
 
   const start = () => {
     isSending.current = true;
-    onBusyChange(true);
+    onBusyChange(editorId, true);
+  };
+
+  // What was sent may still be saved, but no longer concerns the list.
+  const cancel = () => {
+    isCancelled.current = true;
+    Keyboard.dismiss();
+    onBusyChange(editorId, false);
+  };
+
+  const finish = () => {
+    if (!isCancelled.current) onDone();
   };
 
   const save = () => {
     if (!isFilled || isSending.current) return;
     start();
     Keyboard.dismiss();
-    saveMutation.mutate(values, { onSuccess: onDone });
+    saveMutation.mutate(values, { onSuccess: finish });
   };
 
   const remove = (id: string) => {
     if (isSending.current) return;
     start();
-    deleteMutation.mutate(id, { onSuccess: onDone });
+    deleteMutation.mutate(id, { onSuccess: finish });
   };
 
   const confirmRemove = () => {
@@ -128,6 +144,7 @@ export function useLabelEditor({
     canSave: isFilled && !isBusy,
     isBusy,
     save,
+    cancel,
     confirmRemove,
   };
 }

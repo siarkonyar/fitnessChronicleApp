@@ -13,7 +13,6 @@ import { useLabelEditor } from "@/hooks/useLabelEditor";
 import type { SavedLabel } from "@/hooks/useLabelRows";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
-  Keyboard,
   View,
   type TextInputProps,
   type ViewInstance,
@@ -94,8 +93,7 @@ function EditorHead({ editor, isNew, onCancel }: HeadProps) {
         icon="cancel"
         size={20}
         color={text}
-        // What was typed must still be there if saving fails.
-        disabled={editor.isBusy}
+        // Never off: without a connection a save may not end.
         onPress={onCancel}
       />
     </View>
@@ -169,7 +167,7 @@ export interface LabelEditorProps {
    */
   onOpen?: (view: ViewInstance) => (() => void) | undefined;
   onType?: () => void;
-  onBusyChange: (isBusy: boolean) => void;
+  onBusyChange: (editorId: string, isBusy: boolean) => void;
   /** Saved or deleted, before onClose. */
   onDone?: () => void;
   /** Cancelled, saved or deleted. */
@@ -217,7 +215,7 @@ function EditorForm({
   });
 
   const cancel = () => {
-    Keyboard.dismiss();
+    editor.cancel();
     onClose();
   };
 

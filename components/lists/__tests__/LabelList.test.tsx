@@ -336,30 +336,160 @@ test("does not scroll to the form that is open from the start", async () => {
   expect(keepInView).toHaveBeenCalledWith(expect.anything(), { now: false });
 });
 
-test("closes and replaces no editor while it is being saved", async () => {
-  let fail: (error: Error) => void = () => undefined;
-  mockEditLabel.mockReturnValue(
-    new Promise((_resolve, reject) => (fail = reject)),
+/** An answer that waits until the test gives it. */
+function held(request: jest.Mock) {
+  let resolve: () => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
+  request.mockReturnValueOnce(
+    new Promise<void>((onResolve, onReject) => {
+      resolve = onResolve;
+      reject = onReject;
+    }),
   );
+  const settle = async (finish: () => void) => {
+    await act(async () => finish());
+    await pause();
+  };
+  return {
+    succeed: () => settle(resolve),
+    fail: () => settle(() => reject(new Error("offline"))),
+  };
+}
+
+test("replaces no editor while it is being saved", async () => {
   jest.spyOn(console, "error").mockImplementation(() => undefined);
-  const onChoose = jest.fn();
-  await show({ onChoose });
+  const save = held(mockEditLabel);
+  await show({ onChoose: jest.fn() });
   await press("Edit Push");
   await type(nameField(), "Chest");
 
   await press("Save label");
   await pause();
 
-  for (const name of ["Cancel", "Delete label", "Edit Pull", "Pull", "Add label"]) {
+  const others = ["Delete label", "Edit Pull", "Pull", "Add label"];
+  for (const name of ["Save label", ...others]) {
     expect(button(name)).toBeDisabled();
   }
+  expect(button("Cancel")).toBeEnabled();
 
-  await act(async () => fail(new Error("offline")));
-  await pause();
+  await save.fail();
   expect(nameField().props.value).toBe("Chest");
-  for (const name of ["Cancel", "Delete label", "Edit Pull", "Pull", "Add label"]) {
-    expect(button(name)).toBeEnabled();
-  }
+  for (const name of others) expect(button(name)).toBeEnabled();
+});
+
+/** Settles while the first editor still slides shut, or once it is gone. */
+const SETTLES: [string, number][] = [
+  ["right after", 0],
+  ["long after", 400],
+];
+
+const elapse = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+
+test.each(SETTLES)(
+  "leaves another editor alone when a cancelled save ends %s",
+  async (_name, delay) => {
+    const save = held(mockEditLabel);
+    await show();
+    await press("Edit Push");
+    await press("Save label");
+    await pause();
+
+    await press("Cancel");
+    expect(button("Add label")).toBeEnabled();
+    await press("Edit Pull");
+    await type(nameField(), "Back");
+    await elapse(delay);
+    await save.succeed();
+
+    expect(nameField().props.value).toBe("Back");
+    expect(button("Save label")).toBeEnabled();
+  },
+);
+
+test.each(SETTLES)(
+  "leaves a second new label alone when a cancelled one is saved %s",
+  async (_name, delay) => {
+    const onAdded = jest.fn();
+    const save = held(mockAddLabel);
+    await show({ onAdded });
+    await press("Add label");
+    await waitFor(() => expect(screen.getAllByText("Add label")).toHaveLength(1));
+    await type(symbolField(), "C");
+    await type(nameField(), "Core");
+    await press("Add label");
+    await pause();
+
+    await press("Cancel");
+    await press("Add label");
+    await type(nameField(), "Legs");
+    await elapse(delay);
+    await save.succeed();
+
+    expect(screen.getByText("New label")).toBeTruthy();
+    expect(nameField().props.value).toBe("Legs");
+    expect(onAdded).not.toHaveBeenCalled();
+  },
+);
+
+test("does not report a cancelled new label while another editor is open", async () => {
+  const onAdded = jest.fn();
+  const save = held(mockAddLabel);
+  await show({ onAdded });
+  await press("Add label");
+  await waitFor(() => expect(screen.getAllByText("Add label")).toHaveLength(1));
+  await type(symbolField(), "C");
+  await type(nameField(), "Core");
+  await press("Add label");
+  await pause();
+
+  await press("Cancel");
+  await press("Edit Pull");
+  await save.succeed();
+
+  expect(onAdded).not.toHaveBeenCalled();
+  expect(nameField().props.value).toBe("Pull");
+});
+
+test("frees the list when a delete is cancelled while it waits", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  const removal = held(mockDeleteLabel);
+  await show();
+  await press("Edit Push");
+  await press("Delete label");
+  const confirm = alert.mock.calls[0][2]?.find(({ text }) => text === "Delete");
+  await act(async () => confirm?.onPress?.());
+  await pause();
+  expect(button("Edit Pull")).toBeDisabled();
+
+  await press("Cancel");
+  await press("Edit Pull");
+  mockGetAllLabels.mockResolvedValue([PULL]);
+  await removal.succeed();
+
+  expect(nameField().props.value).toBe("Pull");
+  expect(button("Save label")).toBeEnabled();
+});
+
+test("keeps the list off for a second save when a cancelled one ends", async () => {
+  const first = held(mockEditLabel);
+  const second = held(mockEditLabel);
+  await show();
+  await press("Edit Push");
+  await press("Save label");
+  await pause();
+  await press("Cancel");
+  await press("Edit Pull");
+  await press("Save label");
+  await pause();
+
+  await first.succeed();
+  expect(button("Edit Push")).toBeDisabled();
+
+  await second.succeed();
+  expect(button("Edit Push")).toBeEnabled();
 });
 
 test("offers only the add row when the labels cannot be read", async () => {
