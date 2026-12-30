@@ -1,3 +1,4 @@
+import { NUMBER_RETURN_KEY } from "@/lib/numberKeyboard";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
@@ -107,7 +108,7 @@ export default function WeightEntryModal({
           value={weight}
           onChangeText={(value) => setWeight(normalizeWeightInput(value))}
           keyboardType="decimal-pad"
-          returnKeyType="done"
+          returnKeyType={NUMBER_RETURN_KEY}
           onSubmitEditing={() => Keyboard.dismiss()}
           maxLength={6}
           placeholder="e.g. 78.4"

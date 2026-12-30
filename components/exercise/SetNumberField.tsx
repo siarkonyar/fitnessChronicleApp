@@ -1,3 +1,4 @@
+import { NUMBER_RETURN_KEY } from "@/lib/numberKeyboard";
 import { ThemedBottomSheetTextInput } from "@/components/ThemedBottomSheetTextInput";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { SkeletonText } from "@/components/ui/SkeletonText";
@@ -75,7 +76,7 @@ export default function SetNumberField({
           if (!value) onChange("0");
         }}
         keyboardType={isWhole ? "number-pad" : "decimal-pad"}
-        returnKeyType="done"
+        returnKeyType={NUMBER_RETURN_KEY}
         maxLength={maxWholeDigits + 1 + MAX_DECIMALS}
         placeholder="0"
         placeholderTextColor={placeholderColor(theme)}
