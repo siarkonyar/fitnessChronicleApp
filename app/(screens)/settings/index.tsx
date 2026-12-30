@@ -14,6 +14,7 @@ import { Colors } from "@/constants/Colors";
 import { SAMPLE_USER_PROFILE } from "@/constants/skeletonSamples";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
+import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
 import { updateUserProfile } from "@/lib/firebase/user";
@@ -26,6 +27,7 @@ import {
   saveDefaultRepType,
   saveHapticsEnabled,
 } from "@/lib/offlineStorage";
+import { OfflineError } from "@/lib/offlineMutations";
 import {
   GENDER_OPTIONS,
   formatDisplayBirthday,
@@ -75,6 +77,7 @@ export default function Settings() {
   const theme = useColorScheme() ?? "light";
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { handleMutationError } = useServerErrorHandler();
   const { refreshUser, signOut } = useAuth();
 
   const { data, isLoading: isProfileLoading } = useQuery(userProfileQuery());
@@ -162,6 +165,11 @@ export default function Settings() {
     );
   };
 
+  const showSaveError = (error: Error) => {
+    if (error instanceof OfflineError) handleMutationError(error);
+    else Alert.alert("Error", "Failed to save. Please try again.");
+  };
+
   const nameMutation = useMutation({
     mutationFn: updateUserProfile,
     onSuccess: async () => {
@@ -171,7 +179,7 @@ export default function Settings() {
       await queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       setIsEditingName(false);
     },
-    onError: () => Alert.alert("Error", "Failed to save. Please try again."),
+    onError: showSaveError,
   });
 
   const birthdayMutation = useMutation({
@@ -181,7 +189,7 @@ export default function Settings() {
       setIsEditingBirthday(false);
       setBirthdayError(null);
     },
-    onError: () => Alert.alert("Error", "Failed to save. Please try again."),
+    onError: showSaveError,
   });
 
   const genderMutation = useMutation({
@@ -190,7 +198,7 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       genderSheetRef.current?.dismiss();
     },
-    onError: () => Alert.alert("Error", "Failed to save. Please try again."),
+    onError: showSaveError,
   });
 
   const handleSaveName = () => {

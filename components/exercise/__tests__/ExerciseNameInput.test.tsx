@@ -94,6 +94,20 @@ test("hides a deleted saved name straight away", async () => {
   );
 });
 
+test("shows a saved name again when it could not be deleted", async () => {
+  mockDeleteExerciseName.mockRejectedValue(new Error("offline"));
+  const input = await renderField();
+  await fireEvent.changeText(input, "arnold");
+  await screen.findByText("Arnold Raise");
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Remove from my exercises" }),
+  );
+
+  await waitFor(() => expect(mockDeleteExerciseName).toHaveBeenCalled());
+  expect(await screen.findByText("Arnold Raise")).toBeTruthy();
+});
+
 test("groups the names under their own titles", async () => {
   const input = await renderField();
 

@@ -131,7 +131,9 @@ export default function AIScreen() {
     }
 
     followEnd();
-    sendMessage({ text, source: "composer" });
+    sendMessage({ text, source: "composer" }, () =>
+      setDraft((current) => current || text),
+    );
     setDraft("");
   };
 

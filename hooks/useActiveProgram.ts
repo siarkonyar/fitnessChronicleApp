@@ -2,6 +2,7 @@ import { queryKeys } from "@/constants/QueryKeys";
 import { logEvent } from "@/lib/analytics/client";
 import { daysBetween, getTodayString } from "@/lib/dateUtils";
 import { updateUserSettings } from "@/lib/firebase/user";
+import { WAITS_FOR_CONNECTION } from "@/lib/offlineMutations";
 import {
   applyProgramDayLabel,
   type ProgramDayLabelChange,
@@ -81,6 +82,7 @@ export function useActiveProgram() {
   };
 
   const { mutate: advanceDay } = useMutation({
+    meta: WAITS_FOR_CONNECTION,
     // The label goes first: if it fails, the day is not saved as advanced and
     // the next launch tries both again. The day shown is right either way.
     mutationFn: async ({ dayIndex, ...change }: DayAdvance) => {

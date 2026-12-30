@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { QueryClient } from "@tanstack/react-query";
+import { createMutationCache } from "@/lib/offlineMutations";
 
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -10,6 +11,7 @@ export function createAccountQueryCache(uid: string | null, usingEmulators: bool
     "HERCULE_QUERY_CACHE", usingEmulators ? "emulator" : "live", uid,
   ]);
   const client = new QueryClient({
+    mutationCache: createMutationCache(),
     defaultOptions: {
       queries: {
         staleTime: 5 * 60 * 1000,

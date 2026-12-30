@@ -6,6 +6,7 @@ import {
 } from "@/hooks/__tests__/queryWrapper";
 import { logEvent } from "@/lib/analytics/client";
 import { getTodayString } from "@/lib/dateUtils";
+import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -176,6 +177,30 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
   // The page stays below the new one, ready for the next exercise.
   expect(nameField().props.value).toBe("");
   expect(isOff("Log exercise")).toBe(true);
+});
+
+test("reports a missing connection at once and keeps what was entered", async () => {
+  mockParams = copied;
+  jest.spyOn(console, "error").mockImplementationOnce(() => undefined);
+  await show();
+
+  onlineManager.setOnline(false);
+  try {
+    await fireEvent.press(button("Log exercise"));
+    await settle();
+  } finally {
+    await act(async () => onlineManager.setOnline(true));
+  }
+  await settle();
+
+  expect(mockHandleMutationError).toHaveBeenCalledWith(
+    expect.objectContaining({ code: "unavailable" }),
+  );
+  expect(mockAddExerciseLog).not.toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+  expect(nameField().props.value).toBe("Bench Press");
+  expect(screen.getByText("60")).toBeTruthy();
+  expect(isOff("Log exercise")).toBe(false);
 });
 
 test("switches the unit without touching the figures", async () => {

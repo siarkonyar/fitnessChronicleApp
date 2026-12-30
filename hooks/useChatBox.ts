@@ -138,7 +138,8 @@ export function useChatBox() {
       setSendError(null);
       setProgress(EMPTY_PROGRESS);
 
-      sentAtRef.current = Date.now();
+      const sentAt = Date.now();
+      sentAtRef.current = sentAt;
 
       // Length, never the text. What someone asks their coach is theirs.
       logEvent("ai_message_sent", {
@@ -146,6 +147,8 @@ export function useChatBox() {
         message_length: text.length,
         history_length: history.length,
       });
+
+      return { sentAt };
     },
     onSuccess: ({ reply, program, ...nextUsage }) => {
       // Cleared in the same update that adds the full reply, so the preview
@@ -170,16 +173,19 @@ export function useChatBox() {
         percent_used: nextUsage.percentUsed,
       });
     },
-    onError: (error) => {
+    onError: (error, _variables, started) => {
       setProgress(null);
-      setMessages((prev) => prev.slice(0, -1));
+      // Without a connection the send is refused before onMutate, so there is
+      // no message to take back: the last one belongs to an earlier turn.
+      if (started) setMessages((prev) => prev.slice(0, -1));
+      const latencyMs = started ? Date.now() - started.sentAt : 0;
 
       const reason = readRejectionReason(error);
 
       if (reason) {
         logEvent("ai_response_failed", {
           reason,
-          latency_ms: elapsedMs(),
+          latency_ms: latencyMs,
         });
 
         setSendError({
@@ -189,8 +195,8 @@ export function useChatBox() {
         return;
       }
 
-      // Offline gets its own alert with a "Go to Offline Page" action — the banner
-      // would be a weaker duplicate. Only speak up when nothing else did.
+      // Offline gets its own alert — the banner would be a weaker duplicate.
+      // Only speak up when nothing else did.
       const wasHandled = handleMutationError(error);
       if (!wasHandled) {
         setSendError({ message: GENERIC_ERROR_MESSAGE, isQuota: false });
@@ -201,7 +207,7 @@ export function useChatBox() {
       // it says nothing about the coach.
       logEvent("ai_response_failed", {
         reason: wasHandled ? "offline" : "unknown",
-        latency_ms: elapsedMs(),
+        latency_ms: latencyMs,
       });
     },
   });
@@ -217,14 +223,18 @@ export function useChatBox() {
   // up whichever render is current when TanStack calls it — and onMutate has
   // usually appended the new message by then, so it went to the server twice:
   // once as `message`, once as the last history item.
+  //
+  // onNotAnswered lets the caller give the text back: a failed turn leaves the
+  // conversation, so it would otherwise have to be typed again.
   const sendMessage = useCallback(
-    (input: SendMessageInput) => {
+    (input: SendMessageInput, onNotAnswered?: () => void) => {
       if (isInFlightRef.current) return;
 
       isInFlightRef.current = true;
       mutate(
         { ...input, history: toHistory(messages) },
         {
+          onError: onNotAnswered,
           onSettled: () => {
             isInFlightRef.current = false;
           },
