@@ -341,6 +341,33 @@ test("closes the form nobody used when the list then loads labels", async () => 
   await isGone("Label name");
 });
 
+test("has no error left after a new label is cancelled or added", async () => {
+  await show();
+  const expectCleanForm = () => {
+    expect(symbolField().props.value).toBe("");
+    expect(nameField().props.value).toBe("");
+    // Empty fields turn the button off, so there is nothing to complain about.
+    expect(button("Add label")).toBeDisabled();
+    expect(screen.queryByText(/empty|error/i)).toBeNull();
+  };
+
+  await press("Add label");
+  await isGone("Edit label");
+  expectCleanForm();
+  await type(symbolField(), "c");
+  await press("Cancel");
+  await isGone("Label name");
+  expect(screen.queryByText(/empty|error/i)).toBeNull();
+
+  await press("Add label");
+  expectCleanForm();
+  await type(symbolField(), "c");
+  await type(nameField(), "Core");
+  await press("Add label");
+  await isGone("Label name");
+  expect(screen.queryByText(/empty|error/i)).toBeNull();
+});
+
 test("keeps an open editor in view until it closes", async () => {
   const stop = jest.fn();
   const keepInView = jest.fn(() => stop);
