@@ -119,6 +119,17 @@ test("chooses a program and closes", async () => {
   expect(title()).toBeNull();
 });
 
+test("only closes when the program is already followed", async () => {
+  mockActive = { activeProgram: PROGRAMS[1], programDay: 1 };
+  await openSheet();
+
+  await fireEvent.press(button("Full body"));
+
+  // Choosing it again would start it over on its first day.
+  expect(mockSelect).not.toHaveBeenCalled();
+  expect(title()).toBeNull();
+});
+
 test("stays open when the choice could not be saved", async () => {
   mockSelect.mockImplementation(() => undefined);
   await openSheet();

@@ -101,8 +101,14 @@ export default function ChooseProgram() {
   const sheetRef = useRef<BottomSheetModal>(null);
   const closeSheet = () => sheetRef.current?.dismiss();
 
-  const handleChoose = (programId: string) =>
+  const handleChoose = (programId: string) => {
+    // Selecting it again would start it over on its first day.
+    if (programId === activeProgram?.id) {
+      closeSheet();
+      return;
+    }
     selectProgram(programId, { onSuccess: closeSheet });
+  };
 
   const handleUnselect = () =>
     removeProgramSelection(undefined, { onSuccess: closeSheet });
