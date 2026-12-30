@@ -9,10 +9,11 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { useCoverPage } from "@/lib/pageCover";
 import {
   BottomSheetModal,
+  useBottomSheetModal,
   type BottomSheetModalProps,
 } from "@gorhom/bottom-sheet";
-import React, { forwardRef } from "react";
-import { useWindowDimensions } from "react-native";
+import React, { forwardRef, useEffect, useEffectEvent } from "react";
+import { BackHandler, useWindowDimensions } from "react-native";
 import BottomSheetBlurBackdrop from "./ui/BottomSheetBlurBackdrop";
 
 /**
@@ -25,6 +26,28 @@ const DYNAMIC_SNAP_POINTS: (string | number)[] = [];
 /** Sheet content mounts when the sheet is presented and unmounts on dismissal. */
 function PageCover() {
   useCoverPage();
+  return null;
+}
+
+/**
+ * Lets Android's Back button close the sheet instead of the page behind it.
+ * The sheet opened last listens last, and so is asked first. An open keyboard
+ * takes the button before any of them.
+ */
+function CloseOnBack() {
+  const { dismiss } = useBottomSheetModal();
+  const closeTopSheet = useEffectEvent(() => {
+    dismiss();
+    return true;
+  });
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () =>
+      closeTopSheet(),
+    );
+    return () => subscription.remove();
+  }, []);
+
   return null;
 }
 
@@ -87,6 +110,7 @@ const ThemedBottomSheetModal = forwardRef<
       {...rest}
     >
       <PageCover />
+      <CloseOnBack />
       <InsideBottomSheetProvider>{children}</InsideBottomSheetProvider>
     </BottomSheetModal>
   );
