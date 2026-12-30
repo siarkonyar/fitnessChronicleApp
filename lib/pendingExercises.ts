@@ -24,6 +24,21 @@ const NONE: readonly PendingExercise[] = [];
 export const isPendingExercisesKey = (key: string): boolean =>
   key.startsWith(KEY_PREFIX);
 
+/**
+ * Empties the phone's storage for a deleted account. What other accounts have
+ * logged and not sent yet stays.
+ */
+export const clearStorageOfDeletedAccount = async (
+  uid: string | undefined,
+): Promise<void> => {
+  const keys = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(
+    keys.filter(
+      (key) => !isPendingExercisesKey(key) || key === KEY_PREFIX + uid,
+    ),
+  );
+};
+
 /** What is on the phone, by account, once it has been read. */
 let known: Readonly<Record<string, readonly PendingExercise[]>> = {};
 const listeners = new Set<() => void>();

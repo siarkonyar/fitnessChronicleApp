@@ -167,3 +167,60 @@ test("never sends one account's exercise from another", async () => {
   expect(app.pendingExercisesOf("bob")).toEqual([]);
   expect(app.pendingExercisesOf("alice")).toHaveLength(1);
 });
+
+test("does not send it from an account that signed in meanwhile", async () => {
+  const app = startApp();
+  const submitted = app.submitExercise("alice", log, onSent);
+  mockUid = "bob";
+
+  expect(await submitted).toBe("pending");
+  expect(mockAdd).not.toHaveBeenCalled();
+  expect(app.pendingExercisesOf("alice")).toHaveLength(1);
+});
+
+test("a save without an answer does not hold up the form or the next one", async () => {
+  jest.useFakeTimers();
+  try {
+    mockAdd.mockReturnValueOnce(new Promise(() => undefined));
+    const app = startApp();
+    const submitted = app.submitExercise("alice", log, onSent);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(await submitted).toBe("pending");
+
+    const restarted = startApp();
+    onlineManager.setOnline(false);
+    await restarted.submitExercise("alice", makeLog({ activity: "row" }), onSent);
+    onlineManager.setOnline(true);
+    mockAdd.mockReturnValueOnce(new Promise(() => undefined));
+    const sent = restarted.sendPendingExercises("alice", onSent);
+    await jest.advanceTimersByTimeAsync(60_000);
+    await sent;
+
+    expect(restarted.pendingExercisesOf("alice")).toMatchObject([{ log }]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("does not report a saved exercise as failed when the phone keeps its copy", async () => {
+  const app = startApp();
+  jest
+    .spyOn(AsyncStorage, "removeItem")
+    .mockRejectedValueOnce(new Error("storage"));
+
+  expect(await app.submitExercise("alice", log, onSent)).toBe("saved");
+});
+
+test("deleting an account keeps what others have not sent yet", async () => {
+  onlineManager.setOnline(false);
+  const app = startApp();
+  await app.submitExercise("alice", log, onSent);
+  await app.submitExercise("bob", log, onSent);
+  await AsyncStorage.setItem("setting", "1");
+
+  await app.clearStorageOfDeletedAccount("alice");
+
+  expect(await app.loadPendingExercises("alice")).toEqual([]);
+  expect(await app.loadPendingExercises("bob")).toHaveLength(1);
+  expect(await AsyncStorage.getItem("setting")).toBeNull();
+});
