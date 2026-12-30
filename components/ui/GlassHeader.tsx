@@ -24,7 +24,7 @@ const TOP_GAP = 11;
 const READ_FIRST_PX = 1;
 
 /** Hex alpha suffixes for the page colour over the blur. */
-const FILL_ALPHA = { light: "8F", dark: "94" } as const;
+const FILL_ALPHA = { light: "33", dark: "38" } as const;
 /** Without a blur the content behind would get in the way of the title. */
 const FILL_ALPHA_WITHOUT_BLUR = "F2";
 
@@ -34,13 +34,14 @@ const BLUR_TINT: Record<keyof typeof Colors, BlurTint> = {
   dark: "systemUltraThinMaterialDark",
 };
 /**
- * Nearest to the design's blur(20px). On iOS the intensity is the share of the
+ * About 12 points, less than the design's 20, so that shapes behind the glass
+ * stay visible while text behind it does not compete with the title. On iOS the intensity is the share of the
  * material's own blur, which has a radius of 22.5. Android blurs with 4 *
  * intensity / blurReductionFactor physical pixels. A higher intensity also
  * makes its tint more opaque, so there is no reduction.
  */
-const IOS_BLUR = { intensity: 89 };
-const ANDROID_BLUR = { intensity: 23, blurReductionFactor: 1 };
+const IOS_BLUR = { intensity: 55 };
+const ANDROID_BLUR = { intensity: 14, blurReductionFactor: 1 };
 /** Older Android versions would blur in software on every scrolled frame. */
 const FIRST_ANDROID_WITH_BLUR = 31;
 

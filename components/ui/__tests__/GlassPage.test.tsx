@@ -55,9 +55,9 @@ afterEach(() => {
 });
 
 test.each([
-  ["light", "8F"],
-  ["dark", "94"],
-] as const)("is half-transparent background over a blur in %s", async (theme, alpha) => {
+  ["light", "33"],
+  ["dark", "38"],
+] as const)("is a thin tint of the background over a blur in %s", async (theme, alpha) => {
   mockTheme = theme;
   await show();
 
