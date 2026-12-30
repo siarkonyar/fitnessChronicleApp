@@ -6,7 +6,12 @@ import React from "react";
 jest.mock("@/components/ThemedBottomSheetModal", () =>
   jest.requireActual("react").forwardRef(() => null),
 );
-jest.mock("@/components/HorizontalWheelPicker", () => () => null);
+jest.mock("@/components/HorizontalWheelPicker", () => {
+  const { View } = jest.requireActual("react-native");
+  return function MockWheel({ accessibilityLabel }: { accessibilityLabel: string }) {
+    return <View accessibilityLabel={accessibilityLabel} />;
+  };
+});
 jest.mock("@gorhom/bottom-sheet", () => ({ BottomSheetView: () => null }));
 jest.mock("react-native-reanimated", () => {
   const { View } = jest.requireActual("react-native");
@@ -39,4 +44,24 @@ test("copies and removes its set", async () => {
 
   expect(onCopy).toHaveBeenCalledWith(7);
   expect(onRemove).toHaveBeenCalledWith(7);
+});
+
+test("names the rep range wheel", async () => {
+  await render(
+    <AddSetCard
+      id={7}
+      index={0}
+      reps="7-8"
+      value="50"
+      setType="normal"
+      measurement="kg"
+      repType="range"
+      onRepsChange={jest.fn()}
+      onSetTypeChange={jest.fn()}
+      onRemove={jest.fn()}
+      onCopy={jest.fn()}
+    />,
+  );
+
+  expect(screen.getByLabelText("Reps")).toBeTruthy();
 });

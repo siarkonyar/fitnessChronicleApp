@@ -170,6 +170,7 @@ export const AddSetCard: React.FC<Props> = ({
                     ) : (
                       <ThemedView className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
                         <HorizontalWheelPicker
+                          accessibilityLabel="Reps"
                           items={REP_RANGE_OPTIONS}
                           value={reps}
                           onChange={(v) => onRepsChange(id, v)}
