@@ -1,21 +1,13 @@
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { Slot, useNavigation } from "expo-router";
 import React from "react";
 
 export default function EditExerciseLayout() {
-  const theme = useColorScheme() ?? "light";
   const navigation = useNavigation();
 
+  // The page draws its own header. Swiping back still works.
   React.useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTitle: "Edit Exercise",
-      headerBackTitle: "Back",
-      headerTransparent: false,
-      headerStyle: { backgroundColor: Colors[theme].highlight },
-      headerTintColor: Colors[theme].background,
-    });
-  }, [theme, navigation]);
+    navigation.setOptions({ headerShown: false });
+  }, [navigation]);
 
   return <Slot />;
 }

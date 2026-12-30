@@ -10,7 +10,10 @@ export const queryKeys = {
   // Latest Exercises
   latestExercises: {
     all: ["latestExercises"] as const,
-    byName: (name: string) => [...queryKeys.latestExercises.all, name] as const,
+    // "pages" keeps these apart from the plain lists that older versions left
+    // in the persisted cache under the name alone.
+    byName: (name: string) =>
+      [...queryKeys.latestExercises.all, "pages", name] as const,
   },
 
   // Labels

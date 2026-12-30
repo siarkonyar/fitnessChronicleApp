@@ -180,6 +180,16 @@ test("copies the exercise from anywhere on a copyable card", async () => {
   });
 });
 
+test("hands the copy to the page when that asks for it", async () => {
+  const onCopy = jest.fn();
+  await show({ copyable: true, onCopy });
+
+  await fireEvent.press(screen.getByText("40 kg"));
+
+  expect(onCopy).toHaveBeenCalledTimes(1);
+  expect(router.push).not.toHaveBeenCalled();
+});
+
 test("reads a copy-only card's content, with the copy text as the hint", async () => {
   await show({ copyable: true });
 

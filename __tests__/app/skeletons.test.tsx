@@ -157,20 +157,9 @@ jest.mock("@gorhom/bottom-sheet", () => ({
   BottomSheetScrollView: () => null,
   BottomSheetTextInput: () => null,
 }));
-jest.mock("react-native-reanimated", () => {
-  const { View } = jest.requireActual("react-native");
-  const transition: Record<string, unknown> = {};
-  transition.easing = () => transition;
-  transition.duration = () => transition;
-  return {
-    __esModule: true,
-    default: { View },
-    Easing: { out: () => undefined, cubic: undefined },
-    FadeInUp: transition,
-    SlideOutRight: transition,
-    LinearTransition: transition,
-  };
-});
+jest.mock("react-native-reanimated", () =>
+  jest.requireActual("@/components/ui/__tests__/reanimatedMock"),
+);
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: () => null }));
 jest.mock("expo-screen-capture", () => ({
   addScreenshotListener: () => ({ remove: jest.fn() }),
@@ -251,7 +240,7 @@ const PAGES: [string, React.ReactElement, string][] = [
   ["Calendar", <CalendarScreen key="calendar" />, "Exercise Log"],
   ["Profile", <Profile key="profile" />, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
-  ["Edit Exercise", <EditExercise key="edit" />, "Edit Exercise"],
+  ["Edit Exercise", <EditExercise key="edit" />, "Edit exercise"],
   ["Offline home", <OfflineHome key="offline" />, "📱 Offline Mode"],
 ];
 
@@ -342,7 +331,7 @@ test("covers only the previous sessions on Log Exercise", async () => {
   mockParams = { copyActivity: "squat" };
   await show(<LogExercise />);
 
-  expect(screen.getByText("Log Exercise")).toBeTruthy();
+  expect(screen.getByText("Sets")).toBeTruthy();
   expect(screen.queryByText("Previous sessions")).toBeNull();
   expect(screen.getByText("Previous sessions", hidden)).toBeTruthy();
 

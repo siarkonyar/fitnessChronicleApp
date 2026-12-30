@@ -20,6 +20,8 @@ export interface ExerciseCardProps {
   exercise: z.infer<typeof ExerciseLogWithIdSchema>;
   /** The whole card copies the exercise into Log Exercise. */
   copyable?: boolean;
+  /** Takes the copy on a copyable card, instead of opening Log Exercise. */
+  onCopy?: () => void;
   editable?: boolean;
   deletable?: boolean;
   /** Set for a log saved on the device; called after it is deleted. */
@@ -30,6 +32,7 @@ export interface ExerciseCardProps {
 export default function ExerciseCard({
   exercise,
   copyable,
+  onCopy,
   editable,
   deletable,
   offline,
@@ -45,6 +48,10 @@ export default function ExerciseCard({
   const title = toTitleCase(exercise.activity);
 
   const handleCopy = () => {
+    if (onCopy) {
+      onCopy();
+      return;
+    }
     router.push({
       pathname: "/(screens)/logExercise",
       params: {

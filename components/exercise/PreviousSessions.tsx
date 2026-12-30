@@ -1,69 +1,132 @@
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
+import ExerciseCard, {
+  type ExerciseCardProps,
+} from "@/components/exercise/ExerciseCard";
+import { Feather } from "@/components/ui/Icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
-import { queryKeys } from "@/constants/QueryKeys";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { formatDateAsString } from "@/lib/dateUtils";
-import { getLatestExercisesByName } from "@/lib/firebase/exercise";
-import { useQuery } from "@tanstack/react-query";
-import React, { useEffect } from "react";
-import ExerciseCard from "./ExerciseCard";
+import { formatSessionDate } from "@/lib/dateUtils";
+import { toStoredName } from "@/lib/exerciseForm";
+import { previousSessionsQuery, SESSIONS_PER_PAGE } from "@/lib/queries/exercise";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import React, { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
-const MAX_SESSIONS = 4;
+export type Session = ExerciseCardProps["exercise"];
 
-interface PreviousSessionsProps {
-  /** The exercise typed so far; must not be blank. */
-  title: string;
-  copyable?: boolean;
-}
-
-/** The latest logs of one exercise, under the log and edit forms. */
-export default function PreviousSessions({
-  title,
-  copyable,
-}: PreviousSessionsProps) {
+/** The sessions to show for this exercise, and a way to show more. */
+function usePreviousSessions(name: string) {
   const { handleQueryError } = useServerErrorHandler();
-  const name = title.trim().toLowerCase();
+  const query = useInfiniteQuery(previousSessionsQuery(name));
+  const { data: loaded = [], error, hasNextPage } = query;
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: queryKeys.latestExercises.byName(name),
-    queryFn: () => getLatestExercisesByName(name),
-  });
+  // Belongs to one name, so another exercise starts from the first page.
+  const [page, setPage] = useState({ name, shown: SESSIONS_PER_PAGE });
+  const shown = page.name === name ? page.shown : SESSIONS_PER_PAGE;
 
   useEffect(() => {
     if (error) handleQueryError(error);
   }, [error, handleQueryError]);
 
-  const loadedSessions = error ? [] : (data ?? []);
-  const sessions = [...(isLoading ? SAMPLE_EXERCISE_LOGS : loadedSessions)]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, MAX_SESSIONS);
+  const viewMore = () => {
+    // Fewer than shown means the last attempt to load more failed.
+    const next = loaded.length > shown ? shown + SESSIONS_PER_PAGE : shown;
+    setPage({ name, shown: next });
+    if (hasNextPage && loaded.length <= next) query.fetchNextPage();
+  };
+
+  return {
+    sessions: [...loaded.slice(0, shown)].sort((a, b) =>
+      b.date.localeCompare(a.date),
+    ),
+    isLoading: query.isLoading,
+    isLoadingMore: query.isFetchingNextPage,
+    hasMore: loaded.length > shown || hasNextPage,
+    viewMore,
+  };
+}
+
+function ViewMore({
+  isLoading,
+  onPress,
+}: {
+  isLoading: boolean;
+  onPress: () => void;
+}) {
+  const theme = useColorScheme() ?? "light";
+  const palette = Colors[theme];
 
   return (
-    <SkeletonScope loading={isLoading} className="w-full">
-      <ThemedText type="title" className="font-bold mb-8 text-center">
-        Previous sessions
-      </ThemedText>
-      {sessions.length > 0 ? (
-        sessions.map((exercise) => (
-          <ThemedView key={exercise.id} className="flex-col items-end w-full">
-            <ThemedText
-              lightColor={Colors.light.mutedText}
-              darkColor={Colors.dark.mutedText}
-              className="mb-2"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isLoading, busy: isLoading }}
+      disabled={isLoading}
+      onPress={onPress}
+      className={`h-[48px] flex-row items-center justify-center gap-[8px] active:opacity-70 ${isLoading ? "opacity-50" : ""}`}
+    >
+      <SkeletonText
+        className="text-base font-semibold"
+        style={{ color: palette.text }}
+      >
+        View more
+      </SkeletonText>
+      <Feather name="chevron-down" size={20} color={palette.highlight} />
+    </Pressable>
+  );
+}
+
+export interface PreviousSessionsProps {
+  /** The exercise typed so far; must not be blank. */
+  title: string;
+  /** Takes a session to copy. Without it the cards cannot be copied. */
+  onCopy?: (session: Session) => void;
+}
+
+/** The latest logs of one exercise, under the log and edit forms. */
+export default function PreviousSessions({
+  title,
+  onCopy,
+}: PreviousSessionsProps) {
+  const theme = useColorScheme() ?? "light";
+  const muted = Colors[theme].mutedText;
+  const { sessions, isLoading, isLoadingMore, hasMore, viewMore } =
+    usePreviousSessions(toStoredName(title));
+  const shown = isLoading ? SAMPLE_EXERCISE_LOGS : sessions;
+
+  return (
+    <SkeletonScope loading={isLoading} className="mt-[32px]">
+      <SectionHeading>Previous sessions</SectionHeading>
+      {/* Each card brings 12 of the 24 points below it. */}
+      <View className="pt-[16px] gap-[12px]">
+        {shown.map((session) => (
+          <View key={session.id}>
+            <SkeletonText
+              className="mb-[8px] text-sm leading-[20px] font-medium"
+              style={{ color: muted }}
             >
-              {formatDateAsString(exercise.date)}
-            </ThemedText>
-            <ExerciseCard exercise={exercise} copyable={copyable} />
-          </ThemedView>
-        ))
-      ) : (
-        <ThemedText className="text-gray-500 text-center">
-          No previous exercise found
-        </ThemedText>
-      )}
+              {formatSessionDate(session.date)}
+            </SkeletonText>
+            <ExerciseCard
+              exercise={session}
+              copyable={onCopy !== undefined}
+              onCopy={onCopy && (() => onCopy(session))}
+            />
+          </View>
+        ))}
+        {shown.length === 0 && (
+          <SkeletonText
+            className="text-sm leading-[20px]"
+            style={{ color: muted }}
+          >
+            No previous exercise found
+          </SkeletonText>
+        )}
+      </View>
+      {hasMore && <ViewMore isLoading={isLoadingMore} onPress={viewMore} />}
     </SkeletonScope>
   );
 }
