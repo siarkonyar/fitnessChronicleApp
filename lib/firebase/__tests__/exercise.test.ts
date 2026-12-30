@@ -138,6 +138,39 @@ describe("addExerciseLog", () => {
     expect(readDoc(USER)?.lastLoggedWeek).toBe(THIS_WEEK);
   });
 
+  test("saves a log once when it is sent twice under one id", async () => {
+    await addExerciseLog(makeLog(), { id: "kept" });
+    await addExerciseLog(makeLog(), { id: "kept" });
+
+    expect(userLogs()).toEqual([`users/${TEST_UID}/fitnessLogs/kept`]);
+  });
+
+  test("credits a log that was kept on the phone to the week it was logged", async () => {
+    seedDoc(USER, { streakWeeks: 4, lastLoggedWeek: "2026-W22" });
+
+    await addExerciseLog(makeLog(), {
+      loggedAt: new Date("2026-06-03T12:00:00Z"),
+    });
+
+    expect(readDoc(USER)).toMatchObject({
+      streakWeeks: 5,
+      lastLoggedWeek: "2026-W23",
+    });
+  });
+
+  test("does not turn the streak back for a log from an earlier week", async () => {
+    seedDoc(USER, { streakWeeks: 4, lastLoggedWeek: THIS_WEEK });
+
+    await addExerciseLog(makeLog(), {
+      loggedAt: new Date("2026-06-03T12:00:00Z"),
+    });
+
+    expect(readDoc(USER)).toMatchObject({
+      streakWeeks: 4,
+      lastLoggedWeek: THIS_WEEK,
+    });
+  });
+
   test("remembers a new exercise name exactly once", async () => {
     await addExerciseLog(makeLog());
     await addExerciseLog(makeLog());

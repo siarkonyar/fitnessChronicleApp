@@ -5,6 +5,7 @@ import { isUsingEmulators } from "@/lib/firebase/emulators";
 import { ConnectivityProvider } from "@/context/ConnectivityContext";
 import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useSendPendingExercises } from "@/hooks/usePendingExercises";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
 import { useSplashHandoff } from "@/hooks/useSplashHandoff";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
@@ -141,6 +142,7 @@ function AppSetup() {
   // router, which resolves only within the Stack tree below.
   useAnalyticsConsent();
   useScreenTracking();
+  useSendPendingExercises();
   useSplashHandoff();
 
   return (

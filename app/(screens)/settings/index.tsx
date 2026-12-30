@@ -16,6 +16,7 @@ import { queryKeys } from "@/constants/QueryKeys";
 import { useAuth } from "@/context/AuthContext";
 import { logEvent } from "@/lib/analytics/client";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
+import { isPendingExercisesKey } from "@/lib/pendingExercises";
 import { updateUserProfile } from "@/lib/firebase/user";
 import { userProfileQuery, userSettingsQuery } from "@/lib/queries/user";
 import {
@@ -242,7 +243,11 @@ export default function Settings() {
     try {
       await signOut();
       queryClient.clear();
-      await AsyncStorage.clear();
+      // Exercises that are not saved online yet wait for this account.
+      const keys = await AsyncStorage.getAllKeys();
+      await AsyncStorage.multiRemove(
+        keys.filter((key) => !isPendingExercisesKey(key)),
+      );
       if (Updates.reloadAsync) {
         await Updates.reloadAsync();
       } else {

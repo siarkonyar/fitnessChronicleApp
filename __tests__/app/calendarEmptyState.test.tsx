@@ -18,6 +18,10 @@ jest.mock("@/lib/firebase/exercise", () => ({
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({ handleQueryError: jest.fn() }),
 }));
+let mockPending: unknown[] = [];
+jest.mock("@/hooks/usePendingExercises", () => ({
+  usePendingExercises: () => mockPending,
+}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/components/calendar/DateLabelAssignment", () => () => null);
 jest.mock("@/components/exercise/ExerciseCard", () => () => null);
@@ -51,4 +55,22 @@ test.each([
   await screen.findByText(message);
   expect(screen.getByText("No exercises logged")).toBeTruthy();
   expect(screen.queryByText("Log Exercise")).toBeNull();
+});
+
+test("shows an exercise that is only on this phone, and says so", async () => {
+  const log = { activity: "Row", date: "2026-10-26", sets: [] };
+  mockPending = [{ id: "log-1", loggedAt: "", log }];
+  await render(
+    <ExerciseLogByDate
+      selectedDate="2026-10-26"
+      scrollRef={{ current: null }}
+      dragSignal={createDragSignal()}
+      coveredTop={0}
+    />,
+    { wrapper: queryWrapper(createTestQueryClient()) },
+  );
+
+  expect(await screen.findByText(/^Not saved online yet/)).toBeTruthy();
+  expect(screen.queryByText("No exercises logged yet")).toBeNull();
+  mockPending = [];
 });
