@@ -1,0 +1,65 @@
+import { getTodayString } from "@/lib/dateUtils";
+import type { SetType } from "@/lib/setTypes";
+import { SET_UNITS, type Measure } from "@/lib/setValues";
+import type { ExerciseLogSchema } from "@/types/types";
+import type { z } from "zod";
+
+export type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
+export type LoggedSet = ExerciseLog["sets"][number];
+
+interface SetValues {
+  setType: SetType;
+  value: string;
+  reps: string;
+}
+
+const isMeasure = (measure: unknown): measure is Measure =>
+  typeof measure === "string" && Object.hasOwn(SET_UNITS, measure);
+
+/** The one unit of an exercise's sets, which is kg when they do not say. */
+export function measureOf(sets: readonly { measure?: string }[]): Measure {
+  const measure = sets[0]?.measure;
+  return isMeasure(measure) ? measure : "kg";
+}
+
+/** The sets of a form as they are saved, all in one unit. */
+export const toLoggedSets = (
+  sets: readonly SetValues[],
+  measure: Measure,
+): LoggedSet[] =>
+  sets.map(({ setType, value, reps }) =>
+    measure === "kg" || measure === "lbs"
+      ? { measure, setType, value, reps }
+      : {
+          measure,
+          // The form offers only these types for such a unit.
+          setType: setType as Exclude<SetType, "drop" | "failedpr">,
+          value,
+        },
+  );
+
+/** Names are saved in lower case, so the same exercise is always found. */
+export const toStoredName = (title: string): string =>
+  title.trim().toLowerCase();
+
+/** What saving the form today stores. */
+export const toExerciseLog = (
+  title: string,
+  sets: readonly SetValues[],
+  measure: Measure,
+): ExerciseLog => ({
+  date: getTodayString(),
+  activity: toStoredName(title),
+  sets: toLoggedSets(sets, measure),
+});
+
+/** The sets an exercise card passes on when it is copied, as JSON. */
+export function parseCopiedSets(param: string | undefined): LoggedSet[] {
+  if (!param) return [];
+  try {
+    const parsed: unknown = JSON.parse(param);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}

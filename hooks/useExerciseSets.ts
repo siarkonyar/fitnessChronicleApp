@@ -55,17 +55,23 @@ const NEW_SET: Omit<FormSet, "id"> = {
   reps: "1",
 };
 
+/** What a form shows for a saved set, which may lack some of its parts. */
+export const toFormValues = ({
+  setType,
+  value,
+  reps,
+}: SavedSet): Omit<FormSet, "id"> => ({
+  setType: setType ?? NEW_SET.setType,
+  value: value ?? NEW_SET.value,
+  reps: reps ?? NEW_SET.reps,
+});
+
 /**
  * Loaded sets are numbered from 0 each time, so loading again changes the rows
  * in place instead of swapping them all.
  */
 const load = (saved: readonly SavedSet[]): SetsState => ({
-  sets: saved.map(({ setType, value, reps }, id) => ({
-    id,
-    setType: setType ?? NEW_SET.setType,
-    value: value ?? NEW_SET.value,
-    reps: reps ?? NEW_SET.reps,
-  })),
+  sets: saved.map((set, id) => ({ id, ...toFormValues(set) })),
   openId: null,
   nextId: saved.length,
 });
