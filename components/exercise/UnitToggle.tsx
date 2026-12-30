@@ -1,11 +1,11 @@
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { faintFillColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import type { WeightUnit } from "@/lib/setValues";
 import React from "react";
 import { Pressable, View } from "react-native";
-
-export type WeightUnit = "kg" | "lbs";
 
 export interface UnitToggleProps {
   value: WeightUnit;
@@ -25,7 +25,7 @@ export default function UnitToggle({ value, onChange }: UnitToggleProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
   const palette = Colors[theme];
-  const track = `${palette.text}${theme === "dark" ? "14" : "0F"}`;
+  const track = faintFillColor(theme);
   const raised =
     theme === "dark" ? palette.inputBackground : palette.cardBackground;
 

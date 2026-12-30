@@ -1,6 +1,6 @@
 import SetMark from "@/components/exercise/SetMark";
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { formatReps, SET_UNITS } from "@/lib/setValues";

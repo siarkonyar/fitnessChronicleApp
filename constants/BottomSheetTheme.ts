@@ -71,6 +71,19 @@ export function sheetSurfaceStyle(theme: ColorSchemeName): ViewStyle {
   };
 }
 
+/** Space under a sheet's content on a phone without a home indicator. */
+export const MIN_SHEET_BOTTOM_PADDING = 16;
+
+const FLAT_SHEET_CORNER_RADIUS = 32;
+
+/** The panel of the newer sheets: one flat colour, rounder and without a rule. */
+export const flatSheetSurfaceStyle = (backgroundColor: string): ViewStyle => ({
+  backgroundColor,
+  borderTopLeftRadius: FLAT_SHEET_CORNER_RADIUS,
+  borderTopRightRadius: FLAT_SHEET_CORNER_RADIUS,
+  borderTopWidth: 0,
+});
+
 /**
  * The drag handle. `mutedText` rather than `separator`, which in dark mode is a
  * muddy rust (`#6B2A10`) that barely reads against the sheet.

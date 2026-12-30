@@ -1,9 +1,13 @@
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import ThemedBottomSheetModal, {
   type ThemedBottomSheetModalProps,
 } from "@/components/ThemedBottomSheetModal";
 import { SkeletonText } from "@/components/ui/SkeletonText";
-import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/BottomSheetTheme";
+import { useHairlineColor } from "@/components/ui/textTints";
+import {
+  flatSheetSurfaceStyle,
+  MIN_SHEET_BOTTOM_PADDING,
+  SHEET_MAX_HEIGHT_RATIO,
+} from "@/constants/BottomSheetTheme";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSheetSlot } from "@/hooks/useSheetSlot";
@@ -21,10 +25,6 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const CORNER_RADIUS = 32;
-/** Space under the content on a phone without a home indicator. */
-const MIN_BOTTOM_PADDING = 16;
 
 type SheetProps = Omit<
   ThemedBottomSheetModalProps,
@@ -132,7 +132,7 @@ export function OrangeSheet({
   const maxHeight = useWindowDimensions().height * SHEET_MAX_HEIGHT_RATIO;
   const { isOverflowing, measure } = useOverflow(maxHeight);
   const [footerHeight, setFooterHeight] = useState(0);
-  const bottomPadding = Math.max(insets.bottom, MIN_BOTTOM_PADDING);
+  const bottomPadding = Math.max(insets.bottom, MIN_SHEET_BOTTOM_PADDING);
 
   const HeadSlot = useSheetSlot(
     <Head
@@ -179,12 +179,7 @@ export function OrangeSheet({
       android_keyboardInputMode="adjustResize"
       {...sheetProps}
       maxDynamicContentSize={maxHeight}
-      backgroundStyle={{
-        backgroundColor: palette.highlight,
-        borderTopLeftRadius: CORNER_RADIUS,
-        borderTopRightRadius: CORNER_RADIUS,
-        borderTopWidth: 0,
-      }}
+      backgroundStyle={flatSheetSurfaceStyle(palette.highlight)}
       handleComponent={HeadSlot}
       footerComponent={renderFooter}
     >

@@ -1,6 +1,6 @@
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { Feather } from "@/components/ui/Icons";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { toTitleCase } from "@/lib/utils";

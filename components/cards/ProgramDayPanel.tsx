@@ -7,9 +7,9 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOpenView, type OpenViewHandler } from "@/hooks/useOpenView";
 import { describeProgramDay, programDayName } from "@/lib/programDays";
+import type { ProgramDay, ProgramExercise } from "@/lib/programForm";
 import { numberNormalSets } from "@/lib/setTypes";
 import { toTitleCase } from "@/lib/utils";
-import type { ProgramDaySchema } from "@/types/types";
 import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
@@ -17,10 +17,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import type { z } from "zod";
-
-type ProgramDay = z.infer<typeof ProgramDaySchema>;
-type ProgramExercise = NonNullable<ProgramDay["exercises"]>[number];
 
 const HEAD_CLASS_NAME =
   "min-h-[68px] flex-row items-center gap-[14px] py-[7px] pl-[8px] pr-[16px]";

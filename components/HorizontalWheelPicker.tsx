@@ -1,6 +1,6 @@
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useWheelScroll } from "@/hooks/useWheelScroll";

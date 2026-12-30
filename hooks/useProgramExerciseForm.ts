@@ -9,9 +9,9 @@ import {
   hasNoReps,
   toProgramExercise,
   weightUnitOf,
-  type WeightUnit,
 } from "@/lib/programExercise";
 import type { ProgramExercise } from "@/lib/programForm";
+import type { WeightUnit } from "@/lib/setValues";
 import { toTitleCase } from "@/lib/utils";
 import { useEffect, useState } from "react";
 

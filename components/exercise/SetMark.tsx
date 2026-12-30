@@ -1,5 +1,6 @@
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { faintFillColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { getSetType, type SetType } from "@/lib/setTypes";
@@ -37,7 +38,7 @@ export default function SetMark({
   const { mark, name, color } = getSetType(setType);
   const tint = color
     ? `${palette[color]}3D`
-    : `${palette.text}${theme === "dark" ? "14" : "0F"}`;
+    : faintFillColor(theme);
 
   return (
     <View

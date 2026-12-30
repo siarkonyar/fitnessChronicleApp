@@ -1,5 +1,6 @@
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { faintFillColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { ReactNode } from "react";
@@ -32,9 +33,6 @@ const TEXT_CLASS_NAMES: Record<ButtonType, string> = {
   danger: "text-base font-semibold",
 };
 
-/** Hex alpha of the text colour that fills a primary or secondary button that is off. */
-const OFF_FILL_ALPHA = { light: "0F", dark: "14" } as const;
-
 function buttonColors(
   theme: "light" | "dark",
   type: ButtonType,
@@ -51,7 +49,7 @@ function buttonColors(
   }
   if (isDisabled) {
     return {
-      box: { backgroundColor: `${colors.text}${OFF_FILL_ALPHA[theme]}` },
+      box: { backgroundColor: faintFillColor(theme) },
       text: colors.mutedText,
     };
   }

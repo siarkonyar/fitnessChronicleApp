@@ -1,16 +1,17 @@
 import { Button } from "@/components/Button";
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { ThemedBottomSheetTextInput } from "@/components/ThemedBottomSheetTextInput";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { IconButton } from "@/components/ui/IconButton";
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { SlideOpen } from "@/components/ui/SlideOpen";
+import { placeholderColor, useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useLabelEditor } from "@/hooks/useLabelEditor";
 import type { SavedLabel } from "@/hooks/useLabelRows";
+import { useOpenCount } from "@/hooks/useOpenCount";
 import { useOpenView, type OpenViewHandler } from "@/hooks/useOpenView";
 import React, { useState } from "react";
 import { View, type TextInputProps } from "react-native";
@@ -39,7 +40,7 @@ function Field({ caption, color, isCentered = false, ...input }: FieldProps) {
         {...input}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        placeholderTextColor={`${palette.text}${theme === "dark" ? "52" : "4D"}`}
+        placeholderTextColor={placeholderColor(theme)}
         selectionColor={palette.highlight}
         cursorColor={palette.highlight}
         returnKeyType="done"
@@ -219,15 +220,6 @@ function EditorForm({
       <SaveButton editor={editor} isNew={isNew} />
     </View>
   );
-}
-
-/** How often something has been opened, counting while it renders. */
-function useOpenCount(isOpen: boolean): number {
-  const [seen, setSeen] = useState({ isOpen, count: 0 });
-  if (seen.isOpen !== isOpen) {
-    setSeen({ isOpen, count: seen.count + (isOpen ? 1 : 0) });
-  }
-  return seen.count;
 }
 
 /** The form for a new label or an existing one, sliding open in place. */

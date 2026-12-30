@@ -1,7 +1,7 @@
 import SetNumberField from "@/components/exercise/SetNumberField";
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import HorizontalWheelPicker from "@/components/HorizontalWheelPicker";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme";

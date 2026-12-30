@@ -1,6 +1,7 @@
 import { ThemedBottomSheetTextInput } from "@/components/ThemedBottomSheetTextInput";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { placeholderColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -77,7 +78,7 @@ export default function SetNumberField({
         returnKeyType="done"
         maxLength={maxWholeDigits + 1 + MAX_DECIMALS}
         placeholder="0"
-        placeholderTextColor={`${palette.text}${theme === "dark" ? "52" : "4D"}`}
+        placeholderTextColor={placeholderColor(theme)}
         selectionColor={palette.highlight}
         cursorColor={palette.highlight}
         className={`shrink p-0 font-semibold tabular-nums ${SIZES[size]}`}

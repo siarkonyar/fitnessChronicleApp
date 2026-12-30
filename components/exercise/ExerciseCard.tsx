@@ -3,9 +3,9 @@ import ExerciseCardHead, {
 } from "@/components/exercise/ExerciseCardHead";
 import ExerciseSetRow from "@/components/exercise/ExerciseSetRow";
 import { useExerciseDeletion } from "@/components/exercise/useExerciseDeletion";
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { useIsSkeleton } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { numberNormalSets } from "@/lib/setTypes";

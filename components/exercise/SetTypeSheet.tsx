@@ -1,8 +1,12 @@
 import SetMark from "@/components/exercise/SetMark";
-import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
 import { Feather } from "@/components/ui/Icons";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { useHairlineColor } from "@/components/ui/textTints";
+import {
+  flatSheetSurfaceStyle,
+  MIN_SHEET_BOTTOM_PADDING,
+} from "@/constants/BottomSheetTheme";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { setTypesFor, type SetType, type SetTypeInfo } from "@/lib/setTypes";
@@ -11,10 +15,6 @@ import { BottomSheetScrollView, type BottomSheetModal } from "@gorhom/bottom-she
 import React from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const CORNER_RADIUS = 32;
-/** Space under the list on a phone without a home indicator. */
-const MIN_BOTTOM_PADDING = 16;
 
 export interface SetTypeSheetProps {
   /** Opens and closes the sheet; it does not close itself on a choice. */
@@ -90,19 +90,14 @@ export default function SetTypeSheet({
       stackBehavior="push"
       // Otherwise a screen reader sees the whole sheet as one element.
       accessible={false}
-      backgroundStyle={{
-        backgroundColor: Colors[theme].cardBackground,
-        borderTopLeftRadius: CORNER_RADIUS,
-        borderTopRightRadius: CORNER_RADIUS,
-        borderTopWidth: 0,
-      }}
+      backgroundStyle={flatSheetSurfaceStyle(Colors[theme].cardBackground)}
       handleStyle={{ paddingTop: 12, paddingBottom: 16 }}
       handleIndicatorStyle={{ width: 36, height: 4, backgroundColor: line }}
     >
       <BottomSheetScrollView
         contentContainerStyle={{
           paddingHorizontal: 24,
-          paddingBottom: Math.max(insets.bottom, MIN_BOTTOM_PADDING),
+          paddingBottom: Math.max(insets.bottom, MIN_SHEET_BOTTOM_PADDING),
         }}
       >
         <SkeletonText

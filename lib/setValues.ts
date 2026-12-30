@@ -3,6 +3,9 @@ import type { z } from "zod";
 
 export type Measure = z.infer<typeof SetSchema>["measure"];
 
+/** The units a weight can have. */
+export type WeightUnit = Extract<Measure, "kg" | "lbs">;
+
 /** The unit written after a set's value. */
 export const SET_UNITS: Record<Measure, string> = {
   kg: "kg",

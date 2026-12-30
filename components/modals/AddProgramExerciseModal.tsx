@@ -8,6 +8,7 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useOpenCount } from "@/hooks/useOpenCount";
 import { useProgramExerciseForm } from "@/hooks/useProgramExerciseForm";
 import type { ProgramExercise } from "@/lib/programForm";
 import React, { useRef, useState } from "react";
@@ -157,18 +158,14 @@ export default function AddProgramExerciseModal({
   onClose,
   ...content
 }: AddProgramExerciseModalProps) {
-  // iOS keeps the content until the sheet has slid away. Counting the openings
-  // starts each one with a new form, even when it comes sooner than that.
-  const [opening, setOpening] = useState({ visible, count: 0 });
-  if (opening.visible !== visible) {
-    setOpening({ visible, count: opening.count + (visible ? 1 : 0) });
-  }
+  // iOS keeps the content until the sheet has slid away.
+  const openCount = useOpenCount(visible);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SheetModalProvider>
-          <SheetContent key={opening.count} onClose={onClose} {...content} />
+          <SheetContent key={openCount} onClose={onClose} {...content} />
         </SheetModalProvider>
       </GestureHandlerRootView>
     </Modal>

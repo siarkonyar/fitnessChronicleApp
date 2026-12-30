@@ -1,20 +1,12 @@
-import { toStoredName } from "@/lib/exerciseForm";
+import { toStoredName, type SetValues } from "@/lib/exerciseForm";
 import type { ProgramExercise } from "@/lib/programForm";
-import type { SetType } from "@/lib/setTypes";
-
-export type WeightUnit = "kg" | "lbs";
+import type { WeightUnit } from "@/lib/setValues";
 
 /** Saved for a set whose reps were left empty. */
 export const DEFAULT_REPS = "1";
 
 /** Nothing was filled in. The number field turns to 0 when it is left empty. */
 export const hasNoReps = (reps: string): boolean => /^0*$/.test(reps);
-
-interface SetValues {
-  setType: SetType;
-  value: string;
-  reps: string;
-}
 
 /** What the exercise sheet saves: sets with reps, and never a weight. */
 export const toProgramExercise = (

@@ -7,7 +7,8 @@ import type { z } from "zod";
 export type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
 export type LoggedSet = ExerciseLog["sets"][number];
 
-interface SetValues {
+/** One set of a form, whose fields hold text. */
+export interface SetValues {
   setType: SetType;
   value: string;
   reps: string;
