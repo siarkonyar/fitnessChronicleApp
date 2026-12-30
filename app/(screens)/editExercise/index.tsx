@@ -60,8 +60,10 @@ export default function Index() {
   });
 
   const saveChanges = async (changed: ExerciseLog) => {
+    if (!exercise) return;
     try {
-      await mutateAsync(changed);
+      // The form dates what it saves today. An edit stays on its own day.
+      await mutateAsync({ ...changed, date: exercise.date });
       router.push("/(tabs)");
       form.reset();
     } catch (saveError) {

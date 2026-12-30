@@ -5,7 +5,6 @@ import {
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
 import { logEvent } from "@/lib/analytics/client";
-import { getTodayString } from "@/lib/dateUtils";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -236,7 +235,8 @@ describe("Save changes", () => {
   });
 });
 
-test("saves the changes, reports them, refreshes the lists and goes Home", async () => {
+// The exercise is from an earlier day, and stays there.
+test("saves the changes, reports them, refreshes the lists of its day and goes Home", async () => {
   const client = createTestQueryClient();
   await show(client);
   const invalidate = jest.spyOn(client, "invalidateQueries");
@@ -246,7 +246,7 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
   await settle();
 
   expect(mockEditExerciseLog).toHaveBeenCalledWith("log-1", {
-    date: getTodayString(),
+    date: loggedBench.date,
     activity: "bench press",
     sets: loggedBench.sets.map((set) => ({ ...set, measure: "lbs" })),
   });
@@ -255,8 +255,8 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
     set_count: 2,
   });
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-    ["exerciseLogs", getTodayString()],
-    ["exerciseLogs", getTodayString().slice(0, 7)],
+    ["exerciseLogs", loggedBench.date],
+    ["exerciseLogs", loggedBench.date.slice(0, 7)],
     ["latestExercises"],
     ["labels", "prevExercises"],
     ["exerciseLogs", "log-1"],
