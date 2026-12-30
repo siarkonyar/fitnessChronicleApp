@@ -59,7 +59,7 @@ function Bar({ percentUsed }: { percentUsed: number }) {
       </View>
 
       <SkeletonText
-        className="text-[13px] leading-[16px] font-semibold"
+        className="font-sans text-[13px] leading-[16px] font-semibold"
         style={{ color: mutedText }}
       >
         {percentUsed}%
