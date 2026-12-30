@@ -63,6 +63,7 @@ function ViewMore({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel="View more"
       accessibilityState={{ disabled: isLoading, busy: isLoading }}
       disabled={isLoading}
       onPress={onPress}

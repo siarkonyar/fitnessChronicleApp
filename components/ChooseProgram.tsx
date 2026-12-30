@@ -44,6 +44,7 @@ function UnselectPill({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel="Unselect"
       onPress={onPress}
       className="h-[44px] justify-center active:opacity-70"
     >
@@ -125,6 +126,7 @@ export default function ChooseProgram() {
     <>
       <TintedButton
         fixedWidth
+        accessibilityRole="button"
         hitSlop={HIT_SLOP}
         onPress={() => sheetRef.current?.present()}
       >
