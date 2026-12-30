@@ -1,191 +1,158 @@
+import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme.web";
-import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Dimensions, FlatList, TouchableOpacity, View } from "react-native";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { formatReps } from "@/lib/setValues";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type AccessibilityActionEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from "react-native";
 
-type Props = {
+/** The selected value in the middle, with two neighbours on each side. */
+const VISIBLE_COLUMNS = 5;
+
+export interface HorizontalWheelPickerProps {
   items: readonly string[];
   value: string;
+  /** Called when the wheel comes to rest on another item. */
   onChange: (value: string) => void;
+  /** The width of a column. By default five fit in the picker's own width. */
   itemWidth?: number;
-};
+  accessibilityLabel?: string;
+}
 
-const HorizontalWheelPicker: React.FC<Props> = ({
+function WheelLabel({
+  item,
+  isSelected,
+}: {
+  item: string;
+  isSelected: boolean;
+}) {
+  const theme = useColorScheme() ?? "light";
+
+  return (
+    <SkeletonText
+      numberOfLines={1}
+      className={
+        isSelected
+          ? "text-xl leading-[28px] font-bold tracking-[-0.4px] tabular-nums"
+          : "text-base font-medium tracking-[-0.32px] tabular-nums"
+      }
+      style={{ color: Colors[theme][isSelected ? "text" : "mutedText"] }}
+    >
+      {formatReps(item)}
+    </SkeletonText>
+  );
+}
+
+/** Picks one of the items by swiping it to the middle. */
+export default function HorizontalWheelPicker({
   items,
   value,
   onChange,
-  itemWidth = 60,
-}) => {
+  itemWidth,
+  accessibilityLabel,
+}: HorizontalWheelPickerProps) {
   const theme = useColorScheme() ?? "light";
+  const line = useHairlineColor();
   const block = useSkeletonBlock();
-  const flatRef = useRef<FlatList<any>>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(
-    Dimensions.get("window").width,
-  );
-  const sidePadding = Math.max(0, (containerWidth - itemWidth) / 2);
+  const window = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
 
-  const data = useMemo(() => items, [items]);
-  const prevValueRef = useRef<string | null>(null);
+  const width = measuredWidth ?? window.width;
+  const columnWidth = itemWidth ?? width / VISIBLE_COLUMNS;
+  const sidePadding = Math.max(0, (width - columnWidth) / 2);
+  const selectedIndex = items.indexOf(value);
+
+  // Follows the value, with a visible move only when the value itself changed.
+  const shownIndex = useRef(-1);
   useEffect(() => {
-    const index = items.indexOf(value);
-    if (index === -1) return;
-    const animated = prevValueRef.current !== null;
-    prevValueRef.current = value;
-    requestAnimationFrame(() => {
-      try {
-        flatRef.current?.scrollToOffset({
-          offset: index * itemWidth,
-          animated,
-        });
-      } catch {}
-    });
-  }, [value, items, itemWidth]);
+    if (selectedIndex === -1) return;
+    const animated =
+      shownIndex.current !== -1 && shownIndex.current !== selectedIndex;
+    shownIndex.current = selectedIndex;
+
+    const frame = requestAnimationFrame(() =>
+      scrollRef.current?.scrollTo({ x: selectedIndex * columnWidth, animated }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [selectedIndex, columnWidth]);
+
+  const select = (index: number) => {
+    const item = items[Math.min(Math.max(0, index), items.length - 1)];
+    if (item !== undefined && item !== value) onChange(item);
+  };
+
+  const handleSettle = ({
+    nativeEvent,
+  }: NativeSyntheticEvent<NativeScrollEvent>) =>
+    select(Math.round(nativeEvent.contentOffset.x / columnWidth));
+
+  const handleAction = ({ nativeEvent }: AccessibilityActionEvent) =>
+    select(selectedIndex + (nativeEvent.actionName === "increment" ? 1 : -1));
 
   return (
     <View
-      onLayout={(e) => {
-        const w = e.nativeEvent.layout.width || containerWidth;
-        if (w && w !== containerWidth) setContainerWidth(w);
-      }}
-      style={[{ position: "relative" }, block]}
-      className="bg-gray-200 dark:bg-gray-900 rounded-lg"
+      className="h-[52px] overflow-hidden"
+      style={block}
+      onLayout={({ nativeEvent }) =>
+        setMeasuredWidth(nativeEvent.layout.width || null)
+      }
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: value }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={handleAction}
     >
-      {/* Left fade gradient */}
-      <LinearGradient
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 80,
-          zIndex: 1,
-          // The fades would show as page-coloured edges on a skeleton block.
-          opacity: block ? 0 : 1,
-        }}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        colors={[
-          Colors[theme].background,
-          `${Colors[theme].background}00`, // Using alpha channel for proper fade
-        ]}
-        pointerEvents="none"
+      <View
+        className="absolute left-0 right-0 bottom-0 h-[3px]"
+        style={[{ backgroundColor: line }, block]}
       />
-      {/* Right fade gradient */}
-      <LinearGradient
-        style={{
-          position: "absolute",
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: 80,
-          zIndex: 1,
-          // The fades would show as page-coloured edges on a skeleton block.
-          opacity: block ? 0 : 1,
-        }}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0, y: 0 }}
-        colors={[
-          Colors[theme].background,
-          `${Colors[theme].background}00`, // Using alpha channel for proper fade
-        ]}
-        pointerEvents="none"
-      />
-      <FlatList
-        ref={flatRef}
+      {selectedIndex !== -1 && (
+        <View
+          testID="wheel-selection"
+          className="absolute bottom-0 h-[3px]"
+          style={[
+            {
+              left: sidePadding,
+              width: columnWidth,
+              backgroundColor: Colors[theme].highlight,
+            },
+            block,
+          ]}
+        />
+      )}
+      <ScrollView
+        ref={scrollRef}
+        testID="wheel-scroll"
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        snapToInterval={itemWidth}
-        snapToAlignment="center"
         decelerationRate="fast"
-        // Ensure items re-render when selection/value/items change
-        extraData={{ value, items }}
-        snapToOffsets={data.map((_, i) => i * itemWidth)}
-        style={{
-          paddingLeft: sidePadding,
-        }}
-        contentContainerStyle={{
-          alignItems: "center",
-          paddingRight: sidePadding, // Add right padding to allow scrolling to last items
-        }}
-        data={data}
-        ListEmptyComponent={() => (
-          <View style={{ width: itemWidth, alignItems: "center" }}>
-            <SkeletonText style={{ color: Colors[theme].mutedText }}>
-              No items
-            </SkeletonText>
+        snapToOffsets={items.map((_, index) => index * columnWidth)}
+        contentContainerStyle={{ paddingHorizontal: sidePadding }}
+        onMomentumScrollEnd={handleSettle}
+      >
+        {items.map((item, index) => (
+          <View
+            key={item}
+            testID="wheel-column"
+            className="h-[49px] items-center justify-center"
+            style={{ width: columnWidth }}
+          >
+            <WheelLabel item={item} isSelected={index === selectedIndex} />
           </View>
-        )}
-        keyExtractor={(item, idx) => `${item}-${idx}`}
-        getItemLayout={(_data, index) => ({
-          length: itemWidth,
-          offset: itemWidth * index,
-          index,
-        })}
-        onMomentumScrollEnd={(ev) => {
-          const offsetX = ev.nativeEvent.contentOffset.x;
-          const rawIndex = Math.round(offsetX / itemWidth);
-          const selected = Math.min(Math.max(0, rawIndex), items.length - 1);
-          if (items[selected] !== value) {
-            onChange(items[selected]);
-          }
-          requestAnimationFrame(() => {
-            try {
-              flatRef.current?.scrollToOffset({
-                offset: selected * itemWidth,
-                animated: true,
-              });
-            } catch {}
-          });
-        }}
-        renderItem={({ item }) => {
-          const isSelected = String(item) === String(value);
-          return (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              //TODO: re-enable onPress and make it better. it should scroll to the selected option
-              /* onPress={() => {
-                onChange(String(item));
-                // Ensure proper centering by applying the same offset calculation as in onMomentumScrollEnd
-                requestAnimationFrame(() => {
-                  try {
-                    flatRef.current?.scrollToOffset({
-                      offset: itemIndex * itemWidth,
-                      animated: true,
-                    });
-                  } catch {}
-                });
-              }} */
-            >
-              <View
-                style={{
-                  width: itemWidth,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  paddingVertical: 12,
-                }}
-              >
-                <SkeletonText
-                  style={{
-                    fontSize: isSelected ? 18 : 14,
-                    fontWeight: isSelected ? "700" : "500",
-                    color: isSelected
-                      ? Colors[theme].text
-                      : Colors[theme].mutedText,
-                  }}
-                >
-                  {String(item)}
-                </SkeletonText>
-              </View>
-            </TouchableOpacity>
-          );
-        }}
-      />
+        ))}
+      </ScrollView>
     </View>
   );
-};
-
-export default HorizontalWheelPicker;
+}
