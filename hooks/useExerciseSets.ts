@@ -108,7 +108,14 @@ export function useExerciseSets(
     copySet: (id) =>
       changeOpenSet((current) => {
         const original = current.sets.find((set) => set.id === id);
-        return original ? append(current, original) : current;
+        if (!original) return current;
+        // A field that has the focus may be empty; it turns to 0 on leaving.
+        const { setType, value, reps } = original;
+        return append(current, {
+          setType,
+          value: value || "0",
+          reps: reps || "0",
+        });
       }),
     removeSet: (id) =>
       changeOpenSet((current) => ({

@@ -71,6 +71,16 @@ test("copies a set to the end and opens the copy", async () => {
   expect(result.current.openId).toBe(copy.id);
 });
 
+test("copies a number that is being retyped as 0, as the field itself does", async () => {
+  const result = await renderSets(SAVED);
+  const [first] = result.current.sets;
+  await act(async () => result.current.updateSet(first.id, { value: "" }));
+
+  await act(async () => result.current.copySet(first.id));
+
+  expect(result.current.sets[2].value).toBe("0");
+});
+
 test("keeps one set open at a time", async () => {
   const result = await renderSets(SAVED);
   const [first, second] = result.current.sets;
