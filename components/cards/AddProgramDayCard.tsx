@@ -1,220 +1,192 @@
+import { Button } from "@/components/Button";
+import AssignLabelButton from "@/components/calendar/AssignLabelButton";
+import ProgramDayExercises from "@/components/cards/ProgramDayExercises";
+import ChooseLabelSheet from "@/components/lists/ChooseLabelSheet";
+import AddProgramExerciseModal from "@/components/modals/AddProgramExerciseModal";
+import { CalendarIcon } from "@/components/ui/CalendarIcon";
+import { HeadPill } from "@/components/ui/HeadPill";
+import { IconButton } from "@/components/ui/IconButton";
+import { darkHeadColor } from "@/components/ui/rowSurface";
+import { SkeletonText } from "@/components/ui/SkeletonText";
+import { SlideOpen } from "@/components/ui/SlideOpen";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import {
-  LabelSchema,
-  LabelWithIdSchema,
-  ProgramDaySchema,
-  ProgramExerciseSchema,
-} from "@/types/types";
-import { Feather } from "@expo/vector-icons";
+import type { SavedLabel } from "@/hooks/useLabelRows";
+import type {
+  FormDay,
+  FormExercise,
+  ProgramExercise,
+} from "@/lib/programForm";
+import { findOwnLabel } from "@/lib/programLabels";
+import { labelsQuery } from "@/lib/queries/label";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { useQuery } from "@tanstack/react-query";
 import React, { useRef, useState } from "react";
-import { TouchableOpacity } from "react-native";
-import { z } from "zod";
-import Card from "../Card";
-import MiniExerciseCard from "../exercise/MiniExerciseCard";
-import ChooseLabelSheet from "../lists/ChooseLabelSheet";
-import AddProgramExerciseModal from "../modals/AddProgramExerciseModal";
-import { RoundedButton } from "../RoundButton";
-import { ThemedText } from "../ThemedText";
-import { ThemedView } from "../ThemedView";
-import { CalendarIcon } from "../ui/CalendarIcon";
-import IconBadge from "../ui/IconBadge";
+import { Keyboard, View } from "react-native";
 
-type ProgramDay = z.infer<typeof ProgramDaySchema>;
-type ProgramExercise = z.infer<typeof ProgramExerciseSchema>;
-type Label = z.infer<typeof LabelSchema>;
-type LabelWithId = z.infer<typeof LabelWithIdSchema>;
+const NO_EXERCISES: readonly FormExercise[] = [];
 
-interface AddProgramDayCardProps {
-  index: number;
-  day: ProgramDay;
-  onSelectLabel: (label: Label) => void;
-  onAddExercise: (exercise: ProgramExercise) => void;
-  onEditExercise: (exerciseIndex: number, exercise: ProgramExercise) => void;
-  onDeleteExercise: (exerciseIndex: number) => void;
-  onDeleteDay: (index: number) => void;
-  className?: string;
+export interface AddProgramDayCardProps {
+  /** Counts from 1. */
+  number: number;
+  day: FormDay;
+  onChooseLabel: (label: SavedLabel) => void;
+  onToggleRest: () => void;
+  /** Replaces an exercise, or adds one when the id is null. */
+  onSaveExercise: (exerciseId: number | null, exercise: ProgramExercise) => void;
+  onRemoveExercise: (exerciseId: number) => void;
+  onDelete: () => void;
 }
 
-export default function AddProgramDayCard({
-  index,
-  day,
-  onSelectLabel,
-  onAddExercise,
-  onEditExercise,
-  onDeleteExercise,
-  onDeleteDay,
-  className,
-}: AddProgramDayCardProps) {
-  const theme = useColorScheme() ?? "light";
+function Head({
+  number,
+  onDelete,
+}: Pick<AddProgramDayCardProps, "number" | "onDelete">) {
+  const white = Colors.light.cardBackground;
 
-  const bottomSheetModalRef = useRef<BottomSheetModal>(null);
+  return (
+    <View className="min-h-[44px] flex-row items-center py-[4px] pr-[4px] pl-[16px]">
+      <SkeletonText
+        accessibilityRole="header"
+        className="flex-1 text-[22px] leading-[28px] font-bold tracking-[-0.66px]"
+        style={{ color: white }}
+      >
+        {`Day ${number}`}
+      </SkeletonText>
+      <IconButton
+        icon="delete"
+        accessibilityLabel={`Delete day ${number}`}
+        color={white}
+        onPress={onDelete}
+      />
+    </View>
+  );
+}
 
-  const [isAddExerciseOpen, setIsAddExerciseOpen] = useState(false);
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+/** The day's label or rest, and the sheet where either is chosen. */
+function DayLabel({
+  number,
+  day: { day },
+  onChooseLabel,
+  onToggleRest,
+}: Pick<
+  AddProgramDayCardProps,
+  "number" | "day" | "onChooseLabel" | "onToggleRest"
+>) {
+  const sheet = useRef<BottomSheetModal>(null);
+  // The sheet takes taps until it has slid away, but only the first one counts.
+  const hasChosen = useRef(false);
+  // Only follows the cache: the sheet loads the labels once it opens.
+  const { data: labels = [] } = useQuery({ ...labelsQuery(), enabled: false });
+  const ownLabel = day.isRestDay ? undefined : findOwnLabel(day.label, labels);
 
-  const exerciseCount = day.exercises?.length ?? 0;
-  const title = day.isRestDay
-    ? "Rest Day"
-    : day.label
-      ? day.label.description
-      : "Choose a label";
-  const subtitle = day.isRestDay
-    ? "Take a break"
-    : exerciseCount > 0
-      ? `${exerciseCount} exercise${exerciseCount !== 1 ? "s" : ""}`
-      : "No exercises";
+  const openSheet = () => {
+    Keyboard.dismiss();
+    hasChosen.current = false;
+    sheet.current?.present();
+  };
 
-  function handleSelectLabel({ id, ...label }: LabelWithId) {
-    onSelectLabel(label);
-    bottomSheetModalRef.current?.dismiss();
-  }
-
-  function handleOpenEdit(exerciseIndex: number) {
-    setEditingIndex(exerciseIndex);
-    setIsAddExerciseOpen(true);
-  }
-
-  function handleCloseExerciseModal() {
-    setIsAddExerciseOpen(false);
-    setEditingIndex(null);
-  }
-
-  function handleSubmitExercise(exercise: ProgramExercise) {
-    if (editingIndex !== null) {
-      onEditExercise(editingIndex, exercise);
-      return;
-    }
-    onAddExercise(exercise);
-  }
+  const choose = (change: () => void) => {
+    if (hasChosen.current) return;
+    hasChosen.current = true;
+    change();
+    sheet.current?.dismiss();
+  };
 
   return (
     <>
-      <Card className={className}>
-        <ThemedView className="flex-row items-center w-full">
-          <ThemedView className="flex-row items-center flex-1 min-w-0">
-            {day.isRestDay ? (
-              <ThemedView className="mr-4">
-                <IconBadge>
-                  <Feather
-                    name="moon"
-                    size={22}
-                    color={Colors[theme].highlight}
-                  />
-                </IconBadge>
-              </ThemedView>
-            ) : (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => bottomSheetModalRef.current?.present()}
-                className="mr-4"
-              >
-                <IconBadge>
-                  {day.label ? (
-                    <ThemedText style={{ fontSize: 24 }}>
-                      {day.label.label}
-                    </ThemedText>
-                  ) : (
-                    <Feather
-                      name="plus"
-                      size={22}
-                      color={Colors[theme].highlight}
-                    />
-                  )}
-                </IconBadge>
-              </TouchableOpacity>
-            )}
-            <ThemedView className="flex-col flex-1 min-w-0">
-              <ThemedText className="text-base font-semibold">
-                {title}
-              </ThemedText>
-              <ThemedText
-                lightColor={Colors.light.mutedText}
-                darkColor={Colors.dark.mutedText}
-              >
-                {subtitle}
-              </ThemedText>
-            </ThemedView>
-          </ThemedView>
-          <ThemedView>
-            <RoundedButton
-              type="danger"
-              icon="x"
-              onPress={() => onDeleteDay(index)}
-            />
-          </ThemedView>
-        </ThemedView>
-
-        {!day.isRestDay && exerciseCount > 0 && (
-          <ThemedView
-            className="mt-3 pt-3 border-t"
-            style={{ borderTopColor: Colors[theme].separator }}
-          >
-            {day.exercises?.map((exercise, exerciseIndex) => (
-              <ThemedView
-                key={exerciseIndex}
-                className="flex-row items-start gap-2"
-              >
-                <MiniExerciseCard
-                  exercise={exercise}
-                  variant="program"
-                  className="flex-1"
-                />
-                <RoundedButton
-                  type="blue"
-                  icon="edit-2"
-                  onPress={() => handleOpenEdit(exerciseIndex)}
-                />
-                <RoundedButton
-                  type="danger"
-                  icon="trash-2"
-                  onPress={() => onDeleteExercise(exerciseIndex)}
-                />
-              </ThemedView>
-            ))}
-          </ThemedView>
-        )}
-
-        {!day.isRestDay && (
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setIsAddExerciseOpen(true)}
-            className={`flex-row items-center mt-3 pt-3 ${exerciseCount > 0 ? "" : "border-t"}`}
-            style={
-              exerciseCount > 0
-                ? undefined
-                : { borderTopColor: Colors[theme].separator }
-            }
-          >
-            <Feather name="plus" size={16} color={Colors[theme].highlight} />
-            <ThemedText
-              className="font-medium ml-1"
-              lightColor={Colors.light.highlight}
-              darkColor={Colors.dark.highlight}
-            >
-              Add exercise
-            </ThemedText>
-          </TouchableOpacity>
-        )}
-      </Card>
-
-      <ChooseLabelSheet
-        ref={bottomSheetModalRef}
-        title="Choose label"
-        icon={<CalendarIcon top="DAY" number={index + 1} on="head" />}
-        onChoose={handleSelectLabel}
+      <AssignLabelButton
+        label={day.label ?? null}
+        isRestDay={day.isRestDay}
+        icon={<CalendarIcon top="DAY" number={number} on="row" />}
+        text="Assign label"
+        onCard
+        onPress={openSheet}
       />
-
-      <AddProgramExerciseModal
-        visible={isAddExerciseOpen}
-        dayIndex={index}
-        initialExercise={
-          editingIndex !== null ? day.exercises?.[editingIndex] : undefined
+      <ChooseLabelSheet
+        ref={sheet}
+        title="Choose label"
+        icon={<CalendarIcon top="DAY" number={number} on="head" />}
+        headRight={
+          <HeadPill
+            isChecked={day.isRestDay}
+            onPress={() => choose(onToggleRest)}
+          >
+            Rest day
+          </HeadPill>
         }
-        onClose={handleCloseExerciseModal}
-        onAddExercise={handleSubmitExercise}
+        chosenId={ownLabel?.id}
+        onChoose={(label) => choose(() => onChooseLabel(label))}
       />
     </>
+  );
+}
+
+/** One day of the program form: its label or rest, and its exercises. */
+export default function AddProgramDayCard({
+  number,
+  day,
+  onChooseLabel,
+  onToggleRest,
+  onSaveExercise,
+  onRemoveExercise,
+  onDelete,
+}: AddProgramDayCardProps) {
+  const theme = useColorScheme() ?? "light";
+  // Stays on its exercise while the sheet slides away.
+  const [sheet, setSheet] = useState<{
+    isOpen: boolean;
+    exerciseId: number | null;
+  }>({ isOpen: false, exerciseId: null });
+  const exercises = day.exercises ?? NO_EXERCISES;
+
+  const openExercise = (exerciseId: number | null) => {
+    Keyboard.dismiss();
+    setSheet({ isOpen: true, exerciseId });
+  };
+
+  return (
+    <View
+      testID="program-form-day"
+      className="px-[2px] pb-[2px] rounded-[28px]"
+      style={{ backgroundColor: darkHeadColor(theme) }}
+    >
+      <Head number={number} onDelete={onDelete} />
+      <View
+        className="p-[8px] rounded-[26px]"
+        style={{ backgroundColor: Colors[theme].cardBackground }}
+      >
+        <DayLabel
+          number={number}
+          day={day}
+          onChooseLabel={onChooseLabel}
+          onToggleRest={onToggleRest}
+        />
+        <SlideOpen open={!day.day.isRestDay}>
+          <ProgramDayExercises
+            exercises={exercises}
+            onEdit={openExercise}
+            onRemove={onRemoveExercise}
+          />
+          <Button
+            accessibilityRole="button"
+            className="mt-[8px]"
+            onPress={() => openExercise(null)}
+          >
+            Add exercise
+          </Button>
+        </SlideOpen>
+      </View>
+
+      <AddProgramExerciseModal
+        visible={sheet.isOpen}
+        dayNumber={number}
+        initialExercise={
+          exercises.find(({ id }) => id === sheet.exerciseId)?.exercise
+        }
+        onClose={() => setSheet((shown) => ({ ...shown, isOpen: false }))}
+        onSave={(exercise) => onSaveExercise(sheet.exerciseId, exercise)}
+      />
+    </View>
   );
 }
