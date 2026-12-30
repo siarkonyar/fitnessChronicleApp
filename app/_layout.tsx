@@ -173,11 +173,8 @@ const INDEX_OPTIONS = {
   headerStyle: { backgroundColor: "transparent" },
 } as const;
 
-const SIGNIN_OPTIONS = {
-  title: "",
-  headerLargeTitle: false,
-  HeaderTitle: false,
-  headerBackButton: false,
-  headerTransparent: true,
-  headerStyle: { backgroundColor: "transparent" },
-} as const;
+/**
+ * No header at all: a transparent one would lie over the close button of the
+ * preview and take its taps.
+ */
+const SIGNIN_OPTIONS = { headerShown: false } as const;
