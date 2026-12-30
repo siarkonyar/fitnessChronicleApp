@@ -2,6 +2,9 @@
 import { useExerciseForm, type SavedExercise } from "@/hooks/useExerciseForm";
 import { act, renderHook } from "@testing-library/react-native";
 
+jest.mock("@react-native-firebase/firestore", () => ({
+  Timestamp: class {},
+}));
 jest.mock("@/lib/offlineStorage", () => ({
   getDefaultRepType: () => Promise.resolve(false),
 }));

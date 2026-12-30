@@ -64,6 +64,19 @@ describe("parseCopiedSets", () => {
     expect(parseCopiedSets(JSON.stringify(sets))).toEqual(sets);
   });
 
+  test("leaves out what is not a set", () => {
+    const good = { ...bench, measure: "kg" };
+    const param = JSON.stringify([
+      null,
+      good,
+      "60",
+      { measure: "stone", setType: "normal", value: "4" },
+      { measure: "kg", setType: "normal", value: 60 },
+    ]);
+
+    expect(parseCopiedSets(param)).toEqual([good]);
+  });
+
   test.each([undefined, "", "not json", '{"measure":"kg"}', "null"])(
     "gives no sets for %p",
     (param) => {

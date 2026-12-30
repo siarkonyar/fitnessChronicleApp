@@ -1,7 +1,7 @@
 import { getTodayString } from "@/lib/dateUtils";
 import type { SetType } from "@/lib/setTypes";
 import { SET_UNITS, type Measure } from "@/lib/setValues";
-import type { ExerciseLogSchema } from "@/types/types";
+import { SetSchema, type ExerciseLogSchema } from "@/types/types";
 import type { z } from "zod";
 
 export type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
@@ -53,12 +53,19 @@ export const toExerciseLog = (
   sets: toLoggedSets(sets, measure),
 });
 
-/** The sets an exercise card passes on when it is copied, as JSON. */
+/**
+ * The sets an exercise card passes on when it is copied, as JSON. A link can
+ * hold anything, so what is not a set is left out.
+ */
 export function parseCopiedSets(param: string | undefined): LoggedSet[] {
   if (!param) return [];
   try {
     const parsed: unknown = JSON.parse(param);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry) => {
+      const result = SetSchema.safeParse(entry);
+      return result.success ? [result.data] : [];
+    });
   } catch {
     return [];
   }
