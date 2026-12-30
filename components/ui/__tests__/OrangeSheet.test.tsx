@@ -139,5 +139,7 @@ test("passes the sheet's own props and ref on", async () => {
     stackBehavior: "push",
     keyboardBehavior: "interactive",
     keyboardBlurBehavior: "restore",
+    // With "adjustResize" Android's keyboard covers the sheet.
+    android_keyboardInputMode: "adjustPan",
   });
 });
