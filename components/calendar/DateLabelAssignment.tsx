@@ -41,7 +41,13 @@ export default function DateLabelAssignment({
       <SkeletonScope loading={isLoading} className="w-full">
         <AssignLabelButton
           label={label}
-          date={selectedDate}
+          icon={
+            <CalendarIcon
+              top={month}
+              number={day}
+              on={onCard ? "row" : "card"}
+            />
+          }
           text={buttonText}
           onCard={onCard}
           onPress={() => sheet.current?.present()}

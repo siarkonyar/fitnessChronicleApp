@@ -1,9 +1,7 @@
 import ExerciseNameSuggestions from "@/components/exercise/ExerciseNameSuggestions";
-import { ThemedTextInput } from "@/components/ThemedTextInput";
-import { SkeletonText } from "@/components/ui/SkeletonText";
-import { Colors } from "@/constants/Colors";
+import { FieldError } from "@/components/ui/FieldError";
+import { TitleInput } from "@/components/ui/TitleInput";
 import { queryKeys } from "@/constants/QueryKeys";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   deleteExerciseName,
@@ -85,38 +83,12 @@ function useNameSuggestions(title: string) {
   return { saved, builtIn, removeSaved };
 }
 
-function NameError({ message }: { message: string }) {
-  const theme = useColorScheme() ?? "light";
-
-  return (
-    <View
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      className="mt-[8px] flex-row items-center gap-[8px]"
-    >
-      <View
-        className="w-[8px] h-[8px] rounded-[4px]"
-        style={{ backgroundColor: Colors[theme].danger }}
-      />
-      <SkeletonText
-        className="shrink text-sm leading-[20px] font-medium"
-        style={{ color: Colors[theme].text }}
-      >
-        {message}
-      </SkeletonText>
-    </View>
-  );
-}
-
 /** The exercise's name as a large title that can be typed or picked. */
 export default function ExerciseNameInput({
   title,
   setTitle,
   error,
 }: ExerciseNameInputProps) {
-  const theme = useColorScheme() ?? "light";
-  const palette = Colors[theme];
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const { saved, builtIn, removeSaved } = useNameSuggestions(title);
@@ -150,7 +122,7 @@ export default function ExerciseNameInput({
       className="relative"
     >
       <View>
-        <ThemedTextInput
+        <TitleInput
           accessibilityLabel="Exercise name"
           // Capitalised for show only. Not with textTransform: iOS writes its
           // result into the field, turns "DB" into "Db", and reports that back
@@ -160,12 +132,6 @@ export default function ExerciseNameInput({
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder="Exercise name"
-          placeholderTextColor={palette.mutedText}
-          selectionColor={palette.highlight}
-          cursorColor={palette.highlight}
-          autoCapitalize="words"
-          returnKeyType="done"
-          className="w-full h-[44px] p-0 text-4xl font-bold tracking-[-1.26px]"
         />
         {showSuggestions && saved.length + builtIn.length > 0 && (
           <ExerciseNameSuggestions
@@ -176,7 +142,7 @@ export default function ExerciseNameInput({
           />
         )}
       </View>
-      {error !== undefined && <NameError message={error} />}
+      {error !== undefined && <FieldError message={error} />}
     </KeyboardAvoidingView>
   );
 }

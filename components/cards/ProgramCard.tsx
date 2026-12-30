@@ -1,6 +1,7 @@
 import ProgramDayTile from "@/components/cards/ProgramDayTile";
 import ProgramDetailsModal from "@/components/modals/ProgramDetailsModal";
 import { IconButton } from "@/components/ui/IconButton";
+import { darkHeadColor } from "@/components/ui/rowSurface";
 import { useIsSkeleton, useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
@@ -23,8 +24,7 @@ const INNER_CLASS_NAME = "px-[12px] py-[14px] rounded-[26px]";
 
 /** Dark in both themes, and orange for the program the user follows. */
 function headColor(theme: "light" | "dark", isActive: boolean): string {
-  if (isActive) return Colors[theme].highlight;
-  return theme === "dark" ? Colors.dark.inputBackground : Colors.light.text;
+  return isActive ? Colors[theme].highlight : darkHeadColor(theme);
 }
 
 interface HeadProps {

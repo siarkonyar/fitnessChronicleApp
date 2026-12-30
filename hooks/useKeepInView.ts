@@ -1,4 +1,4 @@
-import { SLIDE_MS } from "@/components/ui/SlideOpen";
+import { SLIDE_END_MS } from "@/components/ui/SlideOpen";
 import { offsetToShow } from "@/lib/scrollIntoView";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import {
@@ -8,8 +8,6 @@ import {
   type ViewInstance,
 } from "react-native";
 
-/** Leaves a sliding panel a few frames to finish. */
-const SLIDE_END_MS = SLIDE_MS + 80;
 /** A page that moves with the keyboard is laid out again on every frame. */
 const REST_MS = 50;
 

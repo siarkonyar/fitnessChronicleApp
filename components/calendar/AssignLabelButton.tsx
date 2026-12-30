@@ -1,21 +1,22 @@
-import { LabelFace } from "@/components/cards/LabelFace";
-import { CalendarIcon } from "@/components/ui/CalendarIcon";
+import { LabelFace, RestDayFace } from "@/components/cards/LabelFace";
 import { Feather } from "@/components/ui/Icons";
 import { useRowSurface } from "@/components/ui/rowSurface";
 import { useIsSkeleton } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import type { SavedLabel } from "@/hooks/useLabelRows";
-import { getCalendarPage } from "@/lib/dateUtils";
+import type { LabelSchema } from "@/types/types";
 import React from "react";
 import { Pressable } from "react-native";
+import type { z } from "zod";
 
 export interface AssignLabelButtonProps {
-  /** The date's label, or null while it has none. */
-  label: SavedLabel | null;
-  /** YYYY-MM-DD, shown while there is no label. */
-  date: string;
+  /** The day's label, or null while it has none. */
+  label: Pick<z.infer<typeof LabelSchema>, "label" | "description"> | null;
+  /** The day is a rest day of a program, and shows that instead of a label. */
+  isRestDay?: boolean;
+  /** The day as a CalendarIcon, shown while there is no label. */
+  icon: React.ReactNode;
   /** What the button says while there is no label. */
   text: string;
   /** Sits on a card instead of the page. */
@@ -24,16 +25,14 @@ export interface AssignLabelButtonProps {
 }
 
 function Unassigned({
-  date,
+  icon,
   text,
-  onCard,
-}: Pick<AssignLabelButtonProps, "date" | "text" | "onCard">) {
+}: Pick<AssignLabelButtonProps, "icon" | "text">) {
   const theme = useColorScheme() ?? "light";
-  const { month, day } = getCalendarPage(date);
 
   return (
     <>
-      <CalendarIcon top={month} number={day} on={onCard ? "row" : "card"} />
+      {icon}
       <SkeletonText
         className="flex-1 text-lg leading-[24px] font-semibold tracking-[-0.36px]"
         style={{ color: Colors[theme].text }}
@@ -45,31 +44,39 @@ function Unassigned({
   );
 }
 
-/** Asks for a date's label, and becomes that label once it has one. */
+/** Asks for a day's label, and becomes that label once it has one. */
 export default function AssignLabelButton({
   label,
-  date,
+  isRestDay = false,
+  icon,
   text,
   onCard = false,
   onPress,
 }: AssignLabelButtonProps) {
   const isSkeleton = useIsSkeleton();
   const surface = useRowSurface(onCard);
+  const isChosen = isRestDay || label !== null;
+
+  let face = <Unassigned icon={icon} text={text} />;
+  let says = text;
+  if (isRestDay) {
+    face = <RestDayFace />;
+    says = "Rest day, change label";
+  } else if (label) {
+    face = <LabelFace label={label} />;
+    says = `${label.description}, change label`;
+  }
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label ? `${label.description}, change label` : text}
+      accessibilityLabel={says}
       disabled={isSkeleton}
       onPress={onPress}
-      className={`w-full min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${label ? "py-[10px] pr-[14px]" : "gap-[14px] pr-[16px]"}`}
+      className={`w-full min-h-[64px] flex-row items-center rounded-[22px] pl-[10px] active:opacity-70 ${isChosen ? "py-[10px] pr-[14px]" : "gap-[14px] pr-[16px]"}`}
       style={{ backgroundColor: surface }}
     >
-      {label ? (
-        <LabelFace label={label} />
-      ) : (
-        <Unassigned date={date} text={text} onCard={onCard} />
-      )}
+      {face}
     </Pressable>
   );
 }

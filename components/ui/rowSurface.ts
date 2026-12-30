@@ -5,6 +5,10 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 export const paperColor = (theme: "light" | "dark"): string =>
   theme === "dark" ? Colors.dark.inputBackground : Colors.light.background;
 
+/** The dark head of a card, in both themes. Its text is white. */
+export const darkHeadColor = (theme: "light" | "dark"): string =>
+  theme === "dark" ? Colors.dark.inputBackground : Colors.light.text;
+
 /**
  * The fill of a rounded row. On the page or a sheet that is the card colour,
  * which would hardly show on a card.

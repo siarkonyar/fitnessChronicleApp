@@ -11,7 +11,7 @@ import Animated, {
 export const SLIDE_MS = 220;
 
 /** The animation runs on another thread and may end a few frames late. */
-const UNMOUNT_DELAY_MS = SLIDE_MS + 80;
+export const SLIDE_END_MS = SLIDE_MS + 80;
 
 const OPEN = 1;
 const CLOSED = 0;
@@ -44,7 +44,7 @@ function useIsPresent(open: boolean, onClosed?: () => void): boolean {
 
   useEffect(() => {
     if (open) return;
-    const timer = setTimeout(() => handleClosed(), UNMOUNT_DELAY_MS);
+    const timer = setTimeout(() => handleClosed(), SLIDE_END_MS);
     return () => clearTimeout(timer);
   }, [open]);
 

@@ -116,3 +116,13 @@ test("keeps the button off the edge without a home indicator", async () => {
     paddingBottom: 16,
   });
 });
+
+test("leaves out the button and its room when there is nothing to save", async () => {
+  await show({ action: undefined });
+
+  expect(screen.getByText("The form")).toBeTruthy();
+  expect(screen.queryByTestId("form-page-action")).toBeNull();
+  expect(
+    screen.getByTestId("form-page-scroll").props.contentContainerStyle,
+  ).toEqual({ paddingTop: 54, paddingBottom: 52 });
+});
