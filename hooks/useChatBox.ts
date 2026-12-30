@@ -217,14 +217,18 @@ export function useChatBox() {
   // up whichever render is current when TanStack calls it — and onMutate has
   // usually appended the new message by then, so it went to the server twice:
   // once as `message`, once as the last history item.
+  //
+  // onNotAnswered lets the caller give the text back: a failed turn leaves the
+  // conversation, so it would otherwise have to be typed again.
   const sendMessage = useCallback(
-    (input: SendMessageInput) => {
+    (input: SendMessageInput, onNotAnswered?: () => void) => {
       if (isInFlightRef.current) return;
 
       isInFlightRef.current = true;
       mutate(
         { ...input, history: toHistory(messages) },
         {
+          onError: onNotAnswered,
           onSettled: () => {
             isInFlightRef.current = false;
           },

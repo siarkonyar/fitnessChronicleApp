@@ -1,5 +1,6 @@
 import ExerciseFormPage from "@/components/exercise/ExerciseFormPage";
 import { queryKeys } from "@/constants/QueryKeys";
+import { useConfirmLeave } from "@/hooks/useConfirmLeave";
 import { useExerciseForm } from "@/hooks/useExerciseForm";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
@@ -41,6 +42,10 @@ export default function Index() {
     if (isUntouched && form.differsFrom(exercise)) form.load(exercise);
   }
 
+  const [isSaved, setIsSaved] = useState(false);
+  const hasChanges = exercise !== undefined && form.differsFrom(exercise);
+  useConfirmLeave(hasChanges && !isSaved);
+
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (data: ExerciseLog) => editExerciseLog(exerciseId, data),
     onError: (mutationError) => {
@@ -64,6 +69,7 @@ export default function Index() {
     try {
       // The form dates what it saves today. An edit stays on its own day.
       await mutateAsync({ ...changed, date: exercise.date });
+      setIsSaved(true);
       router.push("/(tabs)");
       form.reset();
     } catch (saveError) {
@@ -79,7 +85,7 @@ export default function Index() {
       savingLabel="Saving..."
       missingNameError="Enter an exercise name to save it"
       isSaving={isPending}
-      canSave={exercise !== undefined && form.differsFrom(exercise)}
+      canSave={hasChanges}
       onSave={saveChanges}
       isLoading={isLoading}
     />

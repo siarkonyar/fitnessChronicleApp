@@ -116,6 +116,9 @@ export default function AIScreen() {
     }
   };
 
+  /** Unless something else has been typed since. */
+  const giveBack = (text: string) => setDraft((current) => current || text);
+
   const handleSend = () => {
     const text = draft.trim();
     if (!text) return;
@@ -131,7 +134,7 @@ export default function AIScreen() {
     }
 
     followEnd();
-    sendMessage({ text, source: "composer" });
+    sendMessage({ text, source: "composer" }, () => giveBack(text));
     setDraft("");
   };
 
@@ -142,7 +145,7 @@ export default function AIScreen() {
     logEvent("ai_suggestion_tapped", { suggestion_index: index });
 
     followEnd();
-    sendMessage({ text, source: "pill" });
+    sendMessage({ text, source: "pill" }, () => giveBack(text));
     setDraft("");
   };
 
