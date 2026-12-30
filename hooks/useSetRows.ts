@@ -1,4 +1,5 @@
 import type { FormSet } from "@/hooks/useExerciseSets";
+import { keepLeavingRows } from "@/lib/leavingRows";
 import { numberNormalSets } from "@/lib/setTypes";
 import { useState } from "react";
 
@@ -30,18 +31,7 @@ function nextRows(
   const isRemoval =
     sets.length === known.length - 1 && sets.every((set) => known.includes(set));
 
-  // Puts the leaving rows back, each after the row it was after before.
-  return rows.reduce((result, row, index) => {
-    const isGone = !sets.some((set) => set.id === row.set.id);
-    if (!isGone || !(row.isLeaving || isRemoval)) return result;
-    const previousId = rows[index - 1]?.set.id;
-    const at = result.findIndex(({ set }) => set.id === previousId) + 1;
-    return [
-      ...result.slice(0, at),
-      { ...row, isLeaving: true },
-      ...result.slice(at),
-    ];
-  }, current);
+  return keepLeavingRows(rows, current, isRemoval, (row) => row.set.id);
 }
 
 /**

@@ -1,18 +1,14 @@
 import SetCard from "@/components/exercise/SetCard";
 import SetTypeSheet from "@/components/exercise/SetTypeSheet";
-import { Feather } from "@/components/ui/Icons";
-import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
-import { SkeletonText } from "@/components/ui/SkeletonText";
+import { AddRow } from "@/components/ui/AddRow";
 import { SlideOpen } from "@/components/ui/SlideOpen";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import type { ExerciseSets } from "@/hooks/useExerciseSets";
 import { useSetRows } from "@/hooks/useSetRows";
 import type { SetType } from "@/lib/setTypes";
 import type { Measure } from "@/lib/setValues";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import React, { useRef } from "react";
-import { Keyboard, Pressable, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 export interface SetEditorProps {
   /** The sets and their actions, from useExerciseSets. */
@@ -21,36 +17,6 @@ export interface SetEditorProps {
   measure: Measure;
   /** Edit reps alone, without a value, as in a program. */
   repsOnly?: boolean;
-}
-
-function AddSetRow({ onPress }: { onPress: () => void }) {
-  const theme = useColorScheme() ?? "light";
-  const block = useSkeletonBlock();
-  const { highlight, text } = Colors[theme];
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={block !== null}
-      onPress={onPress}
-      className="h-[64px] flex-row items-center active:opacity-70"
-    >
-      <View className="w-[52px]">
-        <View
-          className="w-[32px] h-[32px] rounded-[16px] items-center justify-center"
-          style={[{ backgroundColor: `${highlight}1F` }, block]}
-        >
-          <Feather name="plus" size={20} color={highlight} />
-        </View>
-      </View>
-      <SkeletonText
-        className="text-base font-semibold"
-        style={{ color: text }}
-      >
-        Add set
-      </SkeletonText>
-    </Pressable>
-  );
 }
 
 /**
@@ -102,7 +68,7 @@ export default function SetEditor({
           />
         </SlideOpen>
       ))}
-      <AddSetRow onPress={form.addSet} />
+      <AddRow label="Add set" onPress={form.addSet} />
       <SetTypeSheet
         ref={typeSheet}
         measure={measure}

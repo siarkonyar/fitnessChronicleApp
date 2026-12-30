@@ -1,5 +1,6 @@
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { paperColor } from "@/components/ui/rowSurface";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
@@ -29,10 +30,8 @@ function iconColors(
       ink: Colors.light.text,
     };
   }
-  const cardPaper =
-    theme === "dark" ? colors.inputBackground : colors.background;
   return {
-    paper: on === "row" ? colors.cardBackground : cardPaper,
+    paper: on === "row" ? colors.cardBackground : paperColor(theme),
     band: colors.highlight,
     ink: colors.text,
   };

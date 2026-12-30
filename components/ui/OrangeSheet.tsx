@@ -12,6 +12,7 @@ import {
   BottomSheetScrollView,
   type BottomSheetFooterProps,
   type BottomSheetModal,
+  type BottomSheetScrollViewMethods,
 } from "@gorhom/bottom-sheet";
 import React, { useCallback, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
@@ -40,6 +41,8 @@ export interface OrangeSheetProps extends SheetProps {
   children: React.ReactNode;
   /** Stays at the bottom of the panel while the content scrolls. */
   footer?: React.ReactNode;
+  /** Scrolls the panel, for content that opens below what is in view. */
+  scrollRef?: React.Ref<BottomSheetScrollViewMethods>;
   /** The full height. Defaults to that of every sheet in the app. */
   maxDynamicContentSize?: number;
 }
@@ -114,6 +117,7 @@ export function OrangeSheet({
   headRight,
   children,
   footer,
+  scrollRef,
   maxDynamicContentSize,
   ...sheetProps
 }: OrangeSheetProps) {
@@ -193,6 +197,7 @@ export function OrangeSheet({
         style={{ backgroundColor: palette.background }}
       >
         <BottomSheetScrollView
+          ref={scrollRef}
           testID="sheet-scroll"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
