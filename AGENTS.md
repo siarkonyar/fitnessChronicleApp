@@ -350,7 +350,7 @@ Infer domain types from Zod schemas with `z.infer<typeof SomeSchema>`. Key schem
 
 ### Components (`components/`)
 
-Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `AddLabelCard` and `LabelCard` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
+Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `LabelEditor` and `SetNumberField` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
 
 ### Loading states (`components/ui/SkeletonScope.tsx`)
 

@@ -53,7 +53,8 @@ export default function TodayLabelCard() {
       </ThemedText>
       <DateLabelAssignment
         selectedDate={today}
-        buttonText="Assign Today's Label"
+        buttonText="Assign today’s label"
+        onCard
       />
 
       {label && (

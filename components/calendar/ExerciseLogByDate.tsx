@@ -110,14 +110,16 @@ export default function ExerciseLogByDate({
   return (
     <SkeletonScope loading={isLoading}>
       <ThemedView className="items-center my-8">
-        <ThemedText type="title" className="mb-8 text-center">
+        <ThemedText type="title" className="pb-0 mb-[16px] text-center">
           {formatDateAsString(selectedDate)}
         </ThemedText>
 
-        <DateLabelAssignment
-          selectedDate={selectedDate}
-          buttonText="Assign a Label to This Day"
-        />
+        <View className="w-full px-[16px]">
+          <DateLabelAssignment
+            selectedDate={selectedDate}
+            buttonText="Assign label"
+          />
+        </View>
         {logs && logs.length > 0 ? (
           <View className="z-10 flex-row items-center justify-between w-full px-4 my-8">
             <ThemedText type="subtitle" className="flex-1 pr-3">

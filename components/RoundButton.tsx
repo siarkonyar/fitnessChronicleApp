@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 export type RoundedButtonProps = Omit<PressableProps, "children"> & {
-  type?: "default" | "blue" | "danger" | "success";
+  type?: "default" | "blue" | "danger";
   textStyle?: TextStyle;
   icon: FeatherIconName;
   onPress?: (id: string) => void;
@@ -38,7 +38,6 @@ export function RoundedButton({
         type === "default" && styles.defaultButton,
         type === "blue" && styles.blueButton,
         type === "danger" && styles.dangerButton,
-        type === "success" && styles.successButton,
         style as ViewStyle,
         block,
       ]}
@@ -53,7 +52,6 @@ export function RoundedButton({
           type === "default" && styles.defaultText,
           type === "blue" && styles.blueText,
           type === "danger" && styles.dangerText,
-          type === "success" && styles.successText,
           textStyle,
         ]}
       />
@@ -81,13 +79,6 @@ const styles = StyleSheet.create({
   },
   blueText: {
     color: Colors.light.accentBlue,
-    fontWeight: "600",
-  },
-  successButton: {
-    backgroundColor: `${Colors.light.success}40`,
-  },
-  successText: {
-    color: Colors.light.success,
     fontWeight: "600",
   },
   dangerButton: {

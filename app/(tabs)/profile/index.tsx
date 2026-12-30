@@ -58,6 +58,10 @@ export default function Profile() {
         // use: scrollTo ignores that one and stops with the end under the bar.
         contentInsetAdjustmentBehavior="never"
         contentInset={{ bottom: insets.bottom }}
+        // Room for the keyboard while a label is edited, whose button then
+        // takes one tap.
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         ref={scrollRef}
         refreshControl={
           <RefreshControl
@@ -74,7 +78,7 @@ export default function Profile() {
 
         {/* <WeightDisplay /> */}
 
-        <UserLabelList labelOnPress={() => {}} />
+        <UserLabelList />
 
         {/* Marks where the programs start. A skeleton's lists are not the
             user's, so the new key measures again once the real ones are in. */}

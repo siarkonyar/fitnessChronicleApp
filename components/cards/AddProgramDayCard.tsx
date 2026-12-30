@@ -1,8 +1,5 @@
 import { Colors } from "@/constants/Colors";
-import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
-import { queryKeys } from "@/constants/QueryKeys";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { getAllLabels } from "@/lib/firebase/label";
 import {
   LabelSchema,
   LabelWithIdSchema,
@@ -10,19 +7,18 @@ import {
   ProgramExerciseSchema,
 } from "@/types/types";
 import { Feather } from "@expo/vector-icons";
-import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { useQuery } from "@tanstack/react-query";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import React, { useRef, useState } from "react";
 import { TouchableOpacity } from "react-native";
 import { z } from "zod";
 import Card from "../Card";
 import MiniExerciseCard from "../exercise/MiniExerciseCard";
-import LabelList from "../lists/LabelList";
+import ChooseLabelSheet from "../lists/ChooseLabelSheet";
 import AddProgramExerciseModal from "../modals/AddProgramExerciseModal";
 import { RoundedButton } from "../RoundButton";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
-import SheetHeader from "../ui/SheetHeader";
+import { CalendarIcon } from "../ui/CalendarIcon";
 import IconBadge from "../ui/IconBadge";
 
 type ProgramDay = z.infer<typeof ProgramDaySchema>;
@@ -58,11 +54,6 @@ export default function AddProgramDayCard({
   const [isAddExerciseOpen, setIsAddExerciseOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const { data: labels } = useQuery({
-    queryKey: queryKeys.labels.all,
-    queryFn: () => getAllLabels(),
-  });
-
   const exerciseCount = day.exercises?.length ?? 0;
   const title = day.isRestDay
     ? "Rest Day"
@@ -75,12 +66,7 @@ export default function AddProgramDayCard({
       ? `${exerciseCount} exercise${exerciseCount !== 1 ? "s" : ""}`
       : "No exercises";
 
-  function handleSelectLabel(labelId: string) {
-    const found = (labels as LabelWithId[] | undefined)?.find(
-      (item) => item.id === labelId,
-    );
-    if (!found) return;
-    const { id, ...label } = found;
+  function handleSelectLabel({ id, ...label }: LabelWithId) {
     onSelectLabel(label);
     bottomSheetModalRef.current?.dismiss();
   }
@@ -213,25 +199,12 @@ export default function AddProgramDayCard({
         )}
       </Card>
 
-      <ThemedBottomSheetModal
+      <ChooseLabelSheet
         ref={bottomSheetModalRef}
-        keyboardBehavior="interactive"
-        keyboardBlurBehavior="restore"
-        android_keyboardInputMode="adjustResize"
-      >
-        <BottomSheetScrollView keyboardShouldPersistTaps="handled">
-          <SheetHeader
-            icon="tag"
-            title="Choose Label"
-            subtitle={`Day ${index + 1}`}
-            onClose={() => bottomSheetModalRef.current?.dismiss()}
-          />
-
-          <ThemedView className="p-4 mb-12">
-            <LabelList labelOnPress={handleSelectLabel} />
-          </ThemedView>
-        </BottomSheetScrollView>
-      </ThemedBottomSheetModal>
+        title="Choose label"
+        icon={<CalendarIcon top="DAY" number={index + 1} on="head" />}
+        onChoose={handleSelectLabel}
+      />
 
       <AddProgramExerciseModal
         visible={isAddExerciseOpen}

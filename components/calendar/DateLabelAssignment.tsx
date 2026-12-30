@@ -1,196 +1,68 @@
-import { ThemedText } from "@/components/ThemedText";
-import { Feather } from "@/components/ui/Icons";
+import AssignLabelButton from "@/components/calendar/AssignLabelButton";
+import ChooseLabelSheet from "@/components/lists/ChooseLabelSheet";
+import { CalendarIcon } from "@/components/ui/CalendarIcon";
+import { HeadPill } from "@/components/ui/HeadPill";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
-import { Colors } from "@/constants/Colors";
-import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
-import { queryKeys } from "@/constants/QueryKeys";
-import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { formatDateAsString } from "@/lib/dateUtils";
-import { logEvent } from "@/lib/analytics/client";
-import { asignLabelToDay, deleteAssignment } from "@/lib/firebase/label";
-import { labelAssignmentByDateQuery } from "@/lib/queries/label";
-import { LabelSchema } from "@/types/types";
-import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useRef } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { Button } from "../Button";
-import LabelCard from "../cards/LabelCard";
-import LabelList from "../lists/LabelList";
-import { ThemedView } from "../ThemedView";
-import SheetHeader from "../ui/SheetHeader";
+import { useDateLabel } from "@/hooks/useDateLabel";
+import type { SavedLabel } from "@/hooks/useLabelRows";
+import { getCalendarPage } from "@/lib/dateUtils";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import React, { useRef } from "react";
 
-// Represents an label assignment joined with its label data
-export type DateLabelAssignmentWithLabel = {
-  id: string;
-  date: string; // ISO string (e.g., 2025-08-12)
-  labelId: string;
-  label: typeof LabelSchema;
-};
+interface DateLabelAssignmentProps {
+  /** What the button says while the date has no label. */
+  buttonText: string;
+  /** YYYY-MM-DD */
+  selectedDate: string;
+  /** Sits on a card instead of the page. */
+  onCard?: boolean;
+}
 
+/** The label of one date: a button that shows it, and a sheet to change it. */
 export default function DateLabelAssignment({
   buttonText,
   selectedDate,
-}: {
-  buttonText: string;
-  selectedDate: string;
-}) {
-  const theme = useColorScheme() ?? "light";
+  onCard = false,
+}: DateLabelAssignmentProps) {
+  const sheet = useRef<BottomSheetModal>(null);
+  const { label, isLoading, isSaving, assign, remove } =
+    useDateLabel(selectedDate);
+  const { weekday, month, day } = getCalendarPage(selectedDate);
 
-  const bottomSheetModalRef = useRef<BottomSheetModal>(null);
+  const closeSheet = () => sheet.current?.dismiss();
 
-  const { handleMutationError, handleQueryError } = useServerErrorHandler();
-  const queryClient = useQueryClient();
-
-  const [isAssigningLabel, setIsAssigningLabel] = React.useState(false);
-
-  const { data, isLoading, error } = useQuery(
-    labelAssignmentByDateQuery(selectedDate),
-  );
-
-  const invalidateLabelCaches = () => {
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.labelAssignments.all,
-    });
-    queryClient.invalidateQueries({
-      queryKey: ["labels", "prevExercises"],
-    });
+  const handleChoose = (chosen: SavedLabel) => {
+    if (chosen.id === label?.id) closeSheet();
+    else assign(chosen, closeSheet);
   };
-
-  const asignLabelToDayMutation = useMutation({
-    mutationFn: asignLabelToDay,
-    onError: (error) => {
-      handleMutationError(error);
-    },
-    onSuccess: () => {
-      logEvent("label_assigned", {});
-      invalidateLabelCaches();
-    },
-  });
-  const deleteAssignedLabelMutation = useMutation({
-    mutationFn: deleteAssignment,
-    onError: (error) => {
-      handleMutationError(error);
-    },
-    onSuccess: invalidateLabelCaches,
-  });
-
-  useEffect(() => {
-    if (error) {
-      handleQueryError(error);
-    }
-  }, [error, handleQueryError]);
-
-  //TODO: after clicking on an label it shows the loading screen but right after that for a split second it shows the card again. it happens so fast but it is still annoying to see
-  async function handleAsignLabelToDay(labelId: string) {
-    try {
-      setIsAssigningLabel(true);
-      await asignLabelToDayMutation.mutateAsync({
-        date: selectedDate,
-        labelId: labelId,
-      });
-
-      bottomSheetModalRef.current?.dismiss();
-      setIsAssigningLabel(false);
-    } catch (error) {
-      console.error("Failed to assign label to day:", error);
-      setIsAssigningLabel(false);
-      bottomSheetModalRef.current?.dismiss();
-    }
-  }
-  function handleDeleteAssignedLabel() {
-    deleteAssignedLabelMutation.mutate(selectedDate, {
-      onSuccess: () => bottomSheetModalRef.current?.dismiss(),
-    });
-  }
 
   return (
     <>
-      <SkeletonScope loading={isLoading}>
-        <ThemedView className="flex-row px-4 justify-center items-center">
-          {data ? (
-            <>
-              <LabelCard
-                label={data}
-                index={0}
-                onPress={() => bottomSheetModalRef.current?.present()}
-              />
-            </>
-          ) : (
-            <Button onPress={() => bottomSheetModalRef.current?.present()}>
-              {buttonText}
-            </Button>
-          )}
-        </ThemedView>
+      <SkeletonScope loading={isLoading} className="w-full">
+        <AssignLabelButton
+          label={label}
+          date={selectedDate}
+          text={buttonText}
+          onCard={onCard}
+          onPress={() => sheet.current?.present()}
+        />
       </SkeletonScope>
 
-      <ThemedBottomSheetModal
-        ref={bottomSheetModalRef}
-        keyboardBehavior="interactive"
-        keyboardBlurBehavior="restore"
-        android_keyboardInputMode="adjustResize"
-      >
-        <BottomSheetScrollView keyboardShouldPersistTaps="handled">
-          <SheetHeader
-            icon="tag"
-            title="Choose Label"
-            subtitle={formatDateAsString(selectedDate)}
-            onClose={() => bottomSheetModalRef.current?.dismiss()}
-          />
-
-          {data ? (
-            <View
-              className="mx-5 mb-4 flex-row items-center justify-between rounded-2xl border px-4 py-3"
-              style={{
-                backgroundColor: `${Colors[theme].highlight}18`,
-                borderColor: `${Colors[theme].highlight}30`,
-              }}
-            >
-              <View className="mr-3 flex-1">
-                <ThemedText
-                  className="text-xs font-semibold uppercase"
-                  style={{ color: Colors[theme].highlight }}
-                  numberOfLines={1}
-                >
-                  Currently assigned
-                </ThemedText>
-                <ThemedText
-                  className="text-base font-bold uppercase"
-                  numberOfLines={1}
-                >
-                  {data.label} {data.description}
-                </ThemedText>
-              </View>
-              <Pressable
-                onPress={handleDeleteAssignedLabel}
-                className="flex-row items-center rounded-full px-3 py-2 active:opacity-70"
-                style={{ backgroundColor: `${Colors[theme].danger}1A` }}
-              >
-                <Feather name="x" size={14} color={Colors[theme].danger} />
-                <ThemedText
-                  className="ml-1 text-sm font-semibold"
-                  style={{ color: Colors[theme].danger }}
-                >
-                  Unselect
-                </ThemedText>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {isAssigningLabel ? (
-            <ActivityIndicator
-              size="large"
-              color={Colors[theme].highlight}
-              className="mb-4"
-            />
-          ) : (
-            <ThemedView className="p-4 mb-12">
-              <LabelList labelOnPress={handleAsignLabelToDay} />
-            </ThemedView>
-          )}
-        </BottomSheetScrollView>
-      </ThemedBottomSheetModal>
+      <ChooseLabelSheet
+        ref={sheet}
+        title={`${weekday}’s label`}
+        icon={<CalendarIcon top={month} number={day} on="head" />}
+        headRight={
+          label && (
+            <HeadPill disabled={isSaving} onPress={() => remove(closeSheet)}>
+              Remove
+            </HeadPill>
+          )
+        }
+        chosenId={label?.id}
+        isSaving={isSaving}
+        onChoose={handleChoose}
+      />
     </>
   );
 }
