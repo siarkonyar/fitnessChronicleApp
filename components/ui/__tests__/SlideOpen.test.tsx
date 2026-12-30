@@ -45,6 +45,16 @@ test("takes its content's own height while open, whatever its size", async () =>
   expect(screen.getByTestId("panel")).toHaveStyle({ height: "auto" });
 });
 
+// Under "hidden", Yoga gives the content of a closed panel no height, and the
+// panel then opens in one jump at the end.
+test("lets the content of a closed panel have its height", async () => {
+  await render(panel(false));
+
+  expect(screen.getByTestId("panel", HIDDEN)).toHaveStyle({
+    overflow: "scroll",
+  });
+});
+
 test("opens over 220 ms", async () => {
   const { rerender } = await render(panel(false));
 
