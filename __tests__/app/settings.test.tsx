@@ -36,12 +36,8 @@ jest.mock("@/components/ThemedBottomSheetModal", () =>
 jest.mock("@gorhom/bottom-sheet", () => ({
   BottomSheetView: ({ children }: { children: React.ReactNode }) => children,
 }));
-// Every icon set renders its glyph name, so a test can press a button by icon.
-jest.mock("@expo/vector-icons", () => {
-  const { Text: MockText } = jest.requireActual("react-native");
-  const MockIcon = ({ name }: { name: string }) => <MockText>{`icon:${name}`}</MockText>;
-  return new Proxy({}, { get: (_target, key) => (key === "__esModule" ? false : MockIcon) });
-});
+// Icon fonts load asynchronously, which only adds act() noise.
+jest.mock("@expo/vector-icons", () => ({ Feather: () => null, FontAwesome6: () => null }));
 jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);
 jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
@@ -58,7 +54,7 @@ jest.mock("react-native-safe-area-context", () => ({
 
 const storedProfile = { name: "Siar", birthday: "1995-04-12" };
 
-const editButtons = () => screen.getAllByText("icon:edit");
+const button = (name: string) => screen.getByRole("button", { name });
 
 async function renderSettings() {
   await render(<Settings />, { wrapper: queryWrapper(createTestQueryClient()) });
@@ -81,7 +77,7 @@ afterEach(() => {
 test("opens the name editor on the stored name", async () => {
   await renderSettings();
 
-  await fireEvent.press(editButtons()[0]);
+  await fireEvent.press(button("Edit name"));
 
   expect(screen.getByDisplayValue("Siar")).toBeTruthy();
 });
@@ -89,10 +85,10 @@ test("opens the name editor on the stored name", async () => {
 test("starts again from the stored name after a cancelled edit", async () => {
   await renderSettings();
 
-  await fireEvent.press(editButtons()[0]);
+  await fireEvent.press(button("Edit name"));
   await fireEvent.changeText(screen.getByDisplayValue("Siar"), "Ada");
-  await fireEvent.press(screen.getByText("icon:x"));
-  await fireEvent.press(editButtons()[0]);
+  await fireEvent.press(button("Cancel"));
+  await fireEvent.press(button("Edit name"));
 
   expect(screen.getByDisplayValue("Siar")).toBeTruthy();
 });
@@ -104,10 +100,10 @@ test("keeps the editor open until the profile has the new name", async () => {
     () => new Promise((resolve) => (finishReload = resolve)),
   );
 
-  await fireEvent.press(editButtons()[0]);
+  await fireEvent.press(button("Edit name"));
   await fireEvent.changeText(screen.getByDisplayValue("Siar"), "Ada");
   await act(async () => {
-    await fireEvent.press(screen.getByText("icon:check"));
+    await fireEvent.press(button("Save"));
   });
 
   // Still editing while the profile reloads, so the old name never shows.
@@ -123,7 +119,7 @@ test("keeps the editor open until the profile has the new name", async () => {
 test("opens the birthday editor on the stored birthday", async () => {
   await renderSettings();
 
-  await fireEvent.press(editButtons()[1]);
+  await fireEvent.press(button("Edit birthday"));
 
   expect(screen.getByDisplayValue("12")).toBeTruthy();
   expect(screen.getByDisplayValue("04")).toBeTruthy();

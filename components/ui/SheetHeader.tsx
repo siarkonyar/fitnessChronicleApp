@@ -4,7 +4,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { View } from "react-native";
-import { RoundedButton } from "../RoundButton";
+import { IconButton } from "./IconButton";
 import IconBadge from "./IconBadge";
 
 const ICON_SIZE = 24;
@@ -50,7 +50,7 @@ export default function SheetHeader({
           {subtitle}
         </ThemedText>
       </View>
-      <RoundedButton type="danger" icon="x" onPress={onClose} />
+      <IconButton icon="cancel" onPress={onClose} />
     </View>
   );
 }

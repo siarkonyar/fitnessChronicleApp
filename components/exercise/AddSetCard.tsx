@@ -11,8 +11,8 @@ import { Keyboard, TouchableOpacity } from "react-native";
 import Animated, { SlideOutRight } from "react-native-reanimated";
 import Card from "../Card";
 import HorizontalWheelPicker from "../HorizontalWheelPicker";
-import { RoundedButton } from "../RoundButton";
 import { ThemedText } from "../ThemedText";
+import { IconButton } from "../ui/IconButton";
 
 type Props = {
   id: number;
@@ -238,15 +238,15 @@ export const AddSetCard: React.FC<Props> = ({
                 </ThemedView>
               )}
             </ThemedView>
-            <ThemedView className="flex-col items-center gap-2">
-              <RoundedButton
+            <ThemedView className="flex-col items-center">
+              <IconButton
                 icon="copy"
-                type="blue"
+                accessibilityLabel="Copy set"
                 onPress={() => onCopy(id)}
               />
-              <RoundedButton
-                type="danger"
-                icon="x"
+              <IconButton
+                icon="cancel"
+                accessibilityLabel="Remove set"
                 onPress={() => onRemove(id)}
               />
             </ThemedView>

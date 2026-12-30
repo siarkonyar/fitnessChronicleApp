@@ -1,4 +1,4 @@
-import { RoundedButton } from "@/components/RoundButton";
+import { IconButton } from "@/components/ui/IconButton";
 import { router } from "expo-router";
 import React from "react";
 import { View } from "react-native";
@@ -10,8 +10,8 @@ export function ClosePreviewButton() {
 
   return (
     <View className="absolute right-4 z-10" style={{ top: insets.top + 8 }}>
-      <RoundedButton
-        icon="x"
+      <IconButton
+        icon="cancel"
         accessibilityLabel="Close preview"
         onPress={() => router.back()}
       />
