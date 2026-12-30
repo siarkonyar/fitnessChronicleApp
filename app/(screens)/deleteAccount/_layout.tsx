@@ -1,3 +1,4 @@
+import { OrangeHeaderStatusBar } from "@/components/ui/OrangeHeaderStatusBar";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Slot, useNavigation } from "expo-router";
@@ -17,5 +18,10 @@ export default function DeleteAccountLayout() {
     });
   }, [theme, navigation]);
 
-  return <Slot />;
+  return (
+    <>
+      <OrangeHeaderStatusBar />
+      <Slot />
+    </>
+  );
 }
