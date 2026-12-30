@@ -99,11 +99,16 @@ test("groups the names under their own titles", async () => {
   expect(screen.getByText("Suggestions")).toBeTruthy();
 });
 
-test("keeps what is typed as it is typed", async () => {
+test("capitalises a typed name once it is left, and keeps it as typed", async () => {
   const input = await renderField();
 
   await fireEvent.changeText(input, "my OWN move");
+  expect(screen.getByDisplayValue("my OWN move")).toBeTruthy();
 
+  await fireEvent(input, "blur");
+  expect(screen.getByDisplayValue("My OWN Move")).toBeTruthy();
+
+  await fireEvent(input, "focus");
   expect(screen.getByDisplayValue("my OWN move")).toBeTruthy();
   expect(screen.getByLabelText("Exercise name").props.autoCapitalize).toBe(
     "words",

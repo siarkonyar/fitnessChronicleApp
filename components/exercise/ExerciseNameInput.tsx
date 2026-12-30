@@ -118,6 +118,7 @@ export default function ExerciseNameInput({
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const { saved, builtIn, removeSaved } = useNameSuggestions(title);
 
   // Typing happens only while the field is focused, so it opens the list;
@@ -133,7 +134,13 @@ export default function ExerciseNameInput({
     Keyboard.dismiss();
   };
 
+  const handleFocus = () => {
+    setIsFocused(true);
+    setShowSuggestions(true);
+  };
+
   const handleBlur = () => {
+    setIsFocused(false);
     setTimeout(() => setShowSuggestions(false), CLOSE_DELAY_MS);
   };
 
@@ -145,9 +152,12 @@ export default function ExerciseNameInput({
       <View>
         <ThemedTextInput
           accessibilityLabel="Exercise name"
-          value={title}
+          // Capitalised for show only. Not with textTransform: iOS writes its
+          // result into the field, turns "DB" into "Db", and reports that back
+          // as typed.
+          value={isFocused ? title : toTitleCase(title)}
           onChangeText={handleTitleChange}
-          onFocus={() => setShowSuggestions(true)}
+          onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder="Exercise name"
           placeholderTextColor={palette.mutedText}
