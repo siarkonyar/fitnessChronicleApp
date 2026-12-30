@@ -16,6 +16,7 @@ jest.mock("expo-router", () => {
       replace: (href: unknown) => mockReplace(href),
     },
     useNavigation: () => ({ setOptions: jest.fn() }),
+    useIsFocused: () => true,
     Slot: () => <MockText>slot</MockText>,
     Redirect: ({ href }: { href: string }) => <MockText>{`redirect:${href}`}</MockText>,
   };

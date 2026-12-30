@@ -1,3 +1,4 @@
+import { OrangeHeaderStatusBar } from "@/components/ui/OrangeHeaderStatusBar";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Stack, useNavigation } from "expo-router";
@@ -19,19 +20,22 @@ export default function LogExerciseLayout() {
     });
   }, [theme, navigation]);
   return (
-    <Stack
-      screenOptions={{
-        headerTransparent: true,
-        headerStyle: { backgroundColor: "transparent" },
-        contentStyle: { backgroundColor: "transparent" },
-        headerShown: false,
-        headerLargeTitle: true,
-        headerLargeStyle: { backgroundColor: "transparent" },
-        headerLargeTitleShadowVisible: false,
-        headerBackVisible: true,
-      }}
-    >
-      <Stack.Screen name="index" options={{}} />
-    </Stack>
+    <>
+      <OrangeHeaderStatusBar />
+      <Stack
+        screenOptions={{
+          headerTransparent: true,
+          headerStyle: { backgroundColor: "transparent" },
+          contentStyle: { backgroundColor: "transparent" },
+          headerShown: false,
+          headerLargeTitle: true,
+          headerLargeStyle: { backgroundColor: "transparent" },
+          headerLargeTitleShadowVisible: false,
+          headerBackVisible: true,
+        }}
+      >
+        <Stack.Screen name="index" options={{}} />
+      </Stack>
+    </>
   );
 }

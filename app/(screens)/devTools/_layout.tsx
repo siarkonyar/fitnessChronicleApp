@@ -1,3 +1,4 @@
+import { OrangeHeaderStatusBar } from "@/components/ui/OrangeHeaderStatusBar";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { Redirect, Slot, useNavigation } from "expo-router";
@@ -21,5 +22,10 @@ export default function DevToolsLayout() {
   // not enough: a deep link could still open this screen in a release build.
   if (!__DEV__) return <Redirect href="/(tabs)" />;
 
-  return <Slot />;
+  return (
+    <>
+      <OrangeHeaderStatusBar />
+      <Slot />
+    </>
+  );
 }

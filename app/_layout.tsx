@@ -19,6 +19,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as Application from "expo-application";
 import "expo-dev-client";
 import { useFonts } from "expo-font";
+import { StatusBar } from "expo-status-bar";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect, useState } from "react";
@@ -145,6 +146,10 @@ function AppSetup() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      {/* The icons for every page in the theme's own colours. It comes before
+          the screens, because the status bar mounted last wins: sign-in and
+          the orange headers ask for light icons. */}
+      <StatusBar style="auto" />
       <Stack screenOptions={SCREEN_OPTIONS}>
         <Stack.Screen name="index" options={INDEX_OPTIONS} />
         <Stack.Screen name="signin" options={SIGNIN_OPTIONS} />
