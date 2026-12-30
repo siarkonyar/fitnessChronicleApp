@@ -65,7 +65,9 @@ export default function ProgramDetailsModal({
   onEdit,
 }: ProgramDetailsModalProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const { keep, onLayout } = useKeepInView(scrollRef);
+  const { keep, onLayout, onSheetChange } = useKeepInView(scrollRef, {
+    isInSheet: true,
+  });
 
   return (
     <OrangeSheet
@@ -74,6 +76,7 @@ export default function ProgramDetailsModal({
       headRight={<HeadPill onPress={onEdit}>Edit</HeadPill>}
       scrollRef={scrollRef}
       onPanelLayout={onLayout}
+      onChange={onSheetChange}
       // This sheet is opened from inside another sheet (ChooseProgram). The
       // default "switch" behaviour minimizes that parent, which can unmount it
       // and take this sheet's portal down with it. "push" leaves it untouched.

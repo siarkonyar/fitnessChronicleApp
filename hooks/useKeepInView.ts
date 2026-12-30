@@ -18,6 +18,11 @@ export interface KeepInViewOptions {
   bottomInset?: number;
   /** The keyboard covers the page. A sheet gets smaller instead. */
   isKeyboardOver?: boolean;
+  /**
+   * The page is in a sheet, which takes back any scrolling while it opens.
+   * Nothing is scrolled to before onSheetChange says that it is open.
+   */
+  isInSheet?: boolean;
 }
 
 export interface KeepInView {
@@ -29,6 +34,8 @@ export interface KeepInView {
   keep: (panel: ViewInstance, options: { now: boolean }) => () => void;
   /** For the scroll view. */
   onLayout: (event: LayoutChangeEvent) => void;
+  /** For the sheet around the scroll view, with `isInSheet`. */
+  onSheetChange: (index: number) => void;
 }
 
 const frameOf = (view: Pick<ViewInstance, "measureInWindow">) =>
@@ -68,8 +75,14 @@ export function useKeepInView(
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dueAt = useRef(0);
   const height = useRef(0);
+  const isOpening = useRef(options.isInSheet ?? false);
+  const isWaiting = useRef(false);
 
   const show = async () => {
+    if (isOpening.current) {
+      isWaiting.current = true;
+      return;
+    }
     const panel = panelRef.current;
     const page = scrollRef.current;
     const content = page?.getInnerViewRef();
@@ -92,6 +105,7 @@ export function useKeepInView(
   const stop = () => {
     clearTimeout(timer.current);
     dueAt.current = 0;
+    isWaiting.current = false;
     panelRef.current = null;
   };
 
@@ -123,6 +137,12 @@ export function useKeepInView(
       const isSmaller = nativeEvent.layout.height < height.current;
       height.current = nativeEvent.layout.height;
       if (isSmaller && panelRef.current) showAfter(REST_MS);
+    },
+    onSheetChange: (index) => {
+      isOpening.current = index < 0;
+      if (isOpening.current || !isWaiting.current) return;
+      isWaiting.current = false;
+      if (panelRef.current) showAfter(REST_MS);
     },
   };
 }
