@@ -5,6 +5,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { exerciseNameError } from "@/lib/exerciseForm";
 import { saveExerciseToStorage } from "@/lib/offlineStorage";
 import { Checkbox } from "expo-checkbox";
 import { router } from "expo-router";
@@ -23,7 +24,7 @@ export default function Index() {
   const insets = useSafeAreaInsets();
   const theme = useColorScheme() ?? "light";
 
-  const [titleError, setTitleError] = useState(false);
+  const [titleError, setTitleError] = useState<string>();
   const [title, setTitle] = useState("");
   const [sets, setSets] = useState<
     {
@@ -99,9 +100,10 @@ export default function Index() {
   };
 
   const logExercise = async () => {
-    if (!title.trim()) {
-      setTitleError(true);
-      console.warn("Please enter an exercise name");
+    const nameError = exerciseNameError(title, "Please enter an exercise name");
+    if (nameError) {
+      setTitleError(nameError);
+      console.warn(nameError);
       return;
     }
 
@@ -185,9 +187,7 @@ export default function Index() {
       <ThemedView className="px-4 pb-4">
         {titleError ? (
           <>
-            <Text className="text-red-500 mb-2">
-              Please enter an exercise name
-            </Text>
+            <Text className="text-red-500 mb-2">{titleError}</Text>
             <ExerciseNameInput title={title} setTitle={setTitle} />
           </>
         ) : (

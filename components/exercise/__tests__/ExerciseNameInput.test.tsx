@@ -12,6 +12,10 @@ jest.mock("@/lib/firebase/exercise", () => ({
   deleteExerciseName: (name: string) => mockDeleteExerciseName(name),
 }));
 
+jest.mock("@react-native-firebase/firestore", () => ({
+  Timestamp: class {},
+}));
+
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({ handleMutationError: jest.fn() }),
 }));
@@ -128,6 +132,12 @@ test("shows an error under the name", async () => {
 
   expect(screen.getByRole("alert")).toBeTruthy();
   expect(screen.getByText("Enter an exercise name to log it")).toBeTruthy();
+});
+
+test("takes no more than the 100 characters a name can have", async () => {
+  const input = await renderField();
+
+  expect(input.props.maxLength).toBe(100);
 });
 
 test("is set in the large bold title size", async () => {

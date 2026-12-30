@@ -51,10 +51,19 @@ export const SetSchema = z.discriminatedUnion("measure", [
   reps: z.string().optional(),
 }); */
 
+/** The shortest and the longest name an exercise can be stored with. */
+export const MIN_EXERCISE_NAME_LENGTH = 3;
+export const MAX_EXERCISE_NAME_LENGTH = 100;
+
+const ExerciseNameSchema = z
+  .string()
+  .min(MIN_EXERCISE_NAME_LENGTH)
+  .max(MAX_EXERCISE_NAME_LENGTH);
+
 // Zod schema for a fitness log entry
 export const ExerciseLogSchema = z.object({
   date: z.string(), // ISO 8601 date string
-  activity: z.string().min(3).max(100),
+  activity: ExerciseNameSchema,
   caloriesBurned: z.number().int().optional(),
   notes: z.string().max(500).optional(),
   sets: z.array(SetSchema), // Array of exercise sets
@@ -76,7 +85,7 @@ export const DaySchema = z.object({
 });
 
 export const ProgramExerciseSchema = z.object({
-  activity: z.string().min(3).max(100),
+  activity: ExerciseNameSchema,
   notes: z.string().max(500).optional(),
   sets: z.array(SetSchema),
   createdAt: FirestoreTimestampSchema.optional(),

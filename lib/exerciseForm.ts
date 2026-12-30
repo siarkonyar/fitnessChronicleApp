@@ -1,7 +1,12 @@
 import { getTodayString } from "@/lib/dateUtils";
 import type { SetType } from "@/lib/setTypes";
 import { SET_UNITS, type Measure } from "@/lib/setValues";
-import { SetSchema, type ExerciseLogSchema } from "@/types/types";
+import {
+  MAX_EXERCISE_NAME_LENGTH,
+  MIN_EXERCISE_NAME_LENGTH,
+  SetSchema,
+  type ExerciseLogSchema,
+} from "@/types/types";
 import type { z } from "zod";
 
 export type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
@@ -42,6 +47,27 @@ export const toLoggedSets = (
 /** Names are saved in lower case, so the same exercise is always found. */
 export const toStoredName = (title: string): string =>
   title.trim().toLowerCase();
+
+/** Whether an exercise saved with this name can be read back. */
+export function isValidExerciseName(title: string): boolean {
+  const { length } = toStoredName(title);
+  return (
+    length >= MIN_EXERCISE_NAME_LENGTH && length <= MAX_EXERCISE_NAME_LENGTH
+  );
+}
+
+/** What a form shows below a name it cannot save, or undefined for a good one. */
+export function exerciseNameError(
+  title: string,
+  missingError: string,
+): string | undefined {
+  if (isValidExerciseName(title)) return undefined;
+  const { length } = toStoredName(title);
+  if (length === 0) return missingError;
+  return length < MIN_EXERCISE_NAME_LENGTH
+    ? `Use at least ${MIN_EXERCISE_NAME_LENGTH} letters`
+    : `Use at most ${MAX_EXERCISE_NAME_LENGTH} letters`;
+}
 
 /** What saving the form today stores. */
 export const toExerciseLog = (

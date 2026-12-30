@@ -12,7 +12,11 @@ import {
   SAMPLE_FORM_SETS,
 } from "@/constants/skeletonSamples";
 import type { ExerciseForm } from "@/hooks/useExerciseForm";
-import { toExerciseLog, type ExerciseLog } from "@/lib/exerciseForm";
+import {
+  exerciseNameError,
+  toExerciseLog,
+  type ExerciseLog,
+} from "@/lib/exerciseForm";
 import React, { useRef, useState } from "react";
 import { Alert, Keyboard, View, type ScrollViewInstance } from "react-native";
 
@@ -22,12 +26,12 @@ export interface ExerciseFormPageProps {
   saveLabel: string;
   savingLabel: string;
   /** Shown below the name when it is missing. */
-  nameError: string;
+  missingNameError: string;
   isSaving: boolean;
   /** Turns the button off for a reason of the page's own, besides no sets. */
   canSave?: boolean;
   /**
-   * Called only for a form with a name and at least one set, and not again
+   * Called only for a form with a valid name and at least one set, and not again
    * before its promise settles.
    */
   onSave: (exercise: ExerciseLog) => Promise<void>;
@@ -89,7 +93,7 @@ export default function ExerciseFormPage({
   form,
   saveLabel,
   savingLabel,
-  nameError,
+  missingNameError,
   isSaving,
   canSave = true,
   onSave,
@@ -99,20 +103,21 @@ export default function ExerciseFormPage({
   const scrollRef = useRef<ScrollViewInstance>(null);
   // Two quick taps both arrive before isSaving can turn the button off.
   const isSubmitting = useRef(false);
-  const [isNameMissing, setIsNameMissing] = useState(false);
+  const [nameError, setNameError] = useState<string>();
   const hasSets = form.sets.sets.length > 0;
 
   const scrollToTop = () => scrollRef.current?.scrollTo({ y: 0 });
 
   const changeTitle = (text: string) => {
     form.setTitle(text);
-    setIsNameMissing(false);
+    setNameError(undefined);
   };
 
   const save = async () => {
     if (isSubmitting.current) return;
-    if (!form.title.trim()) {
-      setIsNameMissing(true);
+    const error = exerciseNameError(form.title, missingNameError);
+    if (error) {
+      setNameError(error);
       scrollToTop();
       return;
     }
@@ -145,7 +150,7 @@ export default function ExerciseFormPage({
         <ExerciseNameInput
           title={isLoading ? SAMPLE_EXERCISE_LOGS[0].activity : form.title}
           setTitle={changeTitle}
-          error={isNameMissing ? nameError : undefined}
+          error={nameError}
         />
       </View>
 

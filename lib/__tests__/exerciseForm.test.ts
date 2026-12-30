@@ -1,5 +1,7 @@
 /** Turning an exercise form into a log, and a copied log into a form. */
 import {
+  exerciseNameError,
+  isValidExerciseName,
   measureOf,
   parseCopiedSets,
   toExerciseLog,
@@ -44,6 +46,34 @@ describe("toExerciseLog", () => {
       sets: [{ ...bench, measure: "kg" }],
     });
     expect(ExerciseLogSchema.parse(log)).toEqual(log);
+  });
+});
+
+describe("exercise names", () => {
+  const log = (title: string) => toExerciseLog(title, [bench], "kg");
+
+  test.each([
+    ["", false],
+    ["ab", false],
+    ["  ab  ", false],
+    ["abs", true],
+    ["a".repeat(100), true],
+    [` ${"a".repeat(100)} `, true],
+    ["a".repeat(101), false],
+    // Two characters long once it is in lower case.
+    ["\u0130".repeat(51), false],
+  ])("%j is valid: %s, as when it is read back", (title, isValid) => {
+    expect(isValidExerciseName(title)).toBe(isValid);
+    expect(ExerciseLogSchema.safeParse(log(title)).success).toBe(isValid);
+  });
+
+  test.each([
+    ["  ", "Enter a name"],
+    ["ab", "Use at least 3 letters"],
+    ["abs", undefined],
+    ["a".repeat(101), "Use at most 100 letters"],
+  ])("says what is wrong with %j: %s", (title, error) => {
+    expect(exerciseNameError(title, "Enter a name")).toBe(error);
   });
 });
 

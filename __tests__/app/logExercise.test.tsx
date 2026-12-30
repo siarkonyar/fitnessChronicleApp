@@ -214,6 +214,31 @@ test("asks for a missing name until one is typed", async () => {
   expect(screen.queryByText("Enter an exercise name to log it")).toBeNull();
 });
 
+test.each([
+  ["ab", "Use at least 3 letters"],
+  ["a".repeat(101), "Use at most 100 letters"],
+])("does not log an exercise named %s", async (name, error) => {
+  mockParams = { ...copied, copyActivity: name };
+  await show();
+
+  await fireEvent.press(button("Log exercise"));
+
+  expect(screen.getByText(error)).toBeTruthy();
+  expect(mockAddExerciseLog).not.toHaveBeenCalled();
+});
+
+test.each(["abs", "a".repeat(100)])(
+  "logs an exercise named %s",
+  async (name) => {
+    mockParams = { ...copied, copyActivity: name };
+    await show();
+
+    await fireEvent.press(button("Log exercise"));
+
+    expect(mockAddExerciseLog.mock.calls[0][0].activity).toBe(name);
+  },
+);
+
 test("keeps the form after a failed save, to try again", async () => {
   const logError = jest
     .spyOn(console, "error")

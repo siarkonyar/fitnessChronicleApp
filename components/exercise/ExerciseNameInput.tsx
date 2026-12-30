@@ -8,6 +8,7 @@ import {
   getAllExerciseNames,
 } from "@/lib/firebase/exercise";
 import { toTitleCase } from "@/lib/utils";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/types/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
 import { Keyboard, KeyboardAvoidingView, Platform, View } from "react-native";
@@ -132,6 +133,7 @@ export default function ExerciseNameInput({
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder="Exercise name"
+          maxLength={MAX_EXERCISE_NAME_LENGTH}
         />
         {showSuggestions && saved.length + builtIn.length > 0 && (
           <ExerciseNameSuggestions

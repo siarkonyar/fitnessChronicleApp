@@ -10,6 +10,7 @@ import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOpenCount } from "@/hooks/useOpenCount";
 import { useProgramExerciseForm } from "@/hooks/useProgramExerciseForm";
+import { exerciseNameError } from "@/lib/exerciseForm";
 import type { ProgramExercise } from "@/lib/programForm";
 import React, { useRef, useState } from "react";
 import {
@@ -19,9 +20,6 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-
-/** The shortest name an exercise can be saved with. */
-const MIN_NAME_LENGTH = 3;
 
 interface SheetContentProps {
   /** Counts from 1. */
@@ -90,19 +88,23 @@ function SheetContent({
   const scrollRef = useRef<ScrollViewInstance>(null);
   // The button takes taps until the sheet has slid away.
   const isSaved = useRef(false);
-  const [isNameMissing, setIsNameMissing] = useState(false);
+  const [nameError, setNameError] = useState<string>();
   const { isEditing, sets } = form;
   const canSave = sets.sets.length > 0 && form.hasChanged;
 
   const changeTitle = (title: string) => {
     form.setTitle(title);
-    setIsNameMissing(false);
+    setNameError(undefined);
   };
 
   const save = () => {
     if (isSaved.current) return;
-    if (form.title.trim().length < MIN_NAME_LENGTH) {
-      setIsNameMissing(true);
+    const error = exerciseNameError(
+      form.title,
+      `Enter an exercise name to ${isEditing ? "save" : "add"} it`,
+    );
+    if (error) {
+      setNameError(error);
       scrollRef.current?.scrollTo({ y: 0 });
       return;
     }
@@ -137,11 +139,7 @@ function SheetContent({
         <ExerciseNameInput
           title={form.title}
           setTitle={changeTitle}
-          error={
-            isNameMissing
-              ? `Enter an exercise name to ${isEditing ? "save" : "add"} it`
-              : undefined
-          }
+          error={nameError}
         />
       </View>
       <View className="mt-[20px] pb-[8px]">

@@ -72,7 +72,7 @@ export default function Index() {
       form={form}
       saveLabel="Log exercise"
       savingLabel="Logging..."
-      nameError="Enter an exercise name to log it"
+      missingNameError="Enter an exercise name to log it"
       isSaving={isPending}
       onSave={saveLog}
       copyable

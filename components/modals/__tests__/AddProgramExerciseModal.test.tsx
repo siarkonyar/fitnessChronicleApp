@@ -148,7 +148,6 @@ test("adds it once for two quick taps", async () => {
 
 test("asks for a name until something is typed", async () => {
   await show();
-  await fireEvent.changeText(nameField(), "ab");
   await fireEvent.press(button("Add set"));
 
   await fireEvent.press(button("Add exercise"));
@@ -156,9 +155,36 @@ test("asks for a name until something is typed", async () => {
   expect(screen.getByText(error)).toBeTruthy();
   expect(onSave).not.toHaveBeenCalled();
 
-  await fireEvent.changeText(nameField(), "abs");
+  await fireEvent.changeText(nameField(), "a");
   expect(screen.queryByText(error)).toBeNull();
 });
+
+test.each([
+  ["ab", "Use at least 3 letters"],
+  ["a".repeat(101), "Use at most 100 letters"],
+])("does not add an exercise named %s", async (name, error) => {
+  await show();
+  await fireEvent.changeText(nameField(), name);
+  await fireEvent.press(button("Add set"));
+
+  await fireEvent.press(button("Add exercise"));
+
+  expect(screen.getByText(error)).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+test.each(["abs", "a".repeat(100)])(
+  "adds an exercise named %s",
+  async (name) => {
+    await show();
+    await fireEvent.changeText(nameField(), name);
+    await fireEvent.press(button("Add set"));
+
+    await fireEvent.press(button("Add exercise"));
+
+    expect(onSave.mock.calls[0][0].activity).toBe(name);
+  },
+);
 
 test("opens filled with the exercise being edited, with nothing to save", async () => {
   await show({ initialExercise: bench });
