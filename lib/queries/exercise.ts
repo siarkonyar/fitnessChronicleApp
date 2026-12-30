@@ -4,7 +4,11 @@ import {
   getExerciseLogsByMonth,
   getLatestExercisesByName,
 } from "@/lib/firebase/exercise";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 /*
  * One definition per query, shared by the component that shows the data and
@@ -42,3 +46,16 @@ export const previousSessionsQuery = (name: string) =>
     maxPages: 1,
     select: ({ pages }) => pages[pages.length - 1],
   });
+
+/** Reloads every list that a saved or deleted log of this date can be in. */
+export function invalidateExerciseLists(
+  queryClient: QueryClient,
+  date: string,
+): void {
+  [
+    queryKeys.exerciseLogs.byDate(date),
+    queryKeys.exerciseLogs.byMonth(date.slice(0, 7)),
+    queryKeys.latestExercises.all,
+    queryKeys.labels.prevExercises,
+  ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+}

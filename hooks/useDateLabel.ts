@@ -38,7 +38,9 @@ export function useDateLabel(date: string) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.labelAssignments.all,
       }),
-      queryClient.invalidateQueries({ queryKey: ["labels", "prevExercises"] }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.labels.prevExercises,
+      }),
     ]);
     clearPending(change);
   };

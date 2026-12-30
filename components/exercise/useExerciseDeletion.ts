@@ -1,9 +1,9 @@
-import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { deleteExerciseLog } from "@/lib/firebase/exercise";
 import { deleteOfflineExercise } from "@/lib/offlineStorage";
 import { coverPage } from "@/lib/pageCover";
+import { invalidateExerciseLists } from "@/lib/queries/exercise";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert } from "react-native";
 
@@ -30,12 +30,7 @@ export function useExerciseDeletion(
     onSuccess: () => {
       logEvent("exercise_deleted", {});
 
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byDate(date),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byMonth(date.slice(0, 7)),
-      });
+      invalidateExerciseLists(queryClient, date);
     },
   });
 

@@ -1,11 +1,11 @@
 import ExerciseFormPage from "@/components/exercise/ExerciseFormPage";
-import { queryKeys } from "@/constants/QueryKeys";
 import { useExerciseForm } from "@/hooks/useExerciseForm";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { parseCopiedSets, type ExerciseLog } from "@/lib/exerciseForm";
 import { addExerciseLog } from "@/lib/firebase/exercise";
 import { getDefaultMeasurement } from "@/lib/offlineStorage";
+import { invalidateExerciseLists } from "@/lib/queries/exercise";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -44,15 +44,7 @@ export default function Index() {
       });
 
       // Invalidate queries to refetch data
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byDate(variables.date),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byMonth(variables.date.slice(0, 7)),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.latestExercises.all,
-      });
+      invalidateExerciseLists(queryClient, variables.date);
     },
   });
 

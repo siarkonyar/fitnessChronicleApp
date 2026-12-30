@@ -212,8 +212,9 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
     ["exerciseLogs", getTodayString()],
     ["exerciseLogs", getTodayString().slice(0, 7)],
-    ["exerciseLogs", "log-1"],
     ["latestExercises"],
+    ["labels", "prevExercises"],
+    ["exerciseLogs", "log-1"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
 });

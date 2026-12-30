@@ -166,6 +166,7 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
     ["exerciseLogs", getTodayString()],
     ["exerciseLogs", getTodayString().slice(0, 7)],
     ["latestExercises"],
+    ["labels", "prevExercises"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
   // The page stays below the new one, ready for the next exercise.

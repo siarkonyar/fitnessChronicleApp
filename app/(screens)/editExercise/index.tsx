@@ -5,6 +5,7 @@ import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import type { ExerciseLog } from "@/lib/exerciseForm";
 import { editExerciseLog, getExerciseLogById } from "@/lib/firebase/exercise";
+import { invalidateExerciseLists } from "@/lib/queries/exercise";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -51,17 +52,9 @@ export default function Index() {
         set_count: variables.sets.length,
       });
 
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byDate(variables.date),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.exerciseLogs.byMonth(variables.date.slice(0, 7)),
-      });
+      invalidateExerciseLists(queryClient, variables.date);
       queryClient.invalidateQueries({
         queryKey: queryKeys.exerciseLogs.byId(exerciseId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.latestExercises.all,
       });
     },
   });

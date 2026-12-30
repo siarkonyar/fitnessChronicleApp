@@ -6,6 +6,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Feather } from "@/components/ui/Icons";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
+import { queryKeys } from "@/constants/QueryKeys";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
@@ -31,7 +32,7 @@ export default function TodayLabelCard() {
     isLoading: isPrevLoading,
     error: prevError,
   } = useQuery({
-    queryKey: ["labels", "prevExercises", label?.id],
+    queryKey: [...queryKeys.labels.prevExercises, label?.id],
     queryFn: () => getPrevExercisesFromLabel(label!),
     enabled: !!label,
   });

@@ -238,7 +238,7 @@ test("keeps edit and delete pressable on a card that is also copyable", async ()
   expect(router.push).toHaveBeenCalledTimes(2);
 });
 
-test("deletes a saved log after the alert, and refreshes its day and month", async () => {
+test("deletes a saved log after the alert, and refreshes every list it was in", async () => {
   await show({ deletable: true });
   const invalidate = jest.spyOn(client, "invalidateQueries");
 
@@ -250,14 +250,14 @@ test("deletes a saved log after the alert, and refreshes its day and month", asy
 
   expect(isPageCovered()).toBe(false);
   expect(mockDeleteLog).toHaveBeenCalledWith("log-1");
-  await waitFor(() =>
-    expect(invalidate).toHaveBeenCalledWith({
-      queryKey: queryKeys.exerciseLogs.byMonth("2026-10"),
-    }),
-  );
-  expect(invalidate).toHaveBeenCalledWith({
-    queryKey: queryKeys.exerciseLogs.byDate("2026-10-20"),
-  });
+  await waitFor(() => expect(invalidate).toHaveBeenCalled());
+  expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+    queryKeys.exerciseLogs.byDate("2026-10-20"),
+    queryKeys.exerciseLogs.byMonth("2026-10"),
+    // "Previous sessions", and "Last Session" on Home.
+    queryKeys.latestExercises.all,
+    ["labels", "prevExercises"],
+  ]);
   expect(mockLogEvent).toHaveBeenCalledWith("exercise_deleted", {});
 });
 
