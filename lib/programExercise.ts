@@ -5,7 +5,10 @@ import type { SetType } from "@/lib/setTypes";
 export type WeightUnit = "kg" | "lbs";
 
 /** Saved for a set whose reps were left empty. */
-const DEFAULT_REPS = "1";
+export const DEFAULT_REPS = "1";
+
+/** Nothing was filled in. The number field turns to 0 when it is left empty. */
+export const hasNoReps = (reps: string): boolean => /^0*$/.test(reps);
 
 interface SetValues {
   setType: SetType;
@@ -23,7 +26,7 @@ export const toProgramExercise = (
   sets: sets.map(({ setType, reps }) => ({
     measure,
     setType,
-    reps: reps || DEFAULT_REPS,
+    reps: hasNoReps(reps) ? DEFAULT_REPS : reps,
   })),
 });
 

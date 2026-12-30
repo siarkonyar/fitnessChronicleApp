@@ -6,7 +6,13 @@ import {
   createTestQueryClient,
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import React from "react";
 
 let mockMeasure: "kg" | "lbs" = "kg";
@@ -173,6 +179,34 @@ test("saves an edited exercise in the unit it had", async () => {
     activity: "bench press",
     sets: [bench.sets[0], { ...bench.sets[1], reps: "6" }],
   });
+});
+
+test("saves 1 rep for a field that was left empty, and shows it", async () => {
+  await show({ initialExercise: bench });
+  await fireEvent.press(closedSets()[1]);
+  await fireEvent(screen.getByLabelText("Reps"), "focus");
+  await fireEvent(screen.getByLabelText("Reps"), "blur");
+  await fireEvent.press(closedSets()[0]);
+  await settle();
+
+  // Its mark, as the first normal set, and its reps.
+  expect(within(closedSets()[0]).getAllByText("1")).toHaveLength(2);
+  await fireEvent.press(button("Save changes"));
+
+  expect(onSave).toHaveBeenCalledWith({
+    ...bench,
+    sets: [bench.sets[0], { ...bench.sets[1], reps: "1" }],
+  });
+});
+
+test("saves 1 rep also when the emptied set is still open", async () => {
+  await show({ initialExercise: bench });
+  await fireEvent.press(closedSets()[1]);
+  await fireEvent(screen.getByLabelText("Reps"), "focus");
+  await fireEvent(screen.getByLabelText("Reps"), "blur");
+  await fireEvent.press(button("Save changes"));
+
+  expect(onSave.mock.calls[0][0].sets[1]).toMatchObject({ reps: "1" });
 });
 
 test("asks for the name again when an edited one was cleared", async () => {

@@ -97,3 +97,17 @@ test("gives an exercise without reps one rep in the default unit", async () => {
     sets: [{ measure: "lbs", setType: "normal", reps: "1" }],
   });
 });
+
+test("shows a set left at 0 reps with the 1 it is saved with, once it closes", async () => {
+  const { result } = await renderForm(ROW);
+  await act(async () => result.current.sets.openSet(1));
+
+  // Left alone while it is open: this may be the start of a number.
+  await act(async () => result.current.sets.updateSet(1, { reps: "0" }));
+  expect(result.current.sets.sets[1].reps).toBe("0");
+  expect(result.current.exercise.sets[1]).toMatchObject({ reps: "1" });
+
+  await act(async () => result.current.sets.openSet(0));
+  expect(result.current.sets.sets[1].reps).toBe("1");
+  expect(result.current.sets.sets[0].reps).toBe("12-15");
+});

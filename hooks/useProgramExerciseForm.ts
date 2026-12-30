@@ -5,6 +5,8 @@ import {
 } from "@/hooks/useExerciseSets";
 import { getDefaultMeasurement } from "@/lib/offlineStorage";
 import {
+  DEFAULT_REPS,
+  hasNoReps,
   toProgramExercise,
   weightUnitOf,
   type WeightUnit,
@@ -41,6 +43,12 @@ export function useProgramExerciseForm(
   );
   const [defaultMeasure, setDefaultMeasure] = useState<WeightUnit>("kg");
   const sets = useExerciseSets(original?.sets);
+
+  // A set left without reps shows what it is saved with. The open one is left
+  // alone, because its 0 may be the start of a number.
+  sets.sets
+    .filter(({ id, reps }) => id !== sets.openId && hasNoReps(reps))
+    .forEach(({ id }) => sets.updateSet(id, { reps: DEFAULT_REPS }));
 
   useEffect(() => {
     getDefaultMeasurement().then(setDefaultMeasure);

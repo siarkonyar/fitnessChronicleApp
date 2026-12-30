@@ -26,14 +26,25 @@ test("saves the name in lower case and sets with reps but no weight", () => {
   expect(ProgramExerciseSchema.safeParse(exercise).success).toBe(true);
 });
 
-test("saves reps that were left empty as 1", () => {
+// The number field turns to 0 when it is left empty.
+test.each(["", "0", "00"])("saves reps left at %j as 1", (reps) => {
   const { sets } = toProgramExercise(
     "row",
-    [{ setType: "normal", value: "0", reps: "" }],
+    [{ setType: "normal", value: "0", reps }],
     "kg",
   );
 
   expect(sets).toStrictEqual([{ measure: "kg", setType: "normal", reps: "1" }]);
+});
+
+test.each(["10", "0-5"])("keeps %s reps", (reps) => {
+  const { sets } = toProgramExercise(
+    "row",
+    [{ setType: "normal", value: "0", reps }],
+    "kg",
+  );
+
+  expect(sets).toMatchObject([{ reps }]);
 });
 
 test.each([
