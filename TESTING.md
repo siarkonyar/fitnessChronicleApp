@@ -21,7 +21,7 @@ The original audit totals included five expected-failing regressions; app integr
 
 App coverage of `lib/`, `hooks/`, `context/`, `constants/`, and `types/`: **97.97% lines, 95.19% statements, 89.40% branches, 98.33% functions**. These figures exclude test helpers and do not measure screens/components, server code, native modules, or correctness. Expected-failing tests also contribute coverage. No arbitrary coverage threshold was introduced.
 
-App and server TypeScript checks passed. Lint passed with two pre-existing warnings in `components/ErrorBoundary.tsx` and `components/cards/LabelCard.tsx`. Server build and both emulator suites passed. Local verification used Node 24; committed CI selects the server's Node 22 target and Java 21. The new workflow itself has not been executed on GitHub.
+App and server TypeScript checks passed. Lint passed with one pre-existing warning in `components/ErrorBoundary.tsx`. Server build and both emulator suites passed. Local verification used Node 24; committed CI selects the server's Node 22 target and Java 21. The new workflow itself has not been executed on GitHub.
 
 ## Coverage reviewed and strengthened
 
