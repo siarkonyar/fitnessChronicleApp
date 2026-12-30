@@ -25,6 +25,7 @@ import { z } from "zod";
 import { isSameExerciseName } from "../exerciseNames";
 import { getISOWeek, getPreviousWeek } from "../dateUtils";
 import type { QueryResult } from "./firestoreTypes";
+import { readDocuments } from "./readDocuments";
 
 const GetCurrentUserId = () => {
   const user = getAuth().currentUser;
@@ -101,12 +102,11 @@ export const getExerciseLogByDate = async (date: string) => {
   const snapshot: QueryResult = await getDocs(
     query(fitnessLogs(userId), where("date", "==", date)),
   );
-  return snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  return readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 };
 
 export const getExerciseLogsByDateRange = async (
@@ -125,12 +125,11 @@ export const getExerciseLogsByDateRange = async (
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -165,12 +164,11 @@ export const getExerciseLogsByMonth = async (month: string) => {
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -241,12 +239,11 @@ export const getAllExerciseNames = async () => {
 
   const snapshot: QueryResult = await getDocs(exerciseNames(userId));
 
-  const names = snapshot.docs.map((entry) => {
-    return ExerciseNameListWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const names = readDocuments(
+    ExerciseNameListWithIdSchema,
+    snapshot.docs,
+    "exerciseNames",
+  );
 
   return names;
 };
@@ -263,7 +260,9 @@ const MAX_IN_VALUES = 30;
 export const getLatestExercisesByName = async (
   names: readonly string[],
   maxCount = 4,
-) => {
+  /** How many to read for that. More, once some could not be read. */
+  readCount = maxCount,
+): Promise<z.infer<typeof ExerciseLogWithIdSchema>[]> => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
@@ -272,22 +271,23 @@ export const getLatestExercisesByName = async (
       fitnessLogs(userId),
       where("activity", "in", names.slice(0, MAX_IN_VALUES)),
       orderBy("createdAt", "desc"),
-      limit(maxCount),
+      limit(readCount),
     ),
   );
 
-  if (orderedSnapshot.empty) {
-    return [];
-  }
-
-  const logs = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    orderedSnapshot.docs,
+    "fitnessLogs",
   );
 
-  return logs;
+  // Older logs take the place of those that cannot be read. A short answer
+  // would mean that there are no more.
+  const missing = maxCount - logs.length;
+  const mayHaveMore = orderedSnapshot.docs.length >= readCount;
+  return missing > 0 && mayHaveMore
+    ? getLatestExercisesByName(names, maxCount, readCount + missing)
+    : logs.slice(0, maxCount);
 };
 
 /**
@@ -336,11 +336,10 @@ export const syncOfflineExercises = async (exerciseLogs: ExerciseLog[]) => {
     query(fitnessLogs(userId), orderBy("createdAt", "desc"), limit(1)),
   );
 
-  const lastExercise = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
+  const lastExercise = readDocuments(
+    ExerciseLogWithIdSchema,
+    orderedSnapshot.docs,
+    "fitnessLogs",
   );
 
   if (

@@ -94,6 +94,11 @@ export type AnalyticsEventMap = {
   };
   exercise_edited: { measure: ExerciseMeasure; set_count: number };
   exercise_deleted: Record<string, never>;
+  /** Saved documents in a shape this version cannot read. */
+  unreadable_documents_skipped: {
+    collection: "fitnessLogs" | "exerciseNames";
+    count: number;
+  };
 
   // ---- Programs and labels ------------------------------------------------
   program_created: { day_count: number; source: "manual" | "ai" };
