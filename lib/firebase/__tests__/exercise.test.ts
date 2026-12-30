@@ -472,6 +472,21 @@ describe("getLatestExercisesByName", () => {
   });
 });
 
+test("reads older sessions in place of ones that cannot be read", async () => {
+  jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  [1, 2, 3, 4, 5, 6].forEach((day) =>
+    seedDoc(logPath(`d${day}`), {
+      ...makeLog({ activity: "squat" }),
+      ...(day >= 5 && { sets: "broken" }),
+      createdAt: new Date(`2026-06-0${day}T10:00:00Z`),
+    }),
+  );
+
+  const logs = await getLatestExercisesByName("squat", 3);
+  expect(logs.map(({ id }) => id)).toEqual(["d4", "d3", "d2"]);
+  expect(await getLatestExercisesByName("squat", 9)).toHaveLength(4);
+});
+
 describe("deleteExerciseName", () => {
   // ExerciseNameInput passes the suggestion's text, so this deletes by name.
   test("deletes the remembered exercise name and reports it", async () => {

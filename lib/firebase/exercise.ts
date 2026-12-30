@@ -248,7 +248,12 @@ export const getAllExerciseNames = async () => {
 };
 
 /** The newest logs of one exercise, up to maxCount of them. */
-export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
+export const getLatestExercisesByName = async (
+  name: string,
+  maxCount = 4,
+  /** How many to read for that. More, once some could not be read. */
+  readCount = maxCount,
+): Promise<z.infer<typeof ExerciseLogWithIdSchema>[]> => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
@@ -257,13 +262,9 @@ export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
       fitnessLogs(userId),
       where("activity", "==", name),
       orderBy("createdAt", "desc"),
-      limit(maxCount),
+      limit(readCount),
     ),
   );
-
-  if (orderedSnapshot.empty) {
-    return [];
-  }
 
   const logs = readDocuments(
     ExerciseLogWithIdSchema,
@@ -271,7 +272,13 @@ export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
     "fitnessLogs",
   );
 
-  return logs;
+  // Older logs take the place of those that cannot be read. A short answer
+  // would mean that there are no more.
+  const missing = maxCount - logs.length;
+  const mayHaveMore = orderedSnapshot.docs.length >= readCount;
+  return missing > 0 && mayHaveMore
+    ? getLatestExercisesByName(name, maxCount, readCount + missing)
+    : logs.slice(0, maxCount);
 };
 
 /**
