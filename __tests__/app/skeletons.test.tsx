@@ -243,6 +243,7 @@ const profile = (
   </ActiveProgramProvider>
 );
 
+// Create and Edit program are not here: they load nothing before they show.
 const PAGES: [string, React.ReactElement, string][] = [
   ["Home", home, "Log the work"],
   ["Calendar", <CalendarScreen key="calendar" />, "Exercise Log"],
