@@ -40,7 +40,7 @@ jest.mock("../../components/exercise/AddSetCard", () => {
     ),
   };
 });
-jest.mock("@/components/exercise/GetExerciseCard", () => () => null);
+jest.mock("@/components/exercise/ExerciseCard", () => () => null);
 jest.mock("react-native-reanimated", () => {
   const { View } = jest.requireActual("react-native");
   const transition = { easing: () => transition };

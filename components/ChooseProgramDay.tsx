@@ -8,7 +8,7 @@ import { TouchableOpacity, View } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import Card from "./Card";
 import ProgramDayCard from "./cards/ProgramDayCard";
-import GetExerciseCard from "./exercise/GetExerciseCard";
+import ExerciseCard from "./exercise/ExerciseCard";
 import ThemedBottomSheetModal from "./ThemedBottomSheetModal";
 import IconBadge from "./ui/IconBadge";
 import { Feather } from "./ui/Icons";
@@ -115,14 +115,13 @@ export default function ChooseProgramDay() {
 
             {currentExercises.length > 0 ? (
               currentExercises.map((exercise, index) => (
-                <GetExerciseCard
+                <ExerciseCard
                   key={index}
                   exercise={{
                     ...exercise,
                     id: `program-${programDay}-${index}`,
                     date: today,
                   }}
-                  index={index}
                   copyable
                 />
               ))

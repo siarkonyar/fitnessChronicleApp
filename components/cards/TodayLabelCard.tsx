@@ -1,6 +1,6 @@
 import DateLabelAssignment from "@/components/calendar/DateLabelAssignment";
 import Card from "@/components/Card";
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
+import ExerciseCard from "@/components/exercise/ExerciseCard";
 import TextPill from "@/components/TextPill";
 import { ThemedText } from "@/components/ThemedText";
 import { Feather } from "@/components/ui/Icons";
@@ -90,13 +90,8 @@ export default function TodayLabelCard() {
                   timestampToMillis(a.createdAt) -
                   timestampToMillis(b.createdAt),
               )
-              .map((exercise, index) => (
-                <GetExerciseCard
-                  key={exercise.id}
-                  exercise={exercise}
-                  index={index}
-                  copyable
-                />
+              .map((exercise) => (
+                <ExerciseCard key={exercise.id} exercise={exercise} copyable />
               ))
           ) : (
             <View className="items-center py-4 gap-1">

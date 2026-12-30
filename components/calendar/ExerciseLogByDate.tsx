@@ -1,4 +1,4 @@
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
+import ExerciseCard from "@/components/exercise/ExerciseCard";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
@@ -146,12 +146,7 @@ export default function ExerciseLogByDate({
                   timestampToMillis(b.createdAt),
               )
               .map((log, index) => (
-                <GetExerciseCard
-                  key={index}
-                  exercise={log}
-                  index={index}
-                  copyable
-                />
+                <ExerciseCard key={index} exercise={log} copyable />
               ))}
           </ThemedView>
         ) : (

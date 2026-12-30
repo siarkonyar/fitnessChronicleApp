@@ -1,5 +1,5 @@
 import { Button } from "@/components/Button";
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
+import ExerciseCard from "@/components/exercise/ExerciseCard";
 import MyIcon from "@/components/LogoIcon";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -234,11 +234,10 @@ export default function OfflineScreen() {
                   <ThemedText type="subtitle" className="mb-4 text-center">
                     {formatDateForDisplay(date)}
                   </ThemedText>
-                  {sortedExercises.map((log, idx) => (
-                    <GetExerciseCard
+                  {sortedExercises.map((log) => (
+                    <ExerciseCard
                       key={log.id}
                       exercise={log as any}
-                      index={idx}
                       deletable
                       offline={loadOfflineExercises}
                     />

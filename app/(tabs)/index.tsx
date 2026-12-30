@@ -4,7 +4,7 @@ import TodayLabelCard from "@/components/cards/TodayLabelCard";
 import ChooseProgram from "@/components/ChooseProgram";
 import ChooseProgramDay from "@/components/ChooseProgramDay";
 import StreakDisplay from "@/components/display/StreakDisplay";
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
+import ExerciseCard from "@/components/exercise/ExerciseCard";
 import MyIcon from "@/components/LogoIcon";
 import ShareDayModal, {
   ShareDayModalRef,
@@ -187,10 +187,9 @@ export default function HomeScreen() {
                         timestampToMillis(b.createdAt),
                     )
                     .map((log, index) => (
-                      <GetExerciseCard
+                      <ExerciseCard
                         key={index}
                         exercise={log}
-                        index={index}
                         deletable
                         editable
                       />

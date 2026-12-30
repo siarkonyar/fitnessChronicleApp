@@ -9,7 +9,7 @@ import { formatDateAsString } from "@/lib/dateUtils";
 import { getLatestExercisesByName } from "@/lib/firebase/exercise";
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect } from "react";
-import GetExerciseCard from "./GetExerciseCard";
+import ExerciseCard from "./ExerciseCard";
 
 const MAX_SESSIONS = 4;
 
@@ -47,7 +47,7 @@ export default function PreviousSessions({
         Previous sessions
       </ThemedText>
       {sessions.length > 0 ? (
-        sessions.map((exercise, index) => (
+        sessions.map((exercise) => (
           <ThemedView key={exercise.id} className="flex-col items-end w-full">
             <ThemedText
               lightColor={Colors.light.mutedText}
@@ -56,11 +56,7 @@ export default function PreviousSessions({
             >
               {formatDateAsString(exercise.date)}
             </ThemedText>
-            <GetExerciseCard
-              exercise={exercise}
-              index={index}
-              copyable={copyable}
-            />
+            <ExerciseCard exercise={exercise} copyable={copyable} />
           </ThemedView>
         ))
       ) : (
