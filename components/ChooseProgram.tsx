@@ -16,6 +16,9 @@ import { Pressable, View } from "react-native";
 import { Button } from "./Button";
 import ProgramList from "./lists/ProgramList";
 
+/** Brings the button, which is drawn about 33 high, to a 44 point touch area. */
+const HIT_SLOP = { top: 6, bottom: 6 };
+
 /**
  * The app's tinted icon badge. Its tint is see-through, so on the orange head
  * it gets the sheet colour it is made for underneath, with the same corners.
@@ -120,7 +123,11 @@ export default function ChooseProgram() {
 
   return (
     <>
-      <TintedButton fixedWidth onPress={() => sheetRef.current?.present()}>
+      <TintedButton
+        fixedWidth
+        hitSlop={HIT_SLOP}
+        onPress={() => sheetRef.current?.present()}
+      >
         {activeProgram?.name.toUpperCase() ?? "Choose Program"}
       </TintedButton>
 

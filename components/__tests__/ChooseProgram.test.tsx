@@ -96,6 +96,18 @@ beforeEach(() => {
   );
 });
 
+test("can be touched over 44 points, though it is drawn 33 high", async () => {
+  await render(<ChooseProgram />, {
+    wrapper: queryWrapper(createTestQueryClient()),
+  });
+
+  let trigger = screen.getAllByText("Choose Program")[0];
+  while (!trigger.props.hitSlop && trigger.parent) trigger = trigger.parent;
+
+  const { top = 0, bottom = 0 } = trigger.props.hitSlop ?? {};
+  expect(33 + top + bottom).toBeGreaterThanOrEqual(44);
+});
+
 test("lists the programs, with none marked and nothing to unselect", async () => {
   await openSheet();
 
