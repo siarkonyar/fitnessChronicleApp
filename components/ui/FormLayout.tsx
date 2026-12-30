@@ -108,6 +108,8 @@ export default function FormLayout({
           }}
           automaticallyAdjustKeyboardInsets={isIos}
           keyboardShouldPersistTaps="handled"
+          // A number keyboard has no key to close it on iOS.
+          keyboardDismissMode={isIos ? "interactive" : "none"}
           nestedScrollEnabled
           showsVerticalScrollIndicator={false}
         >

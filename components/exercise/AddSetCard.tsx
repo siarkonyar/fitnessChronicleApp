@@ -1,3 +1,4 @@
+import { NUMBER_RETURN_KEY } from "@/lib/numberKeyboard";
 import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { ThemedView } from "@/components/ThemedView";
@@ -159,7 +160,7 @@ export const AddSetCard: React.FC<Props> = ({
                           if (!reps) onRepsChange(id, "0");
                         }}
                         keyboardType="decimal-pad"
-                        returnKeyType="done"
+                        returnKeyType={NUMBER_RETURN_KEY}
                         blurOnSubmit
                         onSubmitEditing={() => Keyboard.dismiss()}
                         maxLength={6}
@@ -202,7 +203,7 @@ export const AddSetCard: React.FC<Props> = ({
                           if (!value) onValueChange(id, "0");
                         }}
                         keyboardType="decimal-pad"
-                        returnKeyType="done"
+                        returnKeyType={NUMBER_RETURN_KEY}
                         onSubmitEditing={() => Keyboard.dismiss()}
                         maxLength={6}
                         className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
@@ -217,7 +218,7 @@ export const AddSetCard: React.FC<Props> = ({
                         if (!value) onValueChange(id, "0");
                       }}
                       keyboardType="decimal-pad"
-                      returnKeyType="done"
+                      returnKeyType={NUMBER_RETURN_KEY}
                       onSubmitEditing={() => Keyboard.dismiss()}
                       maxLength={6}
                       className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"

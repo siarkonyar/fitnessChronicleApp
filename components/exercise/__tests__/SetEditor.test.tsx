@@ -335,3 +335,11 @@ describe("reps that are not one of the ranges", () => {
     expect(screen.getByLabelText("Reps").props.value).toBe("12-15");
   });
 });
+
+// On iOS a named return key adds a bar that takes the taps meant for "Add set".
+test("adds no bar above the number keyboard on iOS", async () => {
+  await renderForm();
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[1]);
+
+  expect(screen.getByLabelText("Weight").props.returnKeyType).toBeUndefined();
+});
