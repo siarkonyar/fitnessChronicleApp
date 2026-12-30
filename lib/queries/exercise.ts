@@ -52,9 +52,17 @@ export function invalidateExerciseLists(
   queryClient: QueryClient,
   date: string,
 ): void {
+  // Also in tabs that are hidden. Otherwise the calendar would first show its
+  // old list when it is opened. A request from before the save is dropped,
+  // because a first load is not started anew by invalidating it.
   [
     queryKeys.exerciseLogs.byDate(date),
     queryKeys.exerciseLogs.byMonth(date.slice(0, 7)),
+  ].forEach((queryKey) => {
+    void queryClient.cancelQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey, refetchType: "all" });
+  });
+  [
     queryKeys.latestExercises.all,
     queryKeys.labels.prevExercises,
   ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
