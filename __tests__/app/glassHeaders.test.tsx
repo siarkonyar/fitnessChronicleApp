@@ -3,6 +3,7 @@ import AIScreen from "@/app/(tabs)/ai/index";
 import CalendarScreen from "@/app/(tabs)/calendar/index";
 import Home from "@/app/(tabs)/index";
 import Profile from "@/app/(tabs)/profile/index";
+import { setMeasuredHeight } from "@/components/ui/__tests__/measureMock";
 import { Colors } from "@/constants/Colors";
 import {
   createTestQueryClient,
@@ -11,7 +12,7 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router, useScrollToTop } from "expo-router";
 import React from "react";
-import { Dimensions, Platform, ScrollView, StyleSheet } from "react-native";
+import { Platform, ScrollView, StyleSheet } from "react-native";
 
 const mockClearChat = jest.fn();
 const mockKeepInView = jest.fn();
@@ -116,24 +117,20 @@ const scrollView = () =>
 const topRoom = () =>
   StyleSheet.flatten(scrollView().props.contentContainerStyle).paddingTop;
 
-const HEADER = 47 + 11 + 32 + 12;
-const HOME_HEADER = HEADER + 18;
-const COACH_HEADER = HEADER + 4 + 24;
+/** Unlike any height that could be worked out from the header's rows. */
+const HEADER = 133;
 
-const PAGES: [string, React.ReactElement, number, number, number][] = [
-  // name, page, header height, room below the header, end covered on iOS
-  ["Home", <Home key="home" />, HOME_HEADER, 20, 83],
-  ["Coach", <AIScreen key="coach" />, COACH_HEADER, 16, 0],
-  ["Calendar", <CalendarScreen key="calendar" />, HEADER, 0, 83],
-  ["Profile", <Profile key="profile" />, HEADER, 21, 83],
+const PAGES: [string, React.ReactElement, number, number][] = [
+  // name, page, room below the header, end covered on iOS
+  ["Home", <Home key="home" />, 20, 83],
+  ["Coach", <AIScreen key="coach" />, 20, 0],
+  ["Calendar", <CalendarScreen key="calendar" />, 16, 83],
+  ["Profile", <Profile key="profile" />, 16, 83],
 ];
 
-// The runner's own text size is twice the normal one.
-const window = Dimensions.get("window");
-beforeAll(() => Dimensions.set({ window: { ...window, fontScale: 1 } }));
-afterAll(() => Dimensions.set({ window }));
-
 beforeEach(() => {
+  // One pixel of the header is above the page.
+  setMeasuredHeight(HEADER + 1);
   mockParams = {};
   mockChat = {
     messages: [],
@@ -152,16 +149,16 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-describe.each(PAGES)("%s", (name, page, headerHeight, room, bottom) => {
+describe.each(PAGES)("%s", (name, page, room, bottom) => {
   test("starts below the header from the first frame, on iOS", async () => {
     await show(page);
 
-    expect(topRoom()).toBe(headerHeight + room);
+    expect(topRoom()).toBe(HEADER + room);
     expect(scrollView().props).toMatchObject({
       contentInsetAdjustmentBehavior: "never",
       contentInset: { bottom },
       automaticallyAdjustsScrollIndicatorInsets: false,
-      scrollIndicatorInsets: { top: headerHeight, bottom },
+      scrollIndicatorInsets: { top: HEADER, bottom },
     });
   });
 
@@ -169,13 +166,14 @@ describe.each(PAGES)("%s", (name, page, headerHeight, room, bottom) => {
     jest.replaceProperty(Platform, "OS", "android");
     await show(page);
 
-    expect(topRoom()).toBe(headerHeight + room);
+    expect(topRoom()).toBe(HEADER + room);
     expect(scrollView().props.contentInset).toBeUndefined();
     expect(scrollView().props.contentInsetAdjustmentBehavior).toBeUndefined();
   });
 
-  test("follows the measured height", async () => {
+  test("follows a header that changes its size later", async () => {
     await show(page);
+    setMeasuredHeight(201);
 
     await fireEvent(screen.getByTestId("glass-header"), "layout", {
       nativeEvent: { layout: { x: 0, y: -1, width: 390, height: 201 } },
@@ -190,32 +188,40 @@ describe.each(PAGES)("%s", (name, page, headerHeight, room, bottom) => {
 
     // The coach has nothing to refresh.
     if (name === "Coach") expect(refreshControl).toBeUndefined();
-    else expect(refreshControl.props.progressViewOffset).toBe(headerHeight);
+    else expect(refreshControl.props.progressViewOffset).toBe(HEADER);
   });
 
   test("returns to the top when its tab is tapped again", async () => {
     await show(page);
 
-    const [ref] = jest.mocked(useScrollToTop).mock.lastCall!;
-    expect(ref.current).toBeInstanceOf(ScrollView);
+    const scrollTo = jest.spyOn(ScrollView.prototype as never, "scrollTo");
+
+    // What the tab bar does with the ref it was given.
+    const scrollable = jest.mocked(useScrollToTop).mock.lastCall![0].current;
+    if (scrollable && "scrollToTop" in scrollable) scrollable.scrollToTop();
+    else expect(scrollable).toBeInstanceOf(ScrollView);
+
+    expect(scrollTo).toHaveBeenCalledTimes(name === "Coach" ? 1 : 0);
   });
 });
 
 test("the coach's page moves up when there is no usage to show", async () => {
   mockChat = { ...mockChat, percentUsed: null, isUsageLoading: true };
   const view = await show(<AIScreen />);
-  expect(topRoom()).toBe(COACH_HEADER + 16);
+  expect(topRoom()).toBe(HEADER + 20);
 
   mockChat = { ...mockChat, isUsageLoading: false };
+  setMeasuredHeight(HEADER + 1 - 24);
   await view.rerender(<AIScreen />);
 
-  expect(topRoom()).toBe(COACH_HEADER - 24 + 16);
+  expect(topRoom()).toBe(HEADER - 24 + 20);
 });
 
 test("the coach's header holds the usage", async () => {
   await show(<AIScreen />);
 
   expect(screen.getByText("37%").props.className).toContain("text-[13px]");
+  expect(screen.getByText("37%").props.className).toContain("font-sans");
   expect(screen.getByRole("header", { name: "Hercule AI" })).toBeTruthy();
 });
 
@@ -245,7 +251,7 @@ test("Home's date is muted, below its title", async () => {
 test("the share bubble knows what the header covers", async () => {
   await show(<Home />);
   expect(mockShareButton).toHaveBeenLastCalledWith(
-    expect.objectContaining({ coveredTop: HOME_HEADER }),
+    expect.objectContaining({ coveredTop: HEADER }),
   );
 
   await show(<CalendarScreen />);

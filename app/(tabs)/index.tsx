@@ -11,7 +11,7 @@ import ShareDayModal, {
 import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { GlassTitle, TITLE_HEIGHT } from "@/components/ui/GlassHeader";
+import { GlassTitle } from "@/components/ui/GlassHeader";
 import { GlassPage } from "@/components/ui/GlassPage";
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
@@ -38,14 +38,8 @@ import {
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 
-/** The date's `leading-[18px]`, at the normal text size. */
-const DATE_HEIGHT = 18;
 /** Between the header and the page's first card. */
 const TOP_GAP = 20;
-
-/** The logo beside the title does not shrink with small text. */
-const headerRows = (fontScale: number) =>
-  TITLE_HEIGHT * Math.max(1, fontScale) + DATE_HEIGHT * fontScale;
 
 function HomeHeader() {
   const theme = useColorScheme() ?? "light";
@@ -105,7 +99,7 @@ export default function HomeScreen() {
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSignal = useDragSignal();
-  const header = useGlassHeader({ rowsHeight: headerRows });
+  const header = useGlassHeader();
   useScrollToTop(scrollRef);
   const { activeProgram, isLoading: isProgramLoading } =
     useActiveProgramContext();

@@ -1,10 +1,14 @@
 import { GlassHeader } from "@/components/ui/GlassHeader";
-import { SkeletonScope } from "@/components/ui/SkeletonScope";
+import {
+  SkeletonMode,
+  SkeletonScope,
+  useSkeletonPulse,
+} from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { BlurTargetView } from "expo-blur";
 import React, { useRef } from "react";
-import { View, type ViewInstance } from "react-native";
+import { Animated, View, type ViewInstance } from "react-native";
 
 interface GlassPageProps {
   /** The rows of the header, such as a GlassTitle. */
@@ -15,6 +19,32 @@ interface GlassPageProps {
   loading?: boolean;
   /** The page. It starts at the top of the screen, behind the header. */
   children: React.ReactNode;
+}
+
+/**
+ * The header's part of the page's skeleton. Only the rows fade: iOS does not
+ * blur inside a view that is partly transparent. The page's own scope
+ * announces the loading.
+ */
+function HeaderRows({
+  loading,
+  children,
+}: {
+  loading: boolean;
+  children: React.ReactNode;
+}) {
+  const opacity = useSkeletonPulse(loading);
+
+  return (
+    <Animated.View
+      style={{ opacity }}
+      pointerEvents={loading ? "none" : "auto"}
+      accessibilityElementsHidden={loading}
+      importantForAccessibility={loading ? "no-hide-descendants" : "auto"}
+    >
+      <SkeletonMode loading={loading}>{children}</SkeletonMode>
+    </Animated.View>
+  );
 }
 
 /**
@@ -35,19 +65,18 @@ export function GlassPage({
   const blurTarget = useRef<ViewInstance>(null);
 
   return (
-    // The colour is here too, so that a skeleton pulses over it.
-    <View className="flex-1" style={{ backgroundColor: background }}>
-      <SkeletonScope loading={loading} fill>
-        <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-          {/* Android blurs what is in the target, not its own background. */}
-          <View className="flex-1" style={{ backgroundColor: background }}>
+    <View className="flex-1">
+      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+        {/* Android blurs what is in the target, not its own background. */}
+        <View className="flex-1" style={{ backgroundColor: background }}>
+          <SkeletonScope loading={loading} fill>
             {children}
-          </View>
-        </BlurTargetView>
-        <GlassHeader blurTarget={blurTarget} onHeightChange={onHeaderHeight}>
-          {header}
-        </GlassHeader>
-      </SkeletonScope>
+          </SkeletonScope>
+        </View>
+      </BlurTargetView>
+      <GlassHeader blurTarget={blurTarget} onHeightChange={onHeaderHeight}>
+        <HeaderRows loading={loading}>{header}</HeaderRows>
+      </GlassHeader>
     </View>
   );
 }

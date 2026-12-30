@@ -33,6 +33,9 @@ import {
 } from "react-native";
 import { Calendar } from "react-native-calendars";
 
+/** Between the header and the calendar. */
+const TOP_GAP = 16;
+
 export default function CalendarScreen() {
   const today = new Date().toLocaleDateString("en-CA");
   const [selectedDate, setSelectedDate] = useState(today);
@@ -128,7 +131,7 @@ export default function CalendarScreen() {
         ref={scrollRef}
         onScrollBeginDrag={dragSignal.emit}
         contentContainerClassName="pb-6"
-        contentContainerStyle={{ paddingTop: header.height }}
+        contentContainerStyle={{ paddingTop: header.height + TOP_GAP }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

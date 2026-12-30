@@ -21,6 +21,7 @@ import {
   SAMPLE_EXERCISE_LOGS,
   SAMPLE_LABELS,
 } from "@/constants/skeletonSamples";
+import { setMeasuredHeight } from "@/components/ui/__tests__/measureMock";
 import { ActiveProgramProvider } from "@/context/ActiveProgramContext";
 import {
   createTestQueryClient,
@@ -218,6 +219,7 @@ const show = (page: React.ReactElement) =>
   render(page, { wrapper: queryWrapper(createTestQueryClient()) });
 
 beforeEach(() => {
+  setMeasuredHeight(103);
   holdAnswers();
   mockParams = { exerciseId: "log-1" };
   mockLogs.mockReturnValue(SAMPLE_EXERCISE_LOGS);

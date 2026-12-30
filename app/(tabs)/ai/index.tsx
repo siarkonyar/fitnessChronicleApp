@@ -1,6 +1,6 @@
 import ChatBubble from "@/components/ai/ChatBubble";
 import ChatComposer from "@/components/ai/ChatComposer";
-import CoachHeader, { coachHeaderRows } from "@/components/ai/CoachHeader";
+import CoachHeader from "@/components/ai/CoachHeader";
 import CoachDisclaimer from "@/components/ai/CoachDisclaimer";
 import CoachProgressBubble from "@/components/ai/CoachProgressBubble";
 import ProgramProposalCard from "@/components/ai/ProgramProposalCard";
@@ -20,12 +20,13 @@ import { reconcileProgramLabels } from "@/lib/programLabels";
 import { ProgramSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useScrollToTop } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { z } from "zod";
 
-/** Between the header, the chat and the composer. */
-const CHAT_GAP = 16;
+/** Between the header and the chat, and between the chat and the composer. */
+const TOP_GAP = 20;
+const BOTTOM_GAP = 16;
 
 type Program = z.infer<typeof ProgramSchema>;
 
@@ -36,19 +37,14 @@ export default function AIScreen() {
     sendMessage,
     isSending,
     progress,
-    percentUsed,
-    isUsageLoading,
     sendError,
     isQuotaExhausted,
   } = useChatContext();
-  const hasUsage = percentUsed !== null || isUsageLoading;
-  const header = useGlassHeader({
-    rowsHeight: (fontScale) => coachHeaderRows(fontScale, hasUsage),
-    // The layout already ends the page above the tab bar.
-    bottomInset: 0,
-  });
-  const { followEnd, scrollProps } = useFollowEnd(header.height);
-  useScrollToTop(scrollProps.ref);
+  // The layout already ends the page above the tab bar.
+  const header = useGlassHeader({ bottomInset: 0 });
+  const { followEnd, scrollToTop, scrollProps } = useFollowEnd(header.height);
+  // Not the scroll view itself, or a growing reply would undo the scroll.
+  useScrollToTop(useRef({ scrollToTop }));
 
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
@@ -158,8 +154,8 @@ export default function AIScreen() {
         className="flex-1 px-4"
         contentContainerStyle={{
           flexGrow: 1,
-          paddingTop: header.height + CHAT_GAP,
-          paddingBottom: CHAT_GAP,
+          paddingTop: header.height + TOP_GAP,
+          paddingBottom: BOTTOM_GAP,
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"

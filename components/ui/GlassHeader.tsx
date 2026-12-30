@@ -3,7 +3,7 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { BlurView, type BlurTint } from "expo-blur";
-import React, { type RefObject } from "react";
+import React, { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   Platform,
   StyleSheet,
@@ -16,10 +16,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** The design's 58 above the title, less the 47 of an iPhone's status bar. */
 const TOP_GAP = 11;
-/** The same as the header's `pb-[12px]`. */
-const BOTTOM_PADDING = 12;
-/** One line of a GlassTitle, `leading-[32px]`, at the normal text size. */
-export const TITLE_HEIGHT = 32;
 /**
  * TalkBack reads overlapping siblings from the top one down, and the larger
  * first when they start level. Starting this far above the page, off the
@@ -50,10 +46,6 @@ const FIRST_ANDROID_WITH_BLUR = 31;
 
 const canBlur = () =>
   Platform.OS === "ios" || Number(Platform.Version) >= FIRST_ANDROID_WITH_BLUR;
-
-/** How far a header with rows this high reaches down the page. */
-export const glassHeaderHeight = (topInset: number, rowsHeight: number) =>
-  topInset + TOP_GAP + rowsHeight + BOTTOM_PADDING;
 
 /** Drawn outside the header only, so it does not darken the glass. */
 function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
@@ -117,11 +109,22 @@ export function GlassHeader({
   const theme = useColorScheme() ?? "light";
   const insets = useSafeAreaInsets();
   const { background, cardBackground, text } = Colors[theme];
+  const headerRef = useRef<ViewInstance>(null);
   const hasBlur = canBlur();
   const alpha = hasBlur ? FILL_ALPHA[theme] : FILL_ALPHA_WITHOUT_BLUR;
 
+  // After every render, so that a page and its header change size in the same
+  // frame. The layout event comes too late for that, but it also reports what
+  // changes without a render, such as the text size.
+  useLayoutEffect(() => {
+    const height = headerRef.current?.getBoundingClientRect().height ?? 0;
+    // Nothing is laid out yet, for example in a hidden tab.
+    if (height > 0) onHeightChange(height - READ_FIRST_PX);
+  });
+
   return (
     <View
+      ref={headerRef}
       testID="glass-header"
       className="absolute left-0 right-0 px-[16px] pb-[12px]"
       style={{
@@ -130,7 +133,7 @@ export function GlassHeader({
         boxShadow: shadowOf(theme),
       }}
       onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) =>
-        onHeightChange(layout.y + layout.height)
+        onHeightChange(layout.height - READ_FIRST_PX)
       }
     >
       {hasBlur ? (

@@ -1,23 +1,12 @@
 import UsageBar from "@/components/ai/UsageBar";
 import BetaBadge from "@/components/ui/BetaBadge";
-import { GlassTitle, TITLE_HEIGHT } from "@/components/ui/GlassHeader";
+import { GlassTitle } from "@/components/ui/GlassHeader";
 import { Feather } from "@/components/ui/Icons";
 import { Colors } from "@/constants/Colors";
 import { useChatContext } from "@/context/ChatContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
 import { Pressable, View } from "react-native";
-
-/** The same as the title row's `min-h-[36px]`. */
-const TITLE_ROW_HEIGHT = 36;
-/** The usage bar's `pt-[8px]` and its `leading-[16px]`. */
-const USAGE_PADDING = 8;
-const USAGE_LINE_HEIGHT = 16;
-
-/** The height of the coach's header rows, for useGlassHeader. */
-export const coachHeaderRows = (fontScale: number, hasUsage: boolean) =>
-  Math.max(TITLE_ROW_HEIGHT, TITLE_HEIGHT * fontScale) +
-  (hasUsage ? USAGE_PADDING + USAGE_LINE_HEIGHT * fontScale : 0);
 
 function ClearChatButton() {
   const theme = useColorScheme() ?? "light";

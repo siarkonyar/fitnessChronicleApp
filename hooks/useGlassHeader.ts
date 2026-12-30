@@ -1,20 +1,11 @@
-import { glassHeaderHeight, TITLE_HEIGHT } from "@/components/ui/GlassHeader";
 import { useState } from "react";
-import {
-  Platform,
-  useWindowDimensions,
-  type ScrollViewProps,
-} from "react-native";
+import { Platform, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const titleRow = (fontScale: number) => TITLE_HEIGHT * fontScale;
-
-/** Text is laid out on whole pixels, so it can differ this much from its size. */
-const ROUNDING_PX = 1;
+/** A header with one title, below the status bar, at the normal text size. */
+const ONE_TITLE_HEIGHT = 55;
 
 interface GlassHeaderOptions {
-  /** The height of the header's rows at this text size. By default one title. */
-  rowsHeight?: (fontScale: number) => number;
   /** What covers the end of the scroll view on iOS: by default the tab bar. */
   bottomInset?: number;
 }
@@ -37,29 +28,19 @@ export interface GlassHeaderRoom {
 /**
  * Keeps a page's content clear of its glass header.
  *
- * The first frame uses the height worked out from the insets and the text size,
- * so the page does not jump when the header has been measured. What the
- * measurement adds, such as for a wrapped title, is kept as a correction: the
- * page then moves in the same frame as a header that gains or loses a row.
+ * GlassHeader measures itself before anything is drawn, so the first value is
+ * only a stand-in that should never be seen.
  */
 export function useGlassHeader({
-  rowsHeight = titleRow,
   bottomInset,
 }: GlassHeaderOptions = {}): GlassHeaderRoom {
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
-  const [correction, setCorrection] = useState(0);
-
-  const expected = glassHeaderHeight(insets.top, rowsHeight(fontScale));
-  const height = expected + correction;
+  const [height, setHeight] = useState(insets.top + ONE_TITLE_HEIGHT);
   const bottom = bottomInset ?? insets.bottom;
 
   return {
     height,
-    onHeightChange: (measured) => {
-      if (Math.abs(measured - height) < ROUNDING_PX) return;
-      setCorrection(measured - expected);
-    },
+    onHeightChange: setHeight,
     // Not the automatic insets: the system would add the status bar to the
     // room for the header, and scrollTo ignores them, so 0 would not be the top.
     scrollProps:
