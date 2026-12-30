@@ -199,7 +199,7 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 - Tab pages scroll behind a glass header and start at the top of the screen. Wrap a page in `GlassPage` with a `GlassTitle`, spread `scrollProps` of `useGlassHeader` on its `ScrollView`, and add the hook's `height` to the content's top padding and to `progressViewOffset` of its `RefreshControl`. The header measures itself before the first frame is drawn, so never work its height out from line heights: Android 14 scales large text less than the text size says.
 - That hook sets the insets itself on iOS, tab bar included, because `scrollTo` ignores the automatic ones and they would add the status bar twice. Keep `disableAutomaticContentInsets` on every tab on iOS, and off on Android, where it keeps the page above the bar.
 - Offset 0 is the top of every tab page. Call `useScrollToTop` in each page (the coach passes `scrollToTop` of `useFollowEnd`, which also stops following the reply), and subtract the header's `height` when scrolling to something further down.
-- Android blurs only what is inside a `BlurTargetView`. Keep the header outside its page's target and after it, as `GlassPage` does. Android 11 and older get an almost opaque header without blur.
+- Android blurs only what is inside a `BlurTargetView`. Keep the header outside its page's target and after it, as `GlassPage` does. Android 11 and older get an almost opaque header without blur. expo-blur drops the radius it gets before its target is set, so `GlassHeader` sends the intensity a second time; judge the blur after a cold start, never after a hot reload.
 - Do not use `dark:` classes in tab screens. When the theme changes, NativeWind updates them in hidden tabs too, and React can report an error (seen with exercise rows). Use `Colors[theme]` or one grey that suits both themes.
 - Native tabs mount every tab at launch. Keep `activityEnabled`, which stops hidden tabs from running effects; effects run again each time a tab is opened.
 
@@ -241,7 +241,7 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 
 | File | Subcollection | Responsibility |
 |---|---|---|
-| `exercise.ts` | `fitnessLogs`, `exerciseNames` | CRUD for exercise logs; streak tracking on add; `syncOfflineExercises()` |
+| `exercise.ts` | `fitnessLogs`, `exerciseNames` | CRUD for exercise logs; streak tracking on add; `syncOfflineExercises()`. `addExerciseLog` writes the log, streak, and name in one batch |
 | `label.ts` | `labels`, `dayAssignments` | Workout day labels (e.g. Push/Pull/Legs) and date assignments |
 | `program.ts` | `programs` | Workout program templates |
 | `streaks.ts` | `users` root doc | Weekly streak read/write helpers |
@@ -263,7 +263,7 @@ Day assignments use the local calendar date as the document ID. Assignment and d
 
 Body-weight documents store a `measure` field alongside `weight`. `lib/firebase/weight.ts` converts mixed-unit history to the user's selected unit when reading. Legacy entries without `measure` use the user setting until a unit change tags/converts them in chunk transactions. Keep each value and its unit in the same write; new entries capture the setting transactionally so interrupted conversions and retries remain safe.
 
-Validate domain documents with Zod schemas in `types/types.ts`. Document schemas have `WithId` variants where a Firestore document ID is needed (e.g. `ExerciseLogWithIdSchema`); scalar and settings schemas do not all have one. Server equivalents live in `functions/src/data/schemas.ts` and request/response schemas in `functions/src/types.ts`; keep shared shapes aligned when changing them.
+Validate domain documents with Zod schemas in `types/types.ts`. Document schemas have `WithId` variants where a Firestore document ID is needed (e.g. `ExerciseLogWithIdSchema`); scalar and settings schemas do not all have one. Server equivalents live in `functions/src/data/schemas.ts` and request/response schemas in `functions/src/types.ts`; keep shared shapes aligned when changing them. Read lists of logs with `lib/firebase/readDocuments.ts`: it leaves out a document that cannot be read and reports it, so that one bad log does not hide a whole day.
 
 Query options that more than one component needs live in `lib/queries/`, one file per domain; use them instead of repeating a key and its fetcher. Reuse query keys from `constants/QueryKeys.ts` and invalidate affected queries after mutations. AI usage query options are shared in `lib/ai/aiUsageQuery.ts` so chat, badges, and the settings plan card observe the same cache entry.
 
@@ -313,7 +313,9 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 ### Offline support
 
-`ConnectivityContext` monitors network state via NetInfo. `hooks/useServerErrorHandler.ts` offers navigation to `offline/` after network failures while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
+`ConnectivityContext` monitors network state via NetInfo. `hooks/useServerErrorHandler.ts` offers navigation to `offline/` after network failures while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. Exercises logged in the normal log page do not use that queue. `lib/sendExercises.ts` keeps each one on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
+
+The separate offline screens are not connected to this: `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
 
 ### Reuse the installed app
 
@@ -363,15 +365,18 @@ Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, 
 Use these shared parts for new screens instead of building their look again:
 
 - **Form page:** `FormPage` draws the page's own header, its scrolling content and one button fixed to the bottom. The route's `_layout.tsx` hides the native header. Use `FormLayout` directly for another kind of header, as `AddProgramExerciseModal` does. `TitleInput`, `SectionHeading` and `FieldError` go inside. Log and Edit exercise share `ExerciseFormPage`; Create and Edit program share `ProgramForm`.
-- **Orange sheet:** `OrangeSheet` for a sheet to choose from or look at, with `HeadPill` and `CalendarIcon` in its head. Pass `stackBehavior="push"` to open it above another sheet. A sheet's content is drawn in a portal above the providers of the tab bar, so read `ActiveProgramContext` in the component that renders the sheet and pass the values in. `ChooseLabelSheet` is the one label picker, for days in the calendar and in programs.
-- **Slide:** anything that opens, appears or leaves in place goes in `SlideOpen`, with its margins inside. For a list, `useSlidingRows` keeps a removed row until it has slid shut. `useKeepInView` with `useOpenView` scrolls an opened panel into view.
+- **Orange sheet:** `OrangeSheet` for a sheet to choose from or look at, with `HeadPill` and `CalendarIcon` in its head. Pass `stackBehavior="push"` to open it above another sheet. A sheet's content is drawn in a portal above the providers of the tab bar, so read `ActiveProgramContext` in the component that renders the sheet and pass the values in. `ThemedBottomSheetModal` closes the top sheet on Android's Back button and keeps sheets below the status bar. `ChooseLabelSheet` is the one label picker, for days in the calendar and in programs.
+- **Slide:** anything that opens, appears or leaves in place goes in `SlideOpen`, with its margins inside. For a list, `useSlidingRows` keeps a removed row until it has slid shut. `useKeepInView` with `useOpenView` scrolls an opened panel into view. Keep its `overflow: "scroll"`: with `hidden`, a closed panel measures its content as 0.
 - **Empty card:** `EmptyList` is the placeholder of a card whose list has nothing in it yet, above a secondary `Button` that adds the first item.
 - **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
 - **Buttons:** `IconButton` for edit, delete, cancel, save, copy and select: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
 - **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module. `package.json` keeps `@expo/ui` out of Android builds.
 - **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules. Only the offline log page still uses `AddSetCard` and `MeasurementToggle`.
 
-Exercise names are stored in lower case (`toStoredName`) and shown with `toTitleCase`. Never use `textTransform` on an input, because iOS then changes the text it stores; `ExerciseNameInput` shows title case only while it does not have the focus.
+- **Refresh and leaving:** use `useRefresh` for pull to refresh and `useConfirmLeave` for a form with unsaved input.
+- **Number fields:** pass `NUMBER_RETURN_KEY` as `returnKeyType`. A named key adds a bar on iOS that takes taps meant for the page.
+
+Exercise names are stored in lower case (`toStoredName`) and shown with `toTitleCase`. Old logs may have other capital letters, so compare names with `isSameExerciseName` and query every form from `nameForms` (`lib/exerciseNames.ts`). Never use `textTransform` on an input, because iOS then changes the text it stores; `ExerciseNameInput` shows title case only while it does not have the focus.
 
 A program is deleted only from the Edit program header (`useDeleteProgram`). A day becomes a rest day through the "Rest day" pill in its label sheet. The open form keeps that day's label and exercises, and `toSavedDays` leaves them out when saving.
 
