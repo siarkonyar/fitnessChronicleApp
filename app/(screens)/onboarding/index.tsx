@@ -260,7 +260,8 @@ export default function Onboarding() {
           <Reveal step={3}>
             <FieldLabel>birthday</FieldLabel>
             <View
-              className="flex-row items-center pb-2"
+              // Wraps when very large text does not fit on one line.
+              className="flex-row flex-wrap items-center pb-2"
               style={{
                 borderBottomWidth: 2,
                 borderBottomColor: underlineColor("birthday"),
@@ -269,7 +270,7 @@ export default function Onboarding() {
               <DatePart
                 value={birthDay}
                 placeholder="DD"
-                width="w-11"
+                width="min-w-[48px]"
                 maxLength={2}
                 onFocus={() => setFocused("birthday")}
                 onBlur={() => setFocused(null)}
@@ -284,7 +285,7 @@ export default function Onboarding() {
                 inputRef={monthRef}
                 value={birthMonth}
                 placeholder="MM"
-                width="w-11"
+                width="min-w-[56px]"
                 maxLength={2}
                 onFocus={() => setFocused("birthday")}
                 onBlur={() => setFocused(null)}
@@ -299,7 +300,7 @@ export default function Onboarding() {
                 inputRef={yearRef}
                 value={birthYear}
                 placeholder="YYYY"
-                width="w-20"
+                width="min-w-[80px]"
                 maxLength={4}
                 onFocus={() => setFocused("birthday")}
                 onBlur={() => setFocused(null)}
@@ -509,7 +510,9 @@ function DatePart({
       onBlur={onBlur}
       placeholder={placeholder}
       placeholderTextColor={`${Colors[theme].mutedText}80`}
-      className={`${width} text-2xl font-semibold`}
+      // Android hides a placeholder that is wider than the field, whose own
+      // side padding counts too. A minimum width still grows with large text.
+      className={`${width} px-0 text-2xl font-semibold`}
       keyboardType="number-pad"
       maxLength={maxLength}
     />
