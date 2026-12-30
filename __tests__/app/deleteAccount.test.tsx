@@ -21,7 +21,9 @@ jest.mock("@/lib/firebase/credentials", () => ({
   GOOGLE_PROVIDER_ID: "google.com",
 }));
 jest.mock("@/lib/analytics/client", () => ({ logEvent: jest.fn() }));
-jest.mock("@react-native-async-storage/async-storage", () => ({}));
+jest.mock("@/lib/pendingExercises", () => ({
+  clearStorageOfDeletedAccount: jest.fn(),
+}));
 jest.mock("expo-router", () => ({ router: { back: jest.fn() } }));
 jest.mock("expo-updates", () => ({ reloadAsync: jest.fn() }));
 jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);

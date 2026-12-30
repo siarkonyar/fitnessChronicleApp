@@ -6,6 +6,7 @@ import { Text } from "react-native";
 
 const mockSheet = jest.fn();
 jest.mock("@gorhom/bottom-sheet", () => ({
+  useBottomSheetModal: () => ({ dismiss: jest.fn() }),
   BottomSheetModal: (props: { children: React.ReactNode }) => {
     mockSheet(props);
     return props.children;
