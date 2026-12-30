@@ -146,14 +146,13 @@ test.each(["light", "dark"] as const)("has an orange title in %s", async (theme)
   expect(StyleSheet.flatten(title.props.style).color).toBe(Colors[theme].highlight);
 });
 
-test.each(["light", "dark"] as const)(
-  "swaps the colours, equally transparent, in %s",
-  async (theme) => {
+test.each([
+  ["light", "59"],
+  ["dark", "5E"],
+] as const)(
+  "swaps the colours, with a stronger tint, in %s",
+  async (theme, alpha) => {
     mockTheme = theme;
-    await show();
-    const alpha = String(styleOf("glass-fill").backgroundColor).slice(-2);
-    await screen.unmount();
-
     await render(
       <GlassPage
         tone="highlight"

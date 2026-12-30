@@ -29,8 +29,14 @@ const TOP_GAP = 11;
  */
 const READ_FIRST_PX = 1;
 
-/** Hex alpha suffixes for the colour over the blur. */
-const FILL_ALPHA = { light: "33", dark: "38" } as const;
+/** "page": orange title on the page colour. "highlight": the reverse. */
+export type GlassTone = "page" | "highlight";
+
+/** Hex alpha suffixes for the colour over the blur. Orange needs more to show. */
+const FILL_ALPHA = {
+  page: { light: "33", dark: "38" },
+  highlight: { light: "59", dark: "5E" },
+} as const;
 /** Without a blur the content behind would get in the way of the title. */
 const FILL_ALPHA_WITHOUT_BLUR = "F2";
 
@@ -66,9 +72,6 @@ function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
         { ...drop, color: `${text}1A` },
       ];
 }
-
-/** "page": orange title on the page colour. "highlight": the reverse. */
-export type GlassTone = "page" | "highlight";
 
 const GlassToneContext = createContext<GlassTone>("page");
 
@@ -127,7 +130,7 @@ export function GlassHeader({
   const fill = tone === "highlight" ? highlight : background;
   const headerRef = useRef<ViewInstance>(null);
   const hasBlur = canBlur();
-  const alpha = hasBlur ? FILL_ALPHA[theme] : FILL_ALPHA_WITHOUT_BLUR;
+  const alpha = hasBlur ? FILL_ALPHA[tone][theme] : FILL_ALPHA_WITHOUT_BLUR;
 
   // After every render, so that a page and its header change size in the same
   // frame. The layout event comes too late for that, but it also reports what

@@ -24,4 +24,5 @@ During the first load the glass keeps the page colour, because skeletons show no
 
 ## Consequences
 
+- The orange was too pale at the shared 20% (light) and 22% (dark), so the user had it raised to 35% and 37%. These two headers are therefore a little less transparent; the blur is the same.
 - Home and Coach keep the orange title. Not checked on a device.
