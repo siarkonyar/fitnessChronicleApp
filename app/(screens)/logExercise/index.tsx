@@ -1,4 +1,5 @@
 import ExerciseFormPage from "@/components/exercise/ExerciseFormPage";
+import { queryKeys } from "@/constants/QueryKeys";
 import { useExerciseForm } from "@/hooks/useExerciseForm";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
@@ -45,6 +46,8 @@ export default function Index() {
 
       // Invalidate queries to refetch data
       invalidateExerciseLists(queryClient, variables.date);
+      // The first log of a week also raises the streak.
+      queryClient.invalidateQueries({ queryKey: queryKeys.streak.all });
     },
   });
 

@@ -6,6 +6,8 @@ import {
 } from "@/hooks/__tests__/queryWrapper";
 import { logEvent } from "@/lib/analytics/client";
 import { getTodayString } from "@/lib/dateUtils";
+import { queryKeys } from "@/constants/QueryKeys";
+import { QueryObserver } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -171,11 +173,32 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
     ["exerciseLogs", getTodayString().slice(0, 7)],
     ["latestExercises"],
     ["labels", "prevExercises"],
+    ["streakWeeks"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
   // The page stays below the new one, ready for the next exercise.
   expect(nameField().props.value).toBe("");
   expect(isOff("Log exercise")).toBe(true);
+});
+
+test("reloads a streak that still counted as fresh", async () => {
+  mockParams = copied;
+  const queryClient = client();
+  const getStreak = jest.fn().mockResolvedValueOnce(0).mockResolvedValue(1);
+  const streak = new QueryObserver(queryClient, {
+    queryKey: queryKeys.streak.all,
+    queryFn: getStreak,
+    staleTime: Infinity,
+  });
+  const stop = streak.subscribe(() => undefined);
+  await show(queryClient);
+  expect(streak.getCurrentResult().data).toBe(0);
+
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+
+  expect(streak.getCurrentResult().data).toBe(1);
+  stop();
 });
 
 test("switches the unit without touching the figures", async () => {
