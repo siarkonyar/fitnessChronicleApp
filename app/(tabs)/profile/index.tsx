@@ -77,7 +77,6 @@ export default function Profile() {
   return (
     <GlassPage
       header={<GlassTitle>Profile</GlassTitle>}
-      tone="highlight"
       onHeaderHeight={header.onHeightChange}
       loading={isPageLoading}
     >

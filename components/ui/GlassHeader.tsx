@@ -3,13 +3,7 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { BlurView, type BlurTint } from "expo-blur";
-import React, {
-  createContext,
-  use,
-  useLayoutEffect,
-  useRef,
-  type RefObject,
-} from "react";
+import React, { useLayoutEffect, useRef, type RefObject } from "react";
 import {
   Platform,
   StyleSheet,
@@ -29,14 +23,8 @@ const TOP_GAP = 11;
  */
 const READ_FIRST_PX = 1;
 
-/** "page": orange title on the page colour. "highlight": the reverse. */
-export type GlassTone = "page" | "highlight";
-
-/** Hex alpha suffixes for the colour over the blur. Orange needs more to show. */
-const FILL_ALPHA = {
-  page: { light: "33", dark: "38" },
-  highlight: { light: "59", dark: "5E" },
-} as const;
+/** Hex alpha suffixes for the page colour over the blur. */
+const FILL_ALPHA = { light: "33", dark: "38" } as const;
 /** Without a blur the content behind would get in the way of the title. */
 const FILL_ALPHA_WITHOUT_BLUR = "F2";
 
@@ -73,8 +61,6 @@ function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
       ];
 }
 
-const GlassToneContext = createContext<GlassTone>("page");
-
 interface GlassTitleProps {
   /** With the logo, which stands for the H of Hercule. */
   hasLogo?: boolean;
@@ -90,8 +76,7 @@ export function GlassTitle({
   children,
 }: GlassTitleProps) {
   const theme = useColorScheme() ?? "light";
-  const { highlight, text } = Colors[theme];
-  const color = use(GlassToneContext) === "highlight" ? text : highlight;
+  const color = Colors[theme].highlight;
 
   return (
     <View className="flex-row items-center gap-[3px]">
@@ -113,7 +98,6 @@ interface GlassHeaderProps {
   blurTarget: RefObject<ViewInstance | null>;
   /** Called with how far the header reaches down the page. */
   onHeightChange: (height: number) => void;
-  tone?: GlassTone;
   children: React.ReactNode;
 }
 
@@ -121,16 +105,14 @@ interface GlassHeaderProps {
 export function GlassHeader({
   blurTarget,
   onHeightChange,
-  tone = "page",
   children,
 }: GlassHeaderProps) {
   const theme = useColorScheme() ?? "light";
   const insets = useSafeAreaInsets();
-  const { background, cardBackground, highlight, text } = Colors[theme];
-  const fill = tone === "highlight" ? highlight : background;
+  const { background, cardBackground, text } = Colors[theme];
   const headerRef = useRef<ViewInstance>(null);
   const hasBlur = canBlur();
-  const alpha = hasBlur ? FILL_ALPHA[tone][theme] : FILL_ALPHA_WITHOUT_BLUR;
+  const alpha = hasBlur ? FILL_ALPHA[theme] : FILL_ALPHA_WITHOUT_BLUR;
 
   // After every render, so that a page and its header change size in the same
   // frame. The layout event comes too late for that, but it also reports what
@@ -169,7 +151,7 @@ export function GlassHeader({
         testID="glass-fill"
         pointerEvents="none"
         className="absolute inset-0"
-        style={{ backgroundColor: `${fill}${alpha}` }}
+        style={{ backgroundColor: `${background}${alpha}` }}
       />
       <View
         pointerEvents="none"
@@ -179,7 +161,7 @@ export function GlassHeader({
             theme === "dark" ? `${text}1F` : `${cardBackground}CC`,
         }}
       />
-      <GlassToneContext value={tone}>{children}</GlassToneContext>
+      {children}
     </View>
   );
 }

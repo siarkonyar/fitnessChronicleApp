@@ -1,7 +1,7 @@
 # Use orange glass for the Calendar and Profile headers
 
 - Date: 2026-12-30
-- Status: Accepted
+- Status: Superseded by 2026-12-30-orange-titles-on-all-tab-headers.md
 - Related: 2026-12-30-clearer-glass-headers.md, 2026-12-30-implement-confirmed-designs.md
 
 ## Context

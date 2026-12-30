@@ -1,4 +1,4 @@
-import { GlassHeader, type GlassTone } from "@/components/ui/GlassHeader";
+import { GlassHeader } from "@/components/ui/GlassHeader";
 import {
   SkeletonMode,
   SkeletonScope,
@@ -13,8 +13,6 @@ import { Animated, View, type ViewInstance } from "react-native";
 interface GlassPageProps {
   /** The rows of the header, such as a GlassTitle. */
   header: React.ReactNode;
-  /** The colours of the header: which is the glass and which the title. */
-  tone?: GlassTone;
   /** `onHeightChange` of useGlassHeader. */
   onHeaderHeight: (height: number) => void;
   /** The page is a skeleton, with its header, until its first load is done. */
@@ -58,7 +56,6 @@ function HeaderRows({
  */
 export function GlassPage({
   header,
-  tone,
   onHeaderHeight,
   loading = false,
   children,
@@ -77,12 +74,7 @@ export function GlassPage({
           </SkeletonScope>
         </View>
       </BlurTargetView>
-      <GlassHeader
-        blurTarget={blurTarget}
-        onHeightChange={onHeaderHeight}
-        // A skeleton shows no accent colour.
-        tone={loading ? "page" : tone}
-      >
+      <GlassHeader blurTarget={blurTarget} onHeightChange={onHeaderHeight}>
         <HeaderRows loading={loading}>{header}</HeaderRows>
       </GlassHeader>
     </View>

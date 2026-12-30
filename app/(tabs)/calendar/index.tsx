@@ -123,7 +123,6 @@ export default function CalendarScreen() {
   return (
     <GlassPage
       header={<GlassTitle>Calendar</GlassTitle>}
-      tone="highlight"
       onHeaderHeight={header.onHeightChange}
       loading={isPageLoading}
     >
