@@ -32,6 +32,7 @@ import Animated, {
 import { z } from "zod";
 import { AddSetCard } from "../../../components/exercise/AddSetCard";
 import { getDefaultRepType } from "@/lib/offlineStorage";
+import { toTitleCase } from "@/lib/utils";
 
 type ExerciseLog = z.infer<typeof ExerciseLogSchema>;
 
@@ -104,7 +105,7 @@ export default function Index() {
   const [loadedExercise, setLoadedExercise] = useState<typeof exercise>();
   if (exercise && exercise !== loadedExercise) {
     setLoadedExercise(exercise);
-    setTitle(exercise.activity.toUpperCase());
+    setTitle(toTitleCase(exercise.activity));
     setSets(
       exercise.sets?.map((s, index) => ({
         id: index,

@@ -16,14 +16,12 @@ jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({ handleMutationError: jest.fn() }),
 }));
 
-// The real icon loads its font asynchronously, which only adds act() noise.
-// The stand-in renders its name so a test can press it.
-jest.mock("@expo/vector-icons/MaterialIcons", () => {
-  const { Text: MockText } = jest.requireActual("react-native");
-  return function MockMaterialIcon({ name }: { name: string }) {
-    return <MockText>{`icon:${name}`}</MockText>;
-  };
-});
+// The real icons load their fonts asynchronously, which only adds act() noise.
+jest.mock("@expo/vector-icons", () => ({
+  Feather: () => null,
+  FontAwesome6: () => null,
+}));
+jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);
 
 /** The parent owns the title, as every screen using the field does. */
 function NameField() {
@@ -33,7 +31,7 @@ function NameField() {
 
 async function renderField() {
   await render(<NameField />, { wrapper: queryWrapper(createTestQueryClient()) });
-  const input = screen.getByPlaceholderText("Exercise name...");
+  const input = screen.getByPlaceholderText("Exercise name");
   await fireEvent(input, "focus");
   return input;
 }
@@ -52,40 +50,85 @@ test("suggests saved and built-in names that match what was typed", async () => 
 
   await fireEvent.changeText(input, "arnold");
 
-  expect(await screen.findByText("ARNOLD RAISE")).toBeTruthy();
-  expect(screen.getByText("ARNOLD PRESS")).toBeTruthy();
+  expect(await screen.findByText("Arnold Raise")).toBeTruthy();
+  expect(screen.getByText("Arnold Press")).toBeTruthy();
 });
 
 test("shows no suggestions while the field is empty", async () => {
   await renderField();
 
-  await screen.findByPlaceholderText("Exercise name...");
+  await screen.findByPlaceholderText("Exercise name");
 
-  expect(screen.queryByText("ARNOLD PRESS")).toBeNull();
+  expect(screen.queryByText("Arnold Press")).toBeNull();
 });
 
 test("keeps the list closed after a suggestion is picked", async () => {
   const input = await renderField();
   await fireEvent.changeText(input, "arnold");
-  await screen.findByText("ARNOLD RAISE");
+  await screen.findByText("Arnold Raise");
 
-  await fireEvent.press(screen.getByText("ARNOLD PRESS"));
+  await fireEvent.press(screen.getByText("Arnold Press"));
 
-  expect(screen.getByDisplayValue("ARNOLD PRESS")).toBeTruthy();
-  expect(screen.queryByText("ARNOLD PRESS")).toBeNull();
-  expect(screen.queryByText("ARNOLD RAISE")).toBeNull();
+  expect(screen.getByDisplayValue("Arnold Press")).toBeTruthy();
+  expect(screen.queryByText("Arnold Press")).toBeNull();
+  expect(screen.queryByText("Arnold Raise")).toBeNull();
 });
 
 test("hides a deleted saved name straight away", async () => {
   const input = await renderField();
   await fireEvent.changeText(input, "arnold");
-  await screen.findByText("ARNOLD RAISE");
+  await screen.findByText("Arnold Raise");
 
-  await fireEvent.press(screen.getByText("icon:close"));
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Remove from my exercises" }),
+  );
 
-  expect(screen.queryByText("ARNOLD RAISE")).toBeNull();
-  expect(screen.getByText("ARNOLD PRESS")).toBeTruthy();
+  expect(screen.queryByText("Arnold Raise")).toBeNull();
+  expect(screen.getByText("Arnold Press")).toBeTruthy();
   await waitFor(() =>
     expect(mockDeleteExerciseName).toHaveBeenCalledWith("arnold raise"),
+  );
+});
+
+test("groups the names under their own titles", async () => {
+  const input = await renderField();
+
+  await fireEvent.changeText(input, "arnold");
+
+  expect(await screen.findByText("My exercises")).toBeTruthy();
+  expect(screen.getByText("Suggestions")).toBeTruthy();
+});
+
+test("keeps what is typed as it is typed", async () => {
+  const input = await renderField();
+
+  await fireEvent.changeText(input, "my OWN move");
+
+  expect(screen.getByDisplayValue("my OWN move")).toBeTruthy();
+  expect(screen.getByLabelText("Exercise name").props.autoCapitalize).toBe(
+    "words",
+  );
+});
+
+test("shows an error under the name", async () => {
+  const field = (error?: string) => (
+    <ExerciseNameInput title="" setTitle={jest.fn()} error={error} />
+  );
+  const { rerender } = await render(field(), {
+    wrapper: queryWrapper(createTestQueryClient()),
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  await rerender(field("Enter an exercise name to log it"));
+
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(screen.getByText("Enter an exercise name to log it")).toBeTruthy();
+});
+
+test("is set in the large bold title size", async () => {
+  const input = await renderField();
+
+  expect(input.props.className).toEqual(
+    expect.stringContaining("h-[44px] p-0 text-4xl font-bold"),
   );
 });

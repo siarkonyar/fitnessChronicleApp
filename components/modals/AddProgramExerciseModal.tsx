@@ -4,6 +4,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { getDefaultMeasurement, getDefaultRepType } from "@/lib/offlineStorage";
+import { toTitleCase } from "@/lib/utils";
 import { ProgramExerciseSchema } from "@/types/types";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import React, { useEffect, useState } from "react";
@@ -63,7 +64,7 @@ export default function AddProgramExerciseModal({
   if (visible !== wasVisible) {
     setWasVisible(visible);
     if (visible && initialExercise) {
-      setTitle(initialExercise.activity);
+      setTitle(toTitleCase(initialExercise.activity));
       setSets(
         initialExercise.sets.map((set, index) => ({
           id: index,

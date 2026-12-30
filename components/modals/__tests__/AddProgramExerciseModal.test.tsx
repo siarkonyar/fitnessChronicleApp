@@ -61,19 +61,19 @@ function modal(props: { visible: boolean; initialExercise?: typeof bench }) {
 test("opens filled with the exercise being edited", async () => {
   await render(modal({ visible: true, initialExercise: bench }));
 
-  expect(await screen.findByText("title:bench press")).toBeTruthy();
+  expect(await screen.findByText("title:Bench Press")).toBeTruthy();
   expect(screen.getByText("set:warmup:10")).toBeTruthy();
   expect(screen.getByText("set:normal:8")).toBeTruthy();
 });
 
 test("fills again from the next exercise each time it reopens", async () => {
   const view = await render(modal({ visible: true, initialExercise: bench }));
-  await screen.findByText("title:bench press");
+  await screen.findByText("title:Bench Press");
 
   await view.rerender(modal({ visible: false, initialExercise: bench }));
   await view.rerender(modal({ visible: true, initialExercise: squat }));
 
-  expect(await screen.findByText("title:squat")).toBeTruthy();
+  expect(await screen.findByText("title:Squat")).toBeTruthy();
   expect(screen.getByText("set:normal:5")).toBeTruthy();
 });
 

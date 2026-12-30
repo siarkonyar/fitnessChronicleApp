@@ -75,7 +75,7 @@ test("fills the form from the loaded exercise", async () => {
 
   await render(<EditExercise />, { wrapper: queryWrapper(createTestQueryClient()) });
 
-  expect(await screen.findByText("title:BENCH PRESS")).toBeTruthy();
+  expect(await screen.findByText("title:Bench Press")).toBeTruthy();
   expect(screen.getByText("set:80x5")).toBeTruthy();
   expect(screen.getByText("set:85x3")).toBeTruthy();
 });

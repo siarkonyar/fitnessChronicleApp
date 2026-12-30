@@ -8,6 +8,7 @@ import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { addExerciseLog } from "@/lib/firebase/exercise";
 import { getDefaultMeasurement, getDefaultRepType } from "@/lib/offlineStorage";
+import { toTitleCase } from "@/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -57,7 +58,7 @@ export default function Index() {
   });
 
   const [titleError, setTitleError] = useState(false);
-  const [title, setTitle] = useState(copyActivity ?? "");
+  const [title, setTitle] = useState(toTitleCase(copyActivity ?? ""));
   const [sets, setSets] = useState<
     {
       id: number;
