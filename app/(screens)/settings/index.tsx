@@ -43,6 +43,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   TouchableOpacity,
   View,
@@ -108,11 +109,9 @@ export default function Settings() {
 
   const handleHapticsToggle = async (value: boolean) => {
     setHapticsEnabled(value);
-    // Logged before the reload below, which tears the JS context down and
-    // would take an unsent event with it.
     logEvent("settings_changed", { setting: "haptics", value: String(value) });
+    // The tab bar reads it on every tap.
     await saveHapticsEnabled(value);
-    await Updates.reloadAsync();
   };
 
   const handleDefaultRepTypeToggle = async (value: boolean) => {
@@ -473,16 +472,21 @@ export default function Settings() {
           </ThemedText>
 
           <SectionCard>
-            <View className="flex-row items-center px-4 py-4">
-              <IconBox name="vibration" color={Colors[theme].highlight} />
-              <ThemedText className="flex-1 text-base ml-3">Haptics</ThemedText>
-              <ThemedSwitch
-                value={hapticsEnabled}
-                onValueChange={handleHapticsToggle}
-              />
-            </View>
+            {/* Only the tab bar has haptics, and only on iOS. */}
+            {Platform.OS === "ios" && (
+              <>
+                <View className="flex-row items-center px-4 py-4">
+                  <IconBox name="vibration" color={Colors[theme].highlight} />
+                  <ThemedText className="flex-1 text-base ml-3">Haptics</ThemedText>
+                  <ThemedSwitch
+                    value={hapticsEnabled}
+                    onValueChange={handleHapticsToggle}
+                  />
+                </View>
 
-            <RowDivider />
+                <RowDivider />
+              </>
+            )}
 
             <View className="flex-row px-4 py-4">
               <View className="justify-center">

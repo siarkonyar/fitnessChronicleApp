@@ -1,4 +1,5 @@
 import ExerciseFormPage from "@/components/exercise/ExerciseFormPage";
+import { useConfirmLeave } from "@/hooks/useConfirmLeave";
 import { useExerciseForm } from "@/hooks/useExerciseForm";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
@@ -23,6 +24,8 @@ export default function Index() {
   }));
   const form = useExerciseForm(copied);
   const { setMeasure } = form;
+
+  useConfirmLeave(form.sets.sets.length > 0 && form.differsFrom(copied));
 
   useEffect(() => {
     // Copied sets bring their own unit.

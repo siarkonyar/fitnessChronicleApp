@@ -25,7 +25,9 @@ jest.mock("@/lib/firebase/exercise", () => ({
   getLatestExercisesByName: () => mockGetLatest(),
   getAllExerciseNames: () => Promise.resolve([]),
 }));
+const mockPreventRemove = jest.fn();
 jest.mock("expo-router", () => ({
+  usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args),
   useLocalSearchParams: () => ({ exerciseId: "log-1" }),
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
@@ -280,4 +282,17 @@ test("lists the previous sessions without offering to copy them", async () => {
   expect(await screen.findByText("Previous sessions")).toBeTruthy();
   expect(await screen.findByText("80 kg")).toBeTruthy();
   expect(screen.queryByText("Copy", { includeHiddenElements: true })).toBeNull();
+});
+
+test("asks before it is left with changes, until they are saved", async () => {
+  await show();
+  const asks = () => mockPreventRemove.mock.lastCall[0];
+  expect(asks()).toBe(false);
+
+  await fireEvent.press(button("Lbs"));
+  expect(asks()).toBe(true);
+
+  await fireEvent.press(button("Save changes"));
+  await settle();
+  expect(asks()).toBe(false);
 });

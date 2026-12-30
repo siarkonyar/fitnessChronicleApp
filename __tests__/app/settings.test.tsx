@@ -1,4 +1,7 @@
 /** Settings profile rows: each edit starts from the stored profile. */
+import { saveHapticsEnabled } from "@/lib/offlineStorage";
+import { reloadAsync } from "expo-updates";
+import { Platform } from "react-native";
 import Settings from "@/app/(screens)/settings";
 import { createTestQueryClient, queryWrapper } from "@/hooks/__tests__/queryWrapper";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -140,4 +143,25 @@ test("hides Developer Tools in a release build", async () => {
   await renderSettings();
 
   expect(screen.queryByText("Developer Tools")).toBeNull();
+});
+
+describe("Haptics", () => {
+  test("is saved without reloading the app", async () => {
+    await renderSettings();
+    const [haptics] = screen.getAllByRole("switch");
+
+    await fireEvent(haptics, "valueChange", false);
+
+    expect(saveHapticsEnabled).toHaveBeenCalledWith(false);
+    expect(reloadAsync).not.toHaveBeenCalled();
+  });
+
+  test("is not offered on Android, which has none", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    await renderSettings();
+
+    expect(screen.queryByText("Haptics")).toBeNull();
+    expect(screen.getByText("Fixed Reps")).toBeTruthy();
+    jest.restoreAllMocks();
+  });
 });

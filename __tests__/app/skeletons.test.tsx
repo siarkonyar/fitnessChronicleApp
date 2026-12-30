@@ -177,6 +177,7 @@ jest.mock("expo-router", () => {
     router: { push: jest.fn(), replace: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useScrollToTop: jest.fn(),
+    usePreventRemove: jest.fn(),
     useNavigation: () => mockNavigation,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };

@@ -26,7 +26,9 @@ jest.mock("@/lib/firebase/exercise", () => ({
   getLatestExercisesByName: (name: string) => mockGetLatest(name),
   getAllExerciseNames: () => Promise.resolve([]),
 }));
+const mockPreventRemove = jest.fn();
 jest.mock("expo-router", () => ({
+  usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args),
   useLocalSearchParams: () => mockParams,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
@@ -333,4 +335,36 @@ describe("copying a previous session", () => {
 
     expect(screen.getByText("60")).toBeTruthy();
   });
+});
+
+test("asks before it is left with sets that are not saved", async () => {
+  mockParams = copied;
+  await show();
+  const asks = () => mockPreventRemove.mock.lastCall[0];
+  // Nothing was entered: the copy can be made again.
+  expect(asks()).toBe(false);
+
+  await fireEvent.press(button("Kg"));
+  expect(asks()).toBe(true);
+
+  const repeat = jest.fn();
+  mockPreventRemove.mock.lastCall[1]({ repeat });
+  const [title, , buttons] = alert.mock.lastCall!;
+  expect(title).toBe("Discard your changes?");
+  expect(repeat).not.toHaveBeenCalled();
+  await act(async () =>
+    buttons?.find(({ text }) => text === "Discard")?.onPress?.(),
+  );
+  expect(asks()).toBe(false);
+  expect(repeat).toHaveBeenCalledTimes(1);
+});
+
+test("does not ask after the exercise is saved", async () => {
+  mockParams = copied;
+  await show();
+  await fireEvent.press(button("Kg"));
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+
+  expect(mockPreventRemove.mock.lastCall[0]).toBe(false);
 });
