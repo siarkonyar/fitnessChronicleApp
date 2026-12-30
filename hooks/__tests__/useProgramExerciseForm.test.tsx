@@ -19,6 +19,12 @@ const ROW: ProgramExercise = {
     { measure: "kg", setType: "normal", reps: "9-10" },
   ],
 };
+/** With what the form does not show. */
+const NOTED_ROW: ProgramExercise = {
+  ...ROW,
+  notes: "Slow on the way down",
+  createdAt: new Date(0),
+};
 /** As the coach can make it. */
 const PLANK: ProgramExercise = {
   activity: "plank",
@@ -82,6 +88,33 @@ test("says whether something changed", async () => {
   await act(async () => result.current.setTitle("Seated Row"));
   expect(result.current.hasChanged).toBe(true);
   await act(async () => result.current.setTitle(" barbell Row"));
+  expect(result.current.hasChanged).toBe(false);
+});
+
+test("keeps what it does not show when the sets change", async () => {
+  const { result } = await renderForm(NOTED_ROW);
+  expect(result.current.hasChanged).toBe(false);
+
+  await act(async () => result.current.sets.updateSet(1, { reps: "7-8" }));
+
+  expect(result.current.exercise).toStrictEqual({
+    ...NOTED_ROW,
+    sets: [ROW.sets[0], { ...ROW.sets[1], reps: "7-8" }],
+  });
+});
+
+test("drops the notes of the old exercise when it is renamed", async () => {
+  const { result } = await renderForm(NOTED_ROW);
+
+  await act(async () => result.current.setTitle("Seated Row"));
+  expect(result.current.exercise).toStrictEqual({
+    ...ROW,
+    activity: "seated row",
+    createdAt: NOTED_ROW.createdAt,
+  });
+
+  await act(async () => result.current.setTitle(" barbell Row"));
+  expect(result.current.exercise).toStrictEqual(NOTED_ROW);
   expect(result.current.hasChanged).toBe(false);
 });
 

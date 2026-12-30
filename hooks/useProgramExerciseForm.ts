@@ -55,7 +55,7 @@ export function useProgramExerciseForm(
   }, []);
 
   const measure = weightUnitOf(original) ?? defaultMeasure;
-  const exercise = toProgramExercise(title, sets.sets, measure);
+  const exercise = toProgramExercise(title, sets.sets, measure, original);
   // Compared with what the form first showed, not with the original: a set
   // without reps opens with one rep, which is not a change by the user.
   const unchanged =
@@ -64,6 +64,7 @@ export function useProgramExerciseForm(
       original.activity,
       original.sets.map(toFormValues),
       measure,
+      original,
     );
 
   return {
