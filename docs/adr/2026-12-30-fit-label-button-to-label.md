@@ -14,12 +14,12 @@ With a label or a rest day, the button fits its content and stands at the start 
 
 ## Alternatives considered
 
-None discussed.
+- Letting the name grow and shrink (`grow shrink`), so one class suits lists and the button: tried first and wrong. React Native keeps Yoga's old stretch behaviour, where a child that grows stretches a row that should fit its content.
 
 ## Changes
 
 - `AssignLabelButton`, so Home, Calendar and the days of the program form all change.
-- `LabelFace` names use `grow shrink` instead of `flex-1`, which has no width of its own. Rows in label lists look the same.
+- `LabelFace` takes `fitsContent`, with which its name only shrinks. Rows in label lists still fill their width.
 
 ## Consequences
 

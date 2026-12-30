@@ -9,15 +9,23 @@ import type { z } from "zod";
 
 interface LabelFaceProps {
   label: Pick<z.infer<typeof LabelSchema>, "label" | "description">;
+  /** The row is as wide as its content, instead of the name filling it. */
+  fitsContent?: boolean;
 }
 
-function Name({ children }: { children: string }) {
+interface NameProps {
+  fitsContent: boolean;
+  children: string;
+}
+
+function Name({ fitsContent, children }: NameProps) {
   const theme = useColorScheme() ?? "light";
 
   return (
     <SkeletonText
-      // Fills a wide row, and still gives a row that fits its content a width.
-      className="grow shrink text-2xl leading-[28px] font-semibold tracking-[-0.72px]"
+      // A name that grows, even from its own width, stretches the row on a
+      // device to all the room there is.
+      className={`${fitsContent ? "shrink" : "flex-1"} text-2xl leading-[28px] font-semibold tracking-[-0.72px]`}
       style={{ color: Colors[theme].text }}
     >
       {children}
@@ -30,7 +38,7 @@ function Name({ children }: { children: string }) {
  * The symbol's box is a little wider than a 26 pixel emoji and has a fixed
  * size, so it does not follow the system font size.
  */
-export function LabelFace({ label }: LabelFaceProps) {
+export function LabelFace({ label, fitsContent = false }: LabelFaceProps) {
   const theme = useColorScheme() ?? "light";
 
   return (
@@ -43,12 +51,12 @@ export function LabelFace({ label }: LabelFaceProps) {
       >
         {label.label}
       </SkeletonText>
-      <Name>{label.description}</Name>
+      <Name fitsContent={fitsContent}>{label.description}</Name>
     </>
   );
 }
 
-/** Stands where a label would, for the rest day of a program. */
+/** Stands where a label would, for the rest day of a program. Fits its row. */
 export function RestDayFace() {
   const theme = useColorScheme() ?? "light";
 
@@ -57,7 +65,7 @@ export function RestDayFace() {
       <View className="w-[40px] mr-[12px] items-center">
         <Feather name="moon" size={24} color={Colors[theme].highlight} />
       </View>
-      <Name>Rest day</Name>
+      <Name fitsContent>Rest day</Name>
     </>
   );
 }

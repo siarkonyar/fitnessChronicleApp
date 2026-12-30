@@ -63,7 +63,7 @@ export default function AssignLabelButton({
     face = <RestDayFace />;
     says = "Rest day, change label";
   } else if (label) {
-    face = <LabelFace label={label} />;
+    face = <LabelFace label={label} fitsContent />;
     says = `${label.description}, change label`;
   }
 

@@ -146,8 +146,11 @@ test("is only as wide as the label it shows", async () => {
   await show();
 
   expect(button("Push, change label").props.className).toContain("self-start");
-  // A basis of 0, as flex-1 has, would leave the name no width.
-  expect(screen.getByText("Push").props.className).not.toContain("flex-1");
+  // A name that grows would stretch the button on a device.
+  const name = screen.getByText("Push").props.className.split(" ");
+  expect(name).toContain("shrink");
+  expect(name).not.toContain("grow");
+  expect(name).not.toContain("flex-1");
 });
 
 test("shows the choice while it is saved, and takes no other", async () => {
