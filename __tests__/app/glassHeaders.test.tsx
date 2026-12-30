@@ -64,6 +64,9 @@ jest.mock("@/hooks/useKeepInView", () => ({
     return { keep: jest.fn(), onLayout: jest.fn() };
   },
 }));
+jest.mock("@/hooks/usePendingExercises", () => ({
+  usePendingExercises: () => [],
+}));
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({
     handleQueryError: jest.fn(),

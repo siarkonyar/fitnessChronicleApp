@@ -5,6 +5,7 @@ import { isUsingEmulators } from "@/lib/firebase/emulators";
 import { ConnectivityProvider } from "@/context/ConnectivityContext";
 import { useAnalyticsConsent } from "@/hooks/useAnalyticsConsent";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useSendPendingExercises } from "@/hooks/usePendingExercises";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
 import { useSplashHandoff } from "@/hooks/useSplashHandoff";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
@@ -19,6 +20,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as Application from "expo-application";
 import "expo-dev-client";
 import { useFonts } from "expo-font";
+import { StatusBar } from "expo-status-bar";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { PostHogProvider } from "posthog-react-native";
 import React, { useEffect, useState } from "react";
@@ -142,17 +144,21 @@ function AppSetup() {
   // router, which resolves only within the Stack tree below.
   useAnalyticsConsent();
   useScreenTracking();
+  useSendPendingExercises();
   useSplashHandoff();
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      {/* The icons for every page in the theme's own colours. It comes before
+          the screens, because the status bar mounted last wins: sign-in and
+          the orange headers ask for light icons. */}
+      <StatusBar style="auto" />
       <Stack screenOptions={SCREEN_OPTIONS}>
         <Stack.Screen name="index" options={INDEX_OPTIONS} />
         <Stack.Screen name="signin" options={SIGNIN_OPTIONS} />
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(screens)" />
-          <Stack.Screen name="offline" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />
       </Stack>
@@ -174,11 +180,8 @@ const INDEX_OPTIONS = {
   headerStyle: { backgroundColor: "transparent" },
 } as const;
 
-const SIGNIN_OPTIONS = {
-  title: "",
-  headerLargeTitle: false,
-  HeaderTitle: false,
-  headerBackButton: false,
-  headerTransparent: true,
-  headerStyle: { backgroundColor: "transparent" },
-} as const;
+/**
+ * No header at all: a transparent one would lie over the close button of the
+ * preview and take its taps.
+ */
+const SIGNIN_OPTIONS = { headerShown: false } as const;

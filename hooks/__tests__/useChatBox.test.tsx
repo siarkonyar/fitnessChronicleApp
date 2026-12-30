@@ -466,3 +466,23 @@ describe("clearChat", () => {
     expect(result.current.isQuotaExhausted).toBe(true);
   });
 });
+
+test("tells the caller about a message that got no answer, and only then", async () => {
+  mockCallCoach
+    .mockResolvedValueOnce(reply("a"))
+    .mockRejectedValueOnce(new Error("x"));
+  const { result } = await renderChat();
+  const onNotAnswered = jest.fn();
+  const ask = (text: string) =>
+    act(async () => {
+      result.current.sendMessage({ text, source: "composer" }, onNotAnswered);
+    });
+
+  await ask("one");
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  expect(onNotAnswered).not.toHaveBeenCalled();
+
+  await ask("two");
+  await waitFor(() => expect(onNotAnswered).toHaveBeenCalledTimes(1));
+  expect(result.current.messages).toHaveLength(2);
+});

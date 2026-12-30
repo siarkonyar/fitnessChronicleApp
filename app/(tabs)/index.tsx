@@ -5,6 +5,7 @@ import ChooseProgram from "@/components/ChooseProgram";
 import ChooseProgramDay from "@/components/ChooseProgramDay";
 import StreakDisplay from "@/components/display/StreakDisplay";
 import ExerciseCard from "@/components/exercise/ExerciseCard";
+import PendingExercises from "@/components/exercise/PendingExercises";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
@@ -22,6 +23,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useGlassHeader } from "@/hooks/useGlassHeader";
+import { useRefresh } from "@/hooks/useRefresh";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
 import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
@@ -29,7 +31,7 @@ import { labelAssignmentByDateQuery } from "@/lib/queries/label";
 import { streakQuery } from "@/lib/queries/streak";
 import { useQuery } from "@tanstack/react-query";
 import { router, useScrollToTop } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -95,7 +97,7 @@ export default function HomeScreen() {
   const theme = useColorScheme() ?? "light";
   const today = new Date().toLocaleDateString("en-CA");
   const { handleQueryError } = useServerErrorHandler();
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = useRefresh();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSignal = useDragSignal();
@@ -121,11 +123,6 @@ export default function HomeScreen() {
       handleQueryError(error);
     }
   }, [error, handleQueryError]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1500);
-  };
 
   const handleNavigateToExercise = () => {
     router.push("/(screens)/logExercise");
@@ -195,6 +192,7 @@ export default function HomeScreen() {
               ) : (
                 <></>
               )}
+              <PendingExercises date={today} />
               <View className="mt-4 flex-row items-center gap-3">
                 <View className="flex-1">
                   <Button type="primary" onPress={handleNavigateToExercise}>

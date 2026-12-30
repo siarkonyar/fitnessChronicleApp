@@ -16,6 +16,7 @@ jest.mock("expo-router", () => {
       replace: (href: unknown) => mockReplace(href),
     },
     useNavigation: () => ({ setOptions: jest.fn() }),
+    useIsFocused: () => true,
     Slot: () => <MockText>slot</MockText>,
     Redirect: ({ href }: { href: string }) => <MockText>{`redirect:${href}`}</MockText>,
   };
@@ -35,7 +36,6 @@ afterEach(() => {
 test.each([
   ["Onboarding", { pathname: "/(screens)/onboarding", params: { preview: "true" } }],
   ["Sign In", { pathname: "/signin", params: { preview: "true" } }],
-  ["Offline Home", "/offline"],
 ])("opens %s", async (title, href) => {
   await render(<DevTools />);
 

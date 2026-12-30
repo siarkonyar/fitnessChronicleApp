@@ -10,7 +10,7 @@ import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { formatSessionDate } from "@/lib/dateUtils";
-import { toStoredName } from "@/lib/exerciseForm";
+import { toStoredName } from "@/lib/exerciseNames";
 import { previousSessionsQuery, SESSIONS_PER_PAGE } from "@/lib/queries/exercise";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
@@ -63,6 +63,7 @@ function ViewMore({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel="View more"
       accessibilityState={{ disabled: isLoading, busy: isLoading }}
       disabled={isLoading}
       onPress={onPress}

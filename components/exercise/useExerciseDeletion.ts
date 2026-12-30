@@ -1,7 +1,6 @@
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { deleteExerciseLog } from "@/lib/firebase/exercise";
-import { deleteOfflineExercise } from "@/lib/offlineStorage";
 import { coverPage } from "@/lib/pageCover";
 import { invalidateExerciseLists } from "@/lib/queries/exercise";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,14 +11,8 @@ interface LogToDelete {
   date: string;
 }
 
-/**
- * Asks first, then deletes the log. With `offline` the log is one saved on the
- * device, and `offline` tells the list to reload.
- */
-export function useExerciseDeletion(
-  { id, date }: LogToDelete,
-  offline?: () => void,
-): () => void {
+/** Asks first, then deletes the log. */
+export function useExerciseDeletion({ id, date }: LogToDelete): () => void {
   const { handleMutationError } = useServerErrorHandler();
   const queryClient = useQueryClient();
   const deleteExerciseMutation = useMutation({
@@ -50,11 +43,6 @@ export function useExerciseDeletion(
           style: "destructive",
           onPress: async () => {
             uncoverPage();
-            if (offline) {
-              await deleteOfflineExercise(id);
-              offline(); // Notify parent component to refresh
-              return;
-            }
             await deleteExerciseMutation.mutateAsync(id);
           },
         },

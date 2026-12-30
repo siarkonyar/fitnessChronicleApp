@@ -140,9 +140,10 @@ describe("what the rules deliberately leave to the client", () => {
     expect((await db().collection("users").doc(bob.uid).collection("scratch").get()).size).toBe(1);
   });
 
-  test("a user can store a document the app's schema would refuse to read", async () => {
+  test("a user can store a document that the app cannot read", async () => {
     await db().collection("users").doc(bob.uid).collection("fitnessLogs").add({ date: "2026-06-11", activity: "x" });
 
-    await expect(getExerciseLogByDate("2026-06-11")).rejects.toThrow();
+    // It is left out, so that the rest of the day can still be shown.
+    expect(await getExerciseLogByDate("2026-06-11")).toEqual([]);
   });
 });

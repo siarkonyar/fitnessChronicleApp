@@ -13,11 +13,13 @@ import {
 import React from "react";
 
 const mockGetLatest = jest.fn();
+const mockGetNames = jest.fn();
 const mockHandleQueryError = jest.fn();
 
 jest.mock("@/lib/firebase/exercise", () => ({
-  getLatestExercisesByName: (name: string, count: number) =>
-    mockGetLatest(name, count),
+  getLatestExercisesByName: (names: string[], count: number) =>
+    mockGetLatest(names, count),
+  getAllExerciseNames: () => mockGetNames(),
 }));
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({
@@ -29,7 +31,6 @@ jest.mock("@react-native-firebase/firestore", () => ({
   Timestamp: class {},
 }));
 jest.mock("@/lib/analytics/client", () => ({ logEvent: jest.fn() }));
-jest.mock("@/lib/offlineStorage", () => ({}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@expo/vector-icons", () => ({
   Feather: () => null,
@@ -48,9 +49,9 @@ const logsOn = (days: number[], activity = "barbell row") =>
 
 /** Answers as the backend does, with at most as many as asked for. */
 const store = (logs: ReturnType<typeof logsOn>) =>
-  mockGetLatest.mockImplementation((name: string, count: number) =>
+  mockGetLatest.mockImplementation((names: string[], count: number) =>
     Promise.resolve(
-      logs.filter((log) => log.activity === name).slice(0, count),
+      logs.filter((log) => names.includes(log.activity)).slice(0, count),
     ),
   );
 
@@ -62,6 +63,10 @@ const show = (props: { title?: string; onCopy?: jest.Mock } = {}) =>
 const dates = () =>
   screen.queryAllByText(/ December 2025$/).map((node) => node.props.children);
 const viewMore = () => screen.queryByRole("button", { name: "View more" });
+
+beforeEach(() => {
+  mockGetNames.mockResolvedValue([]);
+});
 
 afterEach(() => {
   jest.clearAllMocks();
@@ -78,7 +83,9 @@ test("shows three sessions with their dates, and reads one more", async () => {
     "Sun, 14 December 2025",
   ]);
   expect(viewMore()).toBeTruthy();
-  expect(mockGetLatest.mock.calls).toEqual([["barbell row", 4]]);
+  expect(mockGetLatest.mock.calls).toEqual([
+    [expect.arrayContaining(["barbell row"]), 4],
+  ]);
 });
 
 test("adds three more at a time, until there are none left", async () => {
@@ -88,7 +95,10 @@ test("adds three more at a time, until there are none left", async () => {
   await fireEvent.press(await screen.findByText("View more"));
   expect(await screen.findByText("Wed, 3 December 2025")).toBeTruthy();
   expect(dates()).toHaveLength(6);
-  expect(mockGetLatest).toHaveBeenLastCalledWith("barbell row", 7);
+  expect(mockGetLatest).toHaveBeenLastCalledWith(
+    expect.arrayContaining(["barbell row"]),
+    7,
+  );
 
   await fireEvent.press(await screen.findByText("View more"));
   expect(await screen.findByText("Mon, 1 December 2025")).toBeTruthy();
@@ -145,6 +155,26 @@ test("shows nothing but reports it when the first load fails", async () => {
 
   await waitFor(() => expect(screen.toJSON()).toBeNull());
   expect(mockHandleQueryError).toHaveBeenCalled();
+});
+
+test.each(["Barbell Row", "barbell ROW"])(
+  "finds sessions that were saved as %s",
+  async (stored) => {
+    mockGetNames.mockResolvedValue([{ id: "n1", name: stored }]);
+    store(logsOn([21], stored));
+    await show();
+
+    expect(await screen.findByText("Sun, 21 December 2025")).toBeTruthy();
+  },
+);
+
+test("finds the usual forms when the names cannot be loaded", async () => {
+  jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  mockGetNames.mockRejectedValue(new Error("unavailable"));
+  store(logsOn([21], "Barbell Row"));
+  await show();
+
+  expect(await screen.findByText("Sun, 21 December 2025")).toBeTruthy();
 });
 
 test("offers to copy only where the page takes a copy", async () => {

@@ -9,7 +9,13 @@ import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { useExerciseSets, type SavedSet } from "@/hooks/useExerciseSets";
 import type { Measure } from "@/lib/setValues";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import React from "react";
 
 const mockGetDefaultRepType = jest.fn();
@@ -52,6 +58,11 @@ const SAVED: SavedSet[] = [
   { setType: "normal", value: "60", reps: "9-10" },
   { setType: "normal", value: "62.5", reps: "7-8" },
 ];
+
+/** The hidden text that gives a number's field its width. */
+const widthOf = (index: number) =>
+  screen.getAllByTestId("number-width", { includeHiddenElements: true })[index]
+    .props.children;
 
 interface FormProps {
   saved?: SavedSet[];
@@ -291,4 +302,63 @@ test("is a skeleton while loading", async () => {
 
   expect(readableText(tree)).toEqual([]);
   expect(accentedElements(tree)).toEqual([]);
+});
+
+describe("reps that are not one of the ranges", () => {
+  const EXACT: SavedSet[] = [{ setType: "normal", value: "60", reps: "12" }];
+  const wheel = () => screen.getByRole("adjustable", { name: "Reps" });
+  const column = (reps: string) =>
+    screen
+      .getAllByTestId("wheel-column")
+      .findIndex((item) => within(item).queryByText(reps) !== null);
+
+  test("are selected on the wheel and stay in the form", async () => {
+    await renderForm({ saved: EXACT });
+    await openRow(0);
+
+    expect(wheel().props.accessibilityValue).toEqual({ text: "12" });
+    expect(screen.getByTestId("wheel-selection")).toBeTruthy();
+    expect(column("12")).toBe(column("12–15") + 1);
+  });
+
+  test("can be picked again after another range", async () => {
+    await renderForm({ saved: EXACT });
+    await openRow(0);
+
+    await fireEvent.press(screen.getByText("5–6"));
+    expect(wheel().props.accessibilityValue).toEqual({ text: "5-6" });
+
+    await fireEvent.press(screen.getByText("12"));
+    expect(wheel().props.accessibilityValue).toEqual({ text: "12" });
+  });
+
+  test("a range shows as it is where reps are typed", async () => {
+    mockGetDefaultRepType.mockResolvedValue(true);
+    await renderForm();
+    await openRow(0);
+
+    expect(screen.getByLabelText("Reps").props.value).toBe("12-15");
+  });
+});
+
+// On iOS a named return key adds a bar that takes the taps meant for "Add set".
+test("adds no bar above the number keyboard on iOS", async () => {
+  await renderForm();
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[1]);
+
+  expect(screen.getByLabelText("Weight").props.returnKeyType).toBeUndefined();
+});
+
+test("makes room for the whole number while it is typed", async () => {
+  mockGetDefaultRepType.mockResolvedValue(true);
+  await renderForm();
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[1]);
+
+  await fireEvent.changeText(screen.getByLabelText("Weight"), "102.5");
+  await fireEvent.changeText(screen.getByLabelText("Reps"), "38");
+  expect([widthOf(0), widthOf(1)]).toEqual(["102.5", "38"]);
+
+  // An empty field shows a 0 to type over.
+  await fireEvent.changeText(screen.getByLabelText("Reps"), "");
+  expect(widthOf(1)).toBe("0");
 });

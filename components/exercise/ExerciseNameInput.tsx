@@ -3,10 +3,9 @@ import { FieldError } from "@/components/ui/FieldError";
 import { TitleInput } from "@/components/ui/TitleInput";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import {
-  deleteExerciseName,
-  getAllExerciseNames,
-} from "@/lib/firebase/exercise";
+import { deleteExerciseName } from "@/lib/firebase/exercise";
+import { exerciseNamesQuery } from "@/lib/queries/exercise";
+import { toStoredName } from "@/lib/exerciseNames";
 import { toTitleCase } from "@/lib/utils";
 import { MAX_EXERCISE_NAME_LENGTH } from "@/types/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,10 +41,7 @@ function useNameSuggestions(title: string) {
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
 
-  const { data } = useQuery({
-    queryKey: queryKeys.exerciseNames.all,
-    queryFn: () => getAllExerciseNames(),
-  });
+  const { data } = useQuery(exerciseNamesQuery);
 
   const { mutate: deleteName } = useMutation({
     mutationFn: deleteExerciseName,
@@ -71,10 +67,12 @@ function useNameSuggestions(title: string) {
 
   const saved = useMemo(() => {
     if (search === null || !Array.isArray(data)) return [];
-    const names = data
-      .map((item) => item.name)
-      .filter((name) => !deletedNames.includes(name));
-    return matchNames(names, search);
+    // Old versions kept capital letters, so one name can be stored twice.
+    const names = new Set(data.map((item) => toStoredName(item.name)));
+    return matchNames(
+      [...names].filter((name) => !deletedNames.includes(name)),
+      search,
+    );
   }, [search, data, deletedNames]);
 
   const removeSaved = (name: string) => {

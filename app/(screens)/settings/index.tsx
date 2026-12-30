@@ -17,6 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
+import { isPendingExercisesKey } from "@/lib/pendingExercises";
 import { updateUserProfile } from "@/lib/firebase/user";
 import { userProfileQuery, userSettingsQuery } from "@/lib/queries/user";
 import {
@@ -45,6 +46,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   TouchableOpacity,
   View,
@@ -52,6 +54,13 @@ import {
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+/**
+ * A field in a row has no line height: iOS puts the text at the bottom of the
+ * line, below the icon beside it. "text-base" brings one.
+ */
+const DATE_PART_CLASS_NAME =
+  "text-[16px] text-center border-b px-0 pt-[3px] pb-[2px]";
 
 /** Its own component so that it sits inside the page's skeleton scope. */
 function MeasurementPill({ measurement }: { measurement: "kg" | "lbs" }) {
@@ -111,11 +120,9 @@ export default function Settings() {
 
   const handleHapticsToggle = async (value: boolean) => {
     setHapticsEnabled(value);
-    // Logged before the reload below, which tears the JS context down and
-    // would take an unsent event with it.
     logEvent("settings_changed", { setting: "haptics", value: String(value) });
+    // The tab bar reads it on every tap.
     await saveHapticsEnabled(value);
-    await Updates.reloadAsync();
   };
 
   const handleDefaultRepTypeToggle = async (value: boolean) => {
@@ -250,7 +257,11 @@ export default function Settings() {
     try {
       await signOut();
       queryClient.clear();
-      await AsyncStorage.clear();
+      // Exercises that are not saved online yet wait for this account.
+      const keys = await AsyncStorage.getAllKeys();
+      await AsyncStorage.multiRemove(
+        keys.filter((key) => !isPendingExercisesKey(key)),
+      );
       if (Updates.reloadAsync) {
         await Updates.reloadAsync();
       } else {
@@ -293,7 +304,7 @@ export default function Settings() {
                     onChangeText={setName}
                     placeholder="Your name"
                     placeholderTextColor={Colors[theme].mutedText}
-                    className="flex-1 text-base ml-3"
+                    className="flex-1 text-[16px] p-0 ml-3"
                     maxLength={100}
                     returnKeyType="done"
                     onSubmitEditing={handleSaveName}
@@ -352,7 +363,7 @@ export default function Settings() {
                       }}
                       placeholder="DD"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-7 text-base text-center border-b pb-0.5"
+                      className={`min-w-[32px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={2}
@@ -376,7 +387,7 @@ export default function Settings() {
                       }}
                       placeholder="MM"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-7 text-base text-center border-b pb-0.5"
+                      className={`min-w-[36px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={2}
@@ -398,7 +409,7 @@ export default function Settings() {
                       }}
                       placeholder="YYYY"
                       placeholderTextColor={Colors[theme].mutedText}
-                      className="w-12 text-base text-center border-b pb-0.5"
+                      className={`min-w-[52px] ${DATE_PART_CLASS_NAME}`}
                       style={{ borderBottomColor: Colors[theme].mutedText }}
                       keyboardType="number-pad"
                       maxLength={4}
@@ -481,16 +492,21 @@ export default function Settings() {
           </ThemedText>
 
           <SectionCard>
-            <View className="flex-row items-center px-4 py-4">
-              <IconBox name="vibration" color={Colors[theme].highlight} />
-              <ThemedText className="flex-1 text-base ml-3">Haptics</ThemedText>
-              <ThemedSwitch
-                value={hapticsEnabled}
-                onValueChange={handleHapticsToggle}
-              />
-            </View>
+            {/* Only the tab bar has haptics, and only on iOS. */}
+            {Platform.OS === "ios" && (
+              <>
+                <View className="flex-row items-center px-4 py-4">
+                  <IconBox name="vibration" color={Colors[theme].highlight} />
+                  <ThemedText className="flex-1 text-base ml-3">Haptics</ThemedText>
+                  <ThemedSwitch
+                    value={hapticsEnabled}
+                    onValueChange={handleHapticsToggle}
+                  />
+                </View>
 
-            <RowDivider />
+                <RowDivider />
+              </>
+            )}
 
             <View className="flex-row px-4 py-4">
               <View className="justify-center">

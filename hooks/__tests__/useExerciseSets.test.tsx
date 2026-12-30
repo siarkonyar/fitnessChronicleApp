@@ -49,6 +49,12 @@ test("fills in what a saved set does not have", async () => {
   ]);
 });
 
+test("shows a number that was saved empty as 0", async () => {
+  const result = await renderSets([{ setType: "normal", value: "", reps: "" }]);
+
+  expect(result.current.sets).toMatchObject([{ value: "0", reps: "0" }]);
+});
+
 test("adds a normal set of 0 with 1 rep and opens it", async () => {
   const result = await renderSets(SAVED);
 

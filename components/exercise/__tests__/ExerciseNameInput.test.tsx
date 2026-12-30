@@ -94,6 +94,22 @@ test("hides a deleted saved name straight away", async () => {
   );
 });
 
+test("shows a name stored with different capital letters once", async () => {
+  mockGetAllExerciseNames.mockResolvedValue([
+    { id: "n1", name: "Unicorn Press" },
+    { id: "n2", name: "unicorn press" },
+  ]);
+  const input = await renderField();
+
+  await fireEvent.changeText(input, "unicorn");
+  expect(await screen.findAllByText("Unicorn Press")).toHaveLength(1);
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Remove from my exercises" }),
+  );
+  expect(screen.queryByText("Unicorn Press")).toBeNull();
+});
+
 test("shows a saved name again when it could not be deleted", async () => {
   mockDeleteExerciseName.mockRejectedValue(new Error("offline"));
   const input = await renderField();

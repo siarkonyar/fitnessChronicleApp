@@ -163,8 +163,17 @@ export const DayWithIdSchema = DaySchema.extend({
   id: z.string(),
 });
 
+/**
+ * A log as it is read. Old versions saved names that are now too short to log,
+ * and those logs must still be seen. A log whose save has not reached the
+ * server yet has no time.
+ */
 export const ExerciseLogWithIdSchema = ExerciseLogSchema.extend({
   id: z.string(),
+  activity: z.string().min(1),
+  createdAt: FirestoreTimestampSchema.nullable()
+    .transform((createdAt) => createdAt ?? undefined)
+    .optional(),
 });
 
 export const ExerciseNameListWithIdSchema = ExerciseNameListSchema.extend({

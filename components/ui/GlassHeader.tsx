@@ -3,7 +3,13 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { BlurView, type BlurTint } from "expo-blur";
-import React, { useLayoutEffect, useRef, type RefObject } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Platform,
   StyleSheet,
@@ -25,6 +31,8 @@ const READ_FIRST_PX = 1;
 
 /** Hex alpha suffixes for the page colour over the blur. */
 const FILL_ALPHA = { light: "33", dark: "38" } as const;
+/** Android's material tints less, and large text would shine through. */
+const ANDROID_FILL_ALPHA = "80";
 /** Without a blur the content behind would get in the way of the title. */
 const FILL_ALPHA_WITHOUT_BLUR = "F2";
 
@@ -38,15 +46,28 @@ const BLUR_TINT: Record<keyof typeof Colors, BlurTint> = {
  * stay visible while text behind it does not compete with the title. On iOS the intensity is the share of the
  * material's own blur, which has a radius of 22.5. Android blurs with 4 *
  * intensity / blurReductionFactor physical pixels. A higher intensity also
- * makes its tint more opaque, so there is no reduction.
+ * makes its tint more opaque, so there is no reduction. It needs more blur than iOS,
+ * or large text behind the header can still be read.
  */
 const IOS_BLUR = { intensity: 55 };
-const ANDROID_BLUR = { intensity: 14, blurReductionFactor: 1 };
+const ANDROID_BLUR = { intensity: 25, blurReductionFactor: 1 };
+/**
+ * expo-blur on Android gives its view something to blur only after the first
+ * render, and then forgets the radius it was given before. Only a different
+ * intensity, sent once that is done, makes it use the radius at all.
+ */
+const ANDROID_INTENSITY_AT_FIRST = ANDROID_BLUR.intensity - 1;
+const ANDROID_BLUR_SETUP_MS = 500;
 /** Older Android versions would blur in software on every scrolled frame. */
 const FIRST_ANDROID_WITH_BLUR = 31;
 
 const canBlur = () =>
   Platform.OS === "ios" || Number(Platform.Version) >= FIRST_ANDROID_WITH_BLUR;
+
+function fillAlpha(theme: keyof typeof Colors): string {
+  if (!canBlur()) return FILL_ALPHA_WITHOUT_BLUR;
+  return Platform.OS === "ios" ? FILL_ALPHA[theme] : ANDROID_FILL_ALPHA;
+}
 
 /** Drawn outside the header only, so it does not darken the glass. */
 function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
@@ -59,6 +80,19 @@ function shadowOf(theme: keyof typeof Colors): ViewStyle["boxShadow"] {
         { offsetX: 0, offsetY: 1, blurRadius: 0, color: `${text}14` },
         { ...drop, color: `${text}1A` },
       ];
+}
+
+function useAndroidBlur() {
+  const [isSetUp, setIsSetUp] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSetUp(true), ANDROID_BLUR_SETUP_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return isSetUp
+    ? ANDROID_BLUR
+    : { ...ANDROID_BLUR, intensity: ANDROID_INTENSITY_AT_FIRST };
 }
 
 interface GlassTitleProps {
@@ -112,7 +146,8 @@ export function GlassHeader({
   const { background, cardBackground, text } = Colors[theme];
   const headerRef = useRef<ViewInstance>(null);
   const hasBlur = canBlur();
-  const alpha = hasBlur ? FILL_ALPHA[theme] : FILL_ALPHA_WITHOUT_BLUR;
+  const androidBlur = useAndroidBlur();
+  const alpha = fillAlpha(theme);
 
   // After every render, so that a page and its header change size in the same
   // frame. The layout event comes too late for that, but it also reports what
@@ -139,7 +174,7 @@ export function GlassHeader({
     >
       {hasBlur ? (
         <BlurView
-          {...(Platform.OS === "ios" ? IOS_BLUR : ANDROID_BLUR)}
+          {...(Platform.OS === "ios" ? IOS_BLUR : androidBlur)}
           blurMethod="dimezisBlurView"
           blurTarget={blurTarget}
           tint={BLUR_TINT[theme]}

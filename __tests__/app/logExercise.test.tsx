@@ -6,7 +6,9 @@ import {
 } from "@/hooks/__tests__/queryWrapper";
 import { logEvent } from "@/lib/analytics/client";
 import { getTodayString } from "@/lib/dateUtils";
-import { onlineManager } from "@tanstack/react-query";
+import { queryKeys } from "@/constants/QueryKeys";
+import { pendingExercisesOf } from "@/lib/pendingExercises";
+import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -24,10 +26,22 @@ jest.mock("@/components/exercise/UnitToggle", () =>
 );
 jest.mock("@/lib/firebase/exercise", () => ({
   addExerciseLog: (log: unknown) => mockAddExerciseLog(log),
+  newExerciseLogId: () => "new-log",
+  isSignedInAs: () => true,
   getLatestExercisesByName: (name: string) => mockGetLatest(name),
   getAllExerciseNames: () => Promise.resolve([]),
 }));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual(
+    "@react-native-async-storage/async-storage/jest/async-storage-mock",
+  ),
+);
+jest.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({ user: { uid: "test-user" } }),
+}));
+const mockPreventRemove = jest.fn();
 jest.mock("expo-router", () => ({
+  usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args),
   useLocalSearchParams: () => mockParams,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
@@ -172,6 +186,7 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
     ["exerciseLogs", getTodayString().slice(0, 7)],
     ["latestExercises"],
     ["labels", "prevExercises"],
+    ["streakWeeks"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
   // The page stays below the new one, ready for the next exercise.
@@ -179,28 +194,24 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
   expect(isOff("Log exercise")).toBe(true);
 });
 
-test("reports a missing connection at once and keeps what was entered", async () => {
+test("reloads a streak that still counted as fresh", async () => {
   mockParams = copied;
-  jest.spyOn(console, "error").mockImplementationOnce(() => undefined);
-  await show();
+  const queryClient = client();
+  const getStreak = jest.fn().mockResolvedValueOnce(0).mockResolvedValue(1);
+  const streak = new QueryObserver(queryClient, {
+    queryKey: queryKeys.streak.all,
+    queryFn: getStreak,
+    staleTime: Infinity,
+  });
+  const stop = streak.subscribe(() => undefined);
+  await show(queryClient);
+  expect(streak.getCurrentResult().data).toBe(0);
 
-  onlineManager.setOnline(false);
-  try {
-    await fireEvent.press(button("Log exercise"));
-    await settle();
-  } finally {
-    await act(async () => onlineManager.setOnline(true));
-  }
+  await fireEvent.press(button("Log exercise"));
   await settle();
 
-  expect(mockHandleMutationError).toHaveBeenCalledWith(
-    expect.objectContaining({ code: "unavailable" }),
-  );
-  expect(mockAddExerciseLog).not.toHaveBeenCalled();
-  expect(router.push).not.toHaveBeenCalled();
-  expect(nameField().props.value).toBe("Bench Press");
-  expect(screen.getByText("60")).toBeTruthy();
-  expect(isOff("Log exercise")).toBe(false);
+  expect(streak.getCurrentResult().data).toBe(1);
+  stop();
 });
 
 test("switches the unit without touching the figures", async () => {
@@ -358,4 +369,56 @@ describe("copying a previous session", () => {
 
     expect(screen.getByText("60")).toBeTruthy();
   });
+});
+
+test("keeps an exercise logged offline and goes Home", async () => {
+  mockParams = copied;
+  await show();
+  onlineManager.setOnline(false);
+
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+  onlineManager.setOnline(true);
+
+  expect(mockAddExerciseLog).not.toHaveBeenCalled();
+  expect(router.push).toHaveBeenCalledWith("/(tabs)");
+  expect(pendingExercisesOf("test-user")).toMatchObject([
+    { log: { activity: "bench press", date: getTodayString() } },
+  ]);
+  expect(logEvent).toHaveBeenCalledWith(
+    "exercise_logged",
+    expect.objectContaining({ source: "offline" }),
+  );
+});
+
+test("asks before it is left with sets that are not saved", async () => {
+  mockParams = copied;
+  await show();
+  const asks = () => mockPreventRemove.mock.lastCall[0];
+  // Nothing was entered: the copy can be made again.
+  expect(asks()).toBe(false);
+
+  await fireEvent.press(button("Kg"));
+  expect(asks()).toBe(true);
+
+  const repeat = jest.fn();
+  mockPreventRemove.mock.lastCall[1]({ repeat });
+  const [title, , buttons] = alert.mock.lastCall!;
+  expect(title).toBe("Discard your changes?");
+  expect(repeat).not.toHaveBeenCalled();
+  await act(async () =>
+    buttons?.find(({ text }) => text === "Discard")?.onPress?.(),
+  );
+  expect(asks()).toBe(false);
+  expect(repeat).toHaveBeenCalledTimes(1);
+});
+
+test("does not ask after the exercise is saved", async () => {
+  mockParams = copied;
+  await show();
+  await fireEvent.press(button("Kg"));
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+
+  expect(mockPreventRemove.mock.lastCall[0]).toBe(false);
 });

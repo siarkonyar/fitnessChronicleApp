@@ -79,6 +79,31 @@ test("scrolls to a panel once it has slid open", async () => {
   expect(scrollTo).toHaveBeenCalledWith({ y: 148, animated: true });
 });
 
+// A sheet puts its page back at the start until it is fully open.
+test("waits for its sheet to open before it scrolls", async () => {
+  const { result } = await setUp({ isInSheet: true });
+
+  result.current.keep(PANEL, { now: true });
+  await wait(1000);
+  expect(scrollTo).not.toHaveBeenCalled();
+
+  result.current.onSheetChange(0);
+  await wait(100);
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith({ y: 148, animated: true });
+});
+
+test("waits again the next time its sheet opens", async () => {
+  const { result } = await setUp({ isInSheet: true });
+  result.current.onSheetChange(0);
+  result.current.onSheetChange(-1);
+
+  result.current.keep(PANEL, { now: true });
+  await wait(1000);
+
+  expect(scrollTo).not.toHaveBeenCalled();
+});
+
 test("leaves the page alone until the keyboard is up, if not asked to now", async () => {
   const { result } = await setUp();
   result.current.keep(PANEL, { now: false });

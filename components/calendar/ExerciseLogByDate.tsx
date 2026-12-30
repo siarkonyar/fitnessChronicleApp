@@ -1,4 +1,5 @@
 import ExerciseCard from "@/components/exercise/ExerciseCard";
+import PendingExercises from "@/components/exercise/PendingExercises";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
@@ -9,6 +10,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import type { DragSignal } from "@/hooks/useDragSignal";
+import { usePendingExercises } from "@/hooks/usePendingExercises";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   formatDateAsString,
@@ -38,16 +40,23 @@ export default function ExerciseLogByDate({
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
 
-  const { data, isLoading, error } = useQuery(
+  const { data, isLoading, error, refetch } = useQuery(
     exerciseLogsByDateQuery(selectedDate),
   );
   const logs = isLoading ? SAMPLE_EXERCISE_LOGS : data;
+  // The request failed or waits for a connection, so the day may have logs,
+  // also when an older answer had none.
+  const isUnknown = !isLoading && (data === undefined || error !== null);
 
   useEffect(() => {
     if (error) {
       handleQueryError(error);
     }
   }, [error, handleQueryError]);
+
+  const pending = usePendingExercises();
+  const hasPending =
+    !isLoading && pending.some(({ log }) => log.date === selectedDate);
 
   const today = getTodayString();
   const isToday = selectedDate === today;
@@ -87,6 +96,11 @@ export default function ExerciseLogByDate({
           </ThemedText>
         )}
 
+        {hasPending && (
+          <View className="w-full px-4 pt-4">
+            <PendingExercises date={selectedDate} />
+          </View>
+        )}
         {logs && logs.length > 0 ? (
           <ThemedView className="w-full p-4">
             {[...logs]
@@ -99,7 +113,18 @@ export default function ExerciseLogByDate({
                 <ExerciseCard key={index} exercise={log} copyable />
               ))}
           </ThemedView>
-        ) : (
+        ) : isUnknown ? (
+          <View className="items-center px-6">
+            <EmptyState
+              icon="cloud-off"
+              title="Exercises not loaded"
+              description="Check your connection and try again."
+            />
+            <Button accessibilityRole="button" onPress={() => refetch()}>
+              Try again
+            </Button>
+          </View>
+        ) : hasPending ? null : (
           <View className="items-center px-6">
             <EmptyState
               icon={isFuture ? "calendar" : "fitness-center"}

@@ -53,6 +53,8 @@ export function TintedButton({
       ]}
       // The scope blocks touches; this also stops a hardware keyboard.
       disabled={disabled || block !== null}
+      // Otherwise the copy that is only measured is read as well.
+      accessibilityLabel={typeof children === "string" ? children : undefined}
       {...rest}
     >
       {fixedWidth ? (

@@ -12,6 +12,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useGlassHeader } from "@/hooks/useGlassHeader";
+import { useRefresh } from "@/hooks/useRefresh";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   exerciseLogsByDateQuery,
@@ -40,7 +41,7 @@ export default function CalendarScreen() {
   const today = new Date().toLocaleDateString("en-CA");
   const [selectedDate, setSelectedDate] = useState(today);
   const [visibleMonth, setVisibleMonth] = useState(today.slice(0, 7));
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = useRefresh();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSignal = useDragSignal();
   const header = useGlassHeader();
@@ -104,11 +105,6 @@ export default function CalendarScreen() {
       handleQueryError(labelDefinitionsError);
     }
   }, [logsError, labelsError, labelDefinitionsError, handleQueryError]);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1500);
-  };
 
   const labelFor = (date: string) => {
     const labelId = labels?.find((log) => log.date === date)?.labelId;

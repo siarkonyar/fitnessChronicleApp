@@ -27,7 +27,7 @@ The second idea is **consistency you can see**. Days you train are marked on a c
 
 The third is an **AI coach that isn't a generic chatbot**. It runs server-side on Cloud Functions with Genkit, and it reads your actual logs, labels, and programs through tool calls before it answers. It can draft a full workout program, which lands in the app as a proposal card you accept or reject — nothing is written to your account until you say yes. No model code runs on the phone.
 
-It also has an **offline logging mode**. You can log exercises into a local AsyncStorage queue without a connection. A Firestore batch-sync helper exists, but automatic syncing of that queue on reconnect is not currently connected.
+Exercises logged without a connection are kept on the phone and sent when it returns.
 
 ---
 
@@ -55,7 +55,9 @@ Every logged day is marked. Tap a date to see exactly what you did, tag days wit
 
 ### Local logging while offline
 
-`ConnectivityProvider` watches the network with NetInfo. Network error handling offers a dedicated offline stack — home plus logging — that writes to AsyncStorage. `syncOfflineExercises()` can batch queued exercises to Firestore, but currently has no caller. Server state uses TanStack Query with AsyncStorage persistence and refetches on reconnect; this does not flush the separate exercise queue.
+The normal log page keeps each exercise on the phone until it is saved online (`lib/pendingExercises.ts`, `lib/sendExercises.ts`), also when the app is closed in between.
+
+`ConnectivityProvider` watches the network with NetInfo. There is no separate offline page. Server state uses TanStack Query with AsyncStorage persistence and refetches on reconnect.
 
 ### Privacy handled explicitly
 
@@ -87,7 +89,7 @@ The version that ships to the stores is `expo.version` in [`app.config.js`](app.
 | AI | [Genkit](https://genkit.dev) + Gemini on Cloud Functions (`europe-west2`), tool-calling over the user's own logs, per-user quota buckets |
 | Analytics | Firebase Analytics and PostHog app events; PostHog JavaScript error tracking, static logs, and AI usage metadata |
 | UI | [@gorhom/bottom-sheet](https://gorhom.dev/react-native-bottom-sheet/) 5, `react-native-reanimated` 4, `react-native-calendars`, `react-native-gifted-charts`, `expo-blur` |
-| Offline | `@react-native-community/netinfo` + AsyncStorage exercise queue; Firestore sync helper exists, automatic flushing pending |
+| Offline | `@react-native-community/netinfo` + AsyncStorage: logged exercises are sent on reconnect |
 | Testing | `jest-expo` + Testing Library (app unit), Jest + Firebase Emulator Suite (app integration), `vitest` + Firebase Emulator Suite (functions: unit + integration) |
 | Delivery | EAS Build & Submit, `expo-updates`, GitHub Actions for functions |
 
@@ -97,7 +99,7 @@ The version that ships to the stores is `expo.version` in [`app.config.js`](app.
 
 | Path | What lives there |
 |---|---|
-| `app/` | Expo Router routes — `(tabs)` (home, AI, calendar, profile), `(screens)` (logging, programs, settings, onboarding), `offline/` |
+| `app/` | Expo Router routes — `(tabs)` (home, AI, calendar, profile), `(screens)` (logging, programs, settings, onboarding) |
 | `lib/firebase/` | Client data helpers, sign-in credentials, account deletion, emulator connections |
 | `lib/ai/` | Client-side bridge to the coach Cloud Function |
 | `functions/src/` | Genkit coach, data tools, quota/period rules, RevenueCat sync, account/consent triggers, telemetry |

@@ -9,14 +9,12 @@ import {
   getExerciseLogsByDateRange,
   getExerciseLogsByMonth,
   getLatestExercisesByName,
-  syncOfflineExercises,
 } from "../exercise";
 import { getISOWeek } from "../../dateUtils";
 import { kgSet, makeLog } from "./fixtures";
 import {
   FakeTimestamp,
   TEST_UID,
-  committedBatchSizes,
   listPaths,
   readDoc,
   resetFirestore,
@@ -26,6 +24,11 @@ import {
 jest.mock("@react-native-firebase/firestore", () =>
   require("./firestoreTestUtils"),
 );
+
+const mockLogEvent = jest.fn();
+jest.mock("@/lib/analytics/client", () => ({
+  logEvent: (...event: unknown[]) => mockLogEvent(...event),
+}));
 
 let mockCurrentUser: { uid: string } | null = { uid: "test-user" };
 jest.mock("@react-native-firebase/auth", () => ({
@@ -44,6 +47,7 @@ const THIS_WEEK = getISOWeek(NOW);
 
 beforeEach(() => {
   resetFirestore();
+  mockLogEvent.mockClear();
   mockCurrentUser = { uid: TEST_UID };
   jest.useFakeTimers({ now: NOW });
   jest.spyOn(console, "log").mockImplementation(() => undefined);
@@ -138,6 +142,39 @@ describe("addExerciseLog", () => {
     expect(readDoc(USER)?.lastLoggedWeek).toBe(THIS_WEEK);
   });
 
+  test("saves a log once when it is sent twice under one id", async () => {
+    await addExerciseLog(makeLog(), { id: "kept" });
+    await addExerciseLog(makeLog(), { id: "kept" });
+
+    expect(userLogs()).toEqual([`users/${TEST_UID}/fitnessLogs/kept`]);
+  });
+
+  test("credits a log that was kept on the phone to the week it was logged", async () => {
+    seedDoc(USER, { streakWeeks: 4, lastLoggedWeek: "2026-W22" });
+
+    await addExerciseLog(makeLog(), {
+      loggedAt: new Date("2026-06-03T12:00:00Z"),
+    });
+
+    expect(readDoc(USER)).toMatchObject({
+      streakWeeks: 5,
+      lastLoggedWeek: "2026-W23",
+    });
+  });
+
+  test("does not turn the streak back for a log from an earlier week", async () => {
+    seedDoc(USER, { streakWeeks: 4, lastLoggedWeek: THIS_WEEK });
+
+    await addExerciseLog(makeLog(), {
+      loggedAt: new Date("2026-06-03T12:00:00Z"),
+    });
+
+    expect(readDoc(USER)).toMatchObject({
+      streakWeeks: 4,
+      lastLoggedWeek: THIS_WEEK,
+    });
+  });
+
   test("remembers a new exercise name exactly once", async () => {
     await addExerciseLog(makeLog());
     await addExerciseLog(makeLog());
@@ -211,13 +248,49 @@ describe("getExerciseLogByDate", () => {
     expect(await getExerciseLogByDate("2026-06-10")).toEqual([]);
   });
 
-  test("fails the whole day when one stored log is corrupt", async () => {
-    // A single document written by an old build with a 2-letter name makes
-    // the day unreadable. Pinned so tolerant parsing is a conscious change.
-    seedDoc(logPath("good"), makeLog());
-    seedDoc(logPath("bad"), makeLog({ activity: "ab" }));
+  test("reads a log that was saved with a name too short for today", async () => {
+    seedDoc(logPath("short"), makeLog({ activity: "zz" }));
 
-    await expect(getExerciseLogByDate("2026-06-10")).rejects.toThrow();
+    expect(await getExerciseLogByDate("2026-06-10")).toMatchObject([
+      { id: "short", activity: "zz" },
+    ]);
+  });
+
+  test("reads a log whose save has not reached the server yet", async () => {
+    seedDoc(logPath("pending"), { ...makeLog(), createdAt: null });
+
+    expect(await getExerciseLogByDate("2026-06-10")).toHaveLength(1);
+  });
+});
+
+describe("a log that cannot be read", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    seedDoc(logPath("good"), makeLog());
+    seedDoc(logPath("bad"), makeLog({ sets: "secret text" as never }));
+  });
+
+  test.each([
+    ["day", () => getExerciseLogByDate("2026-06-10")],
+    [
+      "range",
+      async () =>
+        (await getExerciseLogsByDateRange("2026-06-01", "2026-06-30")).logs,
+    ],
+    ["month", async () => (await getExerciseLogsByMonth("2026-06")).logs],
+  ])("does not hide the others of its %s", async (_list, load) => {
+    expect((await load()).map(({ id }) => id)).toEqual(["good"]);
+  });
+
+  test("is reported without anything it contains", async () => {
+    await getExerciseLogByDate("2026-06-10");
+
+    expect(mockLogEvent.mock.calls).toEqual([
+      ["unreadable_documents_skipped", { collection: "fitnessLogs", count: 1 }],
+    ]);
+    expect(JSON.stringify(jest.mocked(console.warn).mock.calls)).not.toContain(
+      "secret",
+    );
   });
 });
 
@@ -395,7 +468,7 @@ describe("getLatestExercisesByName", () => {
     seedAt("d5", "squat", "2026-06-05T10:00:00Z");
     seedAt("other", "bench press", "2026-06-06T10:00:00Z");
 
-    const logs = await getLatestExercisesByName("squat");
+    const logs = await getLatestExercisesByName(["squat"]);
 
     expect(logs.map((log) => log.id)).toEqual(["d5", "d4", "d3", "d2"]);
   });
@@ -405,29 +478,48 @@ describe("getLatestExercisesByName", () => {
       seedAt(`d${day}`, "squat", `2026-06-0${day}T10:00:00Z`);
     }
 
-    const logs = await getLatestExercisesByName("squat", 5);
+    const logs = await getLatestExercisesByName(["squat"], 5);
 
     expect(logs.map((log) => log.id)).toEqual(["d6", "d5", "d4", "d3", "d2"]);
   });
 
   test("returns an empty list for an exercise never logged", async () => {
-    expect(await getLatestExercisesByName("squat")).toEqual([]);
+    expect(await getLatestExercisesByName(["squat"])).toEqual([]);
   });
 
   test("skips logs written without a createdAt, as Firestore's orderBy does", async () => {
     seedDoc(logPath("legacy"), makeLog({ activity: "squat" }));
     seedAt("new", "squat", "2026-06-05T10:00:00Z");
 
-    const logs = await getLatestExercisesByName("squat");
+    const logs = await getLatestExercisesByName(["squat"]);
 
     expect(logs.map((log) => log.id)).toEqual(["new"]);
   });
 
-  test("matches the name exactly", async () => {
-    seedAt("a", "Squat", "2026-06-05T10:00:00Z");
+  test("finds every given form of the name, newest first", async () => {
+    seedAt("old", "Squat", "2026-06-05T10:00:00Z");
+    seedAt("new", "squat", "2026-06-06T10:00:00Z");
+    seedAt("other", "SQUAT", "2026-06-07T10:00:00Z");
 
-    expect(await getLatestExercisesByName("squat")).toEqual([]);
+    const logs = await getLatestExercisesByName(["squat", "Squat"]);
+
+    expect(logs.map(({ id }) => id)).toEqual(["new", "old"]);
   });
+});
+
+test("reads older sessions in place of ones that cannot be read", async () => {
+  jest.spyOn(console, "warn").mockImplementation(() => undefined);
+  [1, 2, 3, 4, 5, 6].forEach((day) =>
+    seedDoc(logPath(`d${day}`), {
+      ...makeLog({ activity: "squat" }),
+      ...(day >= 5 && { sets: "broken" }),
+      createdAt: new Date(`2026-06-0${day}T10:00:00Z`),
+    }),
+  );
+
+  const logs = await getLatestExercisesByName(["squat"], 3);
+  expect(logs.map(({ id }) => id)).toEqual(["d4", "d3", "d2"]);
+  expect(await getLatestExercisesByName(["squat"], 9)).toHaveLength(4);
 });
 
 describe("deleteExerciseName", () => {
@@ -451,11 +543,14 @@ describe("deleteExerciseName", () => {
     expect(userNames()).toEqual([]);
   });
 
-  test("matches the name exactly, so other casings stay", async () => {
-    seedDoc([...USER, "exerciseNames", "n1"], { name: "Squat" });
+  test("removes every form of that name, whatever its capital letters", async () => {
+    seedDoc([...USER, "exerciseNames", "n1"], { name: "Bench Press" });
+    seedDoc([...USER, "exerciseNames", "n2"], { name: "bench press" });
+    seedDoc([...USER, "exerciseNames", "n3"], { name: "bench press machine" });
 
-    await expect(deleteExerciseName("squat")).rejects.toThrow("Exercise name not found.");
-    expect(userNames()).toHaveLength(1);
+    await deleteExerciseName("bench press");
+
+    expect(userNames()).toEqual([`users/${TEST_UID}/exerciseNames/n3`]);
   });
 
   test("keeps past logs of that exercise", async () => {
@@ -471,71 +566,5 @@ describe("deleteExerciseName", () => {
 
     await expect(deleteExerciseName("squat")).rejects.toThrow("Exercise name not found.");
     expect(listPaths(["users", "other"])).toHaveLength(1);
-  });
-});
-
-describe("syncOfflineExercises", () => {
-  test("does nothing for an empty queue", async () => {
-    await syncOfflineExercises([]);
-
-    expect(listPaths()).toEqual([]);
-  });
-
-  test("uploads every queued log in one batch and updates the streak", async () => {
-    await syncOfflineExercises([
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "row" }),
-      makeLog({ activity: "squat", date: "2026-06-09" }),
-    ]);
-
-    expect(userLogs()).toHaveLength(3);
-    expect(readDoc(USER)).toEqual({ streakWeeks: 1, lastLoggedWeek: THIS_WEEK });
-  });
-
-  test("remembers each new name once, even when queued several times", async () => {
-    seedDoc([...USER, "exerciseNames", "existing"], { name: "row" });
-
-    await syncOfflineExercises([
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "row" }),
-    ]);
-
-    const names = userNames().map((path) => readDoc(path.split("/"))?.name).sort();
-    expect(names).toEqual(["row", "squat"]);
-  });
-
-  test("refuses a second sync within ten seconds of the last log", async () => {
-    seedDoc(logPath("recent"), { ...makeLog(), createdAt: new Date(NOW.getTime() - 9_999) });
-
-    await expect(syncOfflineExercises([makeLog()])).rejects.toThrow(
-      "Last offline log made less then 10 seconds ago.",
-    );
-    expect(userLogs()).toEqual(["users/test-user/fitnessLogs/recent"]);
-  });
-
-  test("allows a sync exactly ten seconds after the last log", async () => {
-    seedDoc(logPath("recent"), { ...makeLog(), createdAt: new Date(NOW.getTime() - 10_000) });
-
-    await syncOfflineExercises([makeLog()]);
-
-    expect(userLogs()).toHaveLength(2);
-  });
-
-  test("rolls back the whole queue when one queued log is invalid", async () => {
-    await expect(
-      syncOfflineExercises([makeLog(), makeLog({ notes: undefined })]),
-    ).rejects.toThrow("Unsupported field value: undefined");
-
-    expect(userLogs()).toEqual([]);
-  });
-
-  test("syncs a long queue in a single commit", async () => {
-    // Firestore dropped its 500-writes-per-commit limit in March 2023; only
-    // the 10 MiB request size still bounds one batch.
-    await syncOfflineExercises(Array.from({ length: 501 }, () => makeLog()));
-
-    expect(userLogs()).toHaveLength(501);
-    expect(committedBatchSizes()[0]).toBe(501);
   });
 });

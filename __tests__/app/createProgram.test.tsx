@@ -142,6 +142,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   jest.clearAllMocks();
 });
@@ -204,6 +205,45 @@ test("scrolls to a new day once it has slid in", async () => {
   await settle(350);
 
   expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+});
+
+test("waits for a new day that is still sliding in", async () => {
+  const { scrollToEnd } = await getScroll();
+  await show();
+  jest.useFakeTimers();
+  const wait = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  await fireEvent.press(screen.getByRole("button", { name: "Add day" }));
+  await wait(290);
+
+  await fireEvent(
+    screen.getByTestId("form-page-scroll"),
+    "contentSizeChange",
+    390,
+    900,
+  );
+  await wait(50);
+  expect(scrollToEnd).not.toHaveBeenCalled();
+
+  await wait(50);
+  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+});
+
+test("stays where it is when the page changes without a new day", async () => {
+  const { scrollToEnd } = await getScroll();
+  await show();
+
+  await fireEvent(
+    screen.getByTestId("form-page-scroll"),
+    "contentSizeChange",
+    390,
+    900,
+  );
+  await settle(350);
+
+  expect(scrollToEnd).not.toHaveBeenCalled();
 });
 
 test("asks for a name until something is typed", async () => {

@@ -20,6 +20,7 @@ import {
   seedDoc,
 } from "./firestoreTestUtils";
 
+jest.mock("@/lib/analytics/client", () => ({ logEvent: jest.fn() }));
 jest.mock("@react-native-firebase/firestore", () =>
   require("./firestoreTestUtils"),
 );

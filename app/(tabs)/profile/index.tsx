@@ -13,6 +13,7 @@ import { useKeepInView } from "@/hooks/useKeepInView";
 import { labelsQuery } from "@/lib/queries/label";
 import { programsQuery } from "@/lib/queries/program";
 import { streakQuery } from "@/lib/queries/streak";
+import { useRefresh } from "@/hooks/useRefresh";
 import { userProfileQuery, userSettingsQuery } from "@/lib/queries/user";
 import { router, useLocalSearchParams, useScrollToTop } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ const isIos = Platform.OS === "ios";
 const TOP_GAP = 16;
 
 export default function Profile() {
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = useRefresh();
   const theme = useColorScheme() ?? "light";
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [programsY, setProgramsY] = useState(0);
@@ -70,10 +71,6 @@ export default function Profile() {
     router.setParams({ scrollTo: "" });
   }, [scrollTo, programsY, headerHeight, isPageLoading]);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1500);
-  };
   return (
     <GlassPage
       header={<GlassTitle>Profile</GlassTitle>}

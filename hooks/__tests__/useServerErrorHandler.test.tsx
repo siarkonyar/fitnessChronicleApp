@@ -4,17 +4,10 @@ import { OfflineError } from "@/lib/offlineMutations";
 import { useServerErrorHandler } from "../useServerErrorHandler";
 
 let mockIsOnline = false;
-let mockPathname = "/(tabs)";
-const mockPush = jest.fn();
 const mockReload = jest.fn();
 
 jest.mock("@/context/ConnectivityContext", () => ({
   useConnectivity: () => ({ isOnline: mockIsOnline }),
-}));
-
-jest.mock("expo-router", () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args) },
-  usePathname: () => mockPathname,
 }));
 
 jest.mock("expo-updates", () => ({
@@ -38,8 +31,6 @@ const handler = async () => (await renderHook(() => useServerErrorHandler())).re
 
 beforeEach(() => {
   mockIsOnline = false;
-  mockPathname = "/(tabs)";
-  mockPush.mockReset();
   mockReload.mockReset().mockResolvedValue(undefined);
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   jest.spyOn(console, "log").mockImplementation(() => undefined);
@@ -54,19 +45,11 @@ afterEach(() => {
 });
 
 describe("offline network errors", () => {
-  test("offer the offline page and report the error as handled", async () => {
+  test("say so, and report the error as handled", async () => {
     expect((await handler()).handleQueryError(NETWORK_ERROR)).toBe(true);
 
     expect(lastAlert().title).toBe("You're Offline");
-    expect(lastAlert().buttons.map((b) => b.text)).toEqual(["Go to Offline Page", "Retry"]);
-  });
-
-  test("open the offline page from the alert", async () => {
-    (await handler()).handleQueryError(NETWORK_ERROR);
-
-    press("Go to Offline Page");
-
-    expect(mockPush).toHaveBeenCalledWith("/offline");
+    expect(lastAlert().buttons.map((b) => b.text)).toEqual(["OK", "Retry"]);
   });
 
   test("keep the user on the page after a failed save, without a reload", async () => {
@@ -112,21 +95,11 @@ describe("offline network errors", () => {
     const { handleQueryError } = await handler();
     handleQueryError(NETWORK_ERROR);
 
-    press("Go to Offline Page");
+    press("OK");
     handleQueryError(NETWORK_ERROR);
 
     expect(alertSpy).toHaveBeenCalledTimes(2);
   });
-
-  test.each(["/offline", "/offline/logExercise"])(
-    "stay silent on %s, where the user already is offline",
-    async (path) => {
-      mockPathname = path;
-
-      expect((await handler()).handleQueryError(NETWORK_ERROR)).toBe(true);
-      expect(alertSpy).not.toHaveBeenCalled();
-    },
-  );
 
   test("let a custom offline handler replace the alert", async () => {
     const onOfflineError = jest.fn().mockReturnValue(true);

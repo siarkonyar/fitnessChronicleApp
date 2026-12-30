@@ -5,7 +5,6 @@ import {
 } from "@/types/types";
 import { getAuth } from "@react-native-firebase/auth";
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -16,14 +15,15 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   writeBatch,
 } from "@react-native-firebase/firestore";
 import { z } from "zod";
+import { isSameExerciseName } from "../exerciseNames";
 import { getISOWeek, getPreviousWeek } from "../dateUtils";
 import type { QueryResult } from "./firestoreTypes";
+import { readDocuments } from "./readDocuments";
 
 const GetCurrentUserId = () => {
   const user = getAuth().currentUser;
@@ -44,53 +44,69 @@ const fitnessLog = (userId: string, logId: string) =>
 const exerciseNames = (userId: string) =>
   collection(getFirestore(), "users", userId, "exerciseNames");
 
-export const addExerciseLog = async (exerciseLog: ExerciseLog) => {
+/** An id for a log that is not saved yet. Needs no connection. */
+export const newExerciseLogId = (): string =>
+  doc(fitnessLogs(GetCurrentUserId())).id;
+
+export const isSignedInAs = (userId: string): boolean =>
+  getAuth().currentUser?.uid === userId;
+
+export interface AddExerciseLogOptions {
+  /** From newExerciseLogId. Saving the same id again replaces the log. */
+  id?: string;
+  /** When the user logged it, if it could not be saved right then. */
+  loggedAt?: Date;
+}
+
+export const addExerciseLog = async (
+  exerciseLog: ExerciseLog,
+  { id = newExerciseLogId(), loggedAt = new Date() }: AddExerciseLogOptions = {},
+) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
   const exerciseName = exerciseLog.activity;
 
   const userRef = userDocument(userId);
+  const namesRef = exerciseNames(userId);
   const userDoc = await getDoc(userRef);
-
+  const sameName: QueryResult = await getDocs(
+    query(namesRef, where("name", "==", exerciseName), limit(1)),
+  );
   const { streakWeeks = 0, lastLoggedWeek = "" } = userDoc.data() ?? {};
 
-  const newLogRef = await addDoc(fitnessLogs(userId), {
+  // All or nothing. If the log were saved and the rest refused, the user would
+  // be told it failed, and would log it a second time.
+  const batch = writeBatch(getFirestore());
+
+  batch.set(fitnessLog(userId, id), {
     ...exerciseLog,
     createdAt: serverTimestamp(),
   });
 
-  const currentWeek = getISOWeek(new Date());
-
-  if (lastLoggedWeek !== currentWeek) {
+  // The week of logging counts. A log that was kept on the phone may come after
+  // one of a later week, which has already moved the streak on.
+  const currentWeek = getISOWeek(loggedAt);
+  if (lastLoggedWeek < currentWeek) {
     const prevWeek = getPreviousWeek(currentWeek);
-    const newStreak = lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1;
-
-    await setDoc(
+    batch.set(
       userRef,
-      { streakWeeks: newStreak, lastLoggedWeek: currentWeek },
+      {
+        streakWeeks: lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1,
+        lastLoggedWeek: currentWeek,
+      },
       { merge: true },
     );
   }
 
-  const namesRef = exerciseNames(userId);
-
-  const snapshot: QueryResult = await getDocs(
-    query(namesRef, where("name", "==", exerciseName), limit(1)),
-  );
-
-  if (!snapshot.empty) {
-    // Already exists
-    console.log("Exercise name already exists");
-  } else {
-    // Add new exercise name
-    await addDoc(namesRef, {
+  if (sameName.empty) {
+    batch.set(doc(namesRef), {
       name: exerciseName,
       createdAt: serverTimestamp(),
     });
-    console.log("Exercise name added successfully");
   }
 
-  return newLogRef.id;
+  await batch.commit();
+  return id;
 };
 
 export const getExerciseLogByDate = async (date: string) => {
@@ -100,12 +116,11 @@ export const getExerciseLogByDate = async (date: string) => {
   const snapshot: QueryResult = await getDocs(
     query(fitnessLogs(userId), where("date", "==", date)),
   );
-  return snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  return readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 };
 
 export const getExerciseLogsByDateRange = async (
@@ -124,12 +139,11 @@ export const getExerciseLogsByDateRange = async (
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -164,12 +178,11 @@ export const getExerciseLogsByMonth = async (month: string) => {
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -240,60 +253,74 @@ export const getAllExerciseNames = async () => {
 
   const snapshot: QueryResult = await getDocs(exerciseNames(userId));
 
-  const names = snapshot.docs.map((entry) => {
-    return ExerciseNameListWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const names = readDocuments(
+    ExerciseNameListWithIdSchema,
+    snapshot.docs,
+    "exerciseNames",
+  );
 
   return names;
 };
 
-/** The newest logs of one exercise, up to maxCount of them. */
-export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
+/** Firestore's limit for the values of one "in" filter. */
+const MAX_IN_VALUES = 30;
+
+/**
+ * The newest logs of one exercise, up to maxCount of them.
+ *
+ * @param names Every form in which its name may be stored: Firestore compares
+ * capital letters, and old versions saved the name as it was typed.
+ */
+export const getLatestExercisesByName = async (
+  names: readonly string[],
+  maxCount = 4,
+  /** How many to read for that. More, once some could not be read. */
+  readCount = maxCount,
+): Promise<z.infer<typeof ExerciseLogWithIdSchema>[]> => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
   const orderedSnapshot: QueryResult = await getDocs(
     query(
       fitnessLogs(userId),
-      where("activity", "==", name),
+      where("activity", "in", names.slice(0, MAX_IN_VALUES)),
       orderBy("createdAt", "desc"),
-      limit(maxCount),
+      limit(readCount),
     ),
   );
 
-  if (orderedSnapshot.empty) {
-    return [];
-  }
-
-  const logs = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    orderedSnapshot.docs,
+    "fitnessLogs",
   );
 
-  return logs;
+  // Older logs take the place of those that cannot be read. A short answer
+  // would mean that there are no more.
+  const missing = maxCount - logs.length;
+  const mayHaveMore = orderedSnapshot.docs.length >= readCount;
+  return missing > 0 && mayHaveMore
+    ? getLatestExercisesByName(names, maxCount, readCount + missing)
+    : logs.slice(0, maxCount);
 };
 
 /**
  * Forgets a remembered exercise name, so it stops being suggested.
  *
  * Deletes by the name itself, not a document id: the suggestion list only
- * knows the text. Every duplicate of that exact name goes, and past logs of
- * the exercise are left alone.
+ * knows the text. Every stored form of that name goes, whatever its capital
+ * letters, and past logs of the exercise are left alone.
  */
 export const deleteExerciseName = async (name: string) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
-  const snapshot: QueryResult = await getDocs(
-    query(exerciseNames(userId), where("name", "==", name)),
+  const snapshot: QueryResult = await getDocs(exerciseNames(userId));
+  const forms = snapshot.docs.filter((entry) =>
+    isSameExerciseName(String(entry.data().name), name),
   );
 
-  if (snapshot.empty) {
+  if (forms.length === 0) {
     throw new Error("Exercise name not found.");
   }
 
@@ -301,7 +328,7 @@ export const deleteExerciseName = async (name: string) => {
 
   const deletedNames: string[] = [];
 
-  snapshot.docs.forEach((entry) => {
+  forms.forEach((entry) => {
     batch.delete(entry.ref);
     deletedNames.push(entry.data().name as string);
   });
@@ -312,81 +339,4 @@ export const deleteExerciseName = async (name: string) => {
     deletedNames,
     message: "Exercise name deleted successfully!",
   };
-};
-
-export const syncOfflineExercises = async (exerciseLogs: ExerciseLog[]) => {
-  const userId = GetCurrentUserId();
-  if (!userId) throw new Error("User not authenticated");
-  if (exerciseLogs.length === 0) return;
-
-  const orderedSnapshot: QueryResult = await getDocs(
-    query(fitnessLogs(userId), orderBy("createdAt", "desc"), limit(1)),
-  );
-
-  const lastExercise = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
-  );
-
-  if (
-    lastExercise.length > 0 &&
-    lastExercise[0].createdAt &&
-    new Date().getTime() - lastExercise[0].createdAt.getTime() < 10000
-  ) {
-    throw new Error("Last offline log made less then 10 seconds ago.");
-  }
-
-  const batch = writeBatch(getFirestore());
-  const exerciseNamesToAdd = new Set<string>();
-
-  for (const exerciseLog of exerciseLogs) {
-    batch.set(doc(fitnessLogs(userId)), {
-      ...exerciseLog,
-      createdAt: serverTimestamp(),
-    });
-
-    exerciseNamesToAdd.add(exerciseLog.activity);
-  }
-
-  await batch.commit();
-
-  const userRef = userDocument(userId);
-  const userDoc = await getDoc(userRef);
-
-  const { streakWeeks = 0, lastLoggedWeek = "" } = userDoc.data() ?? {};
-
-  const currentWeek = getISOWeek(new Date());
-
-  if (lastLoggedWeek !== currentWeek) {
-    const prevWeek = getPreviousWeek(currentWeek);
-    const newStreak = lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1;
-
-    await setDoc(
-      userRef,
-      { streakWeeks: newStreak, lastLoggedWeek: currentWeek },
-      { merge: true },
-    );
-  }
-
-  // Handle exercise names
-  const namesRef = exerciseNames(userId);
-
-  const namesBatch = writeBatch(getFirestore());
-
-  for (const exerciseName of exerciseNamesToAdd) {
-    const snapshot: QueryResult = await getDocs(
-      query(namesRef, where("name", "==", exerciseName), limit(1)),
-    );
-
-    if (snapshot.empty) {
-      namesBatch.set(doc(namesRef), {
-        name: exerciseName,
-        createdAt: serverTimestamp(),
-      });
-    }
-  }
-
-  await namesBatch.commit();
 };

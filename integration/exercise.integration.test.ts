@@ -3,7 +3,7 @@
  * signed-in user: server timestamps, real queries and ordering, real batches,
  * real firestore.rules.
  */
-import { getISOWeek, getPreviousWeek, getTodayString } from "@/lib/dateUtils";
+import { getISOWeek, getPreviousWeek } from "@/lib/dateUtils";
 import {
   addExerciseLog,
   deleteExerciseLog,
@@ -15,7 +15,6 @@ import {
   getExerciseLogsByDateRange,
   getExerciseLogsByMonth,
   getLatestExercisesByName,
-  syncOfflineExercises,
 } from "@/lib/firebase/exercise";
 import { Timestamp } from "firebase-admin/firestore";
 import { makeLog } from "@/lib/firebase/__tests__/fixtures";
@@ -119,7 +118,7 @@ describe("reading workouts back", () => {
     }
     await addExerciseLog(makeLog({ activity: "row" }));
 
-    const latest = await getLatestExercisesByName("deadlift");
+    const latest = await getLatestExercisesByName(["deadlift"]);
 
     expect(latest.map((log) => log.notes)).toEqual(["session 5", "session 4", "session 3", "session 2"]);
   });
@@ -168,34 +167,5 @@ describe("editing and deleting", () => {
     await deleteExerciseName("squat");
 
     expect((await getAllExerciseNames()).map((n) => n.name)).toEqual(["row"]);
-  });
-});
-
-describe("syncing the offline queue", () => {
-  test("uploads queued logs with server timestamps and one name each", async () => {
-    await syncOfflineExercises([
-      makeLog({ activity: "squat", date: getTodayString() }),
-      makeLog({ activity: "squat", date: getTodayString() }),
-      makeLog({ activity: "lunge", date: getTodayString() }),
-    ]);
-
-    expect(await logsOf()).toHaveLength(3);
-    expect((await getAllExerciseNames()).map((n) => n.name).sort()).toEqual(["lunge", "squat"]);
-  });
-
-  test("refuses a sync right after another log was written", async () => {
-    await addExerciseLog(makeLog());
-
-    const error = await caught(() => syncOfflineExercises([makeLog()]));
-
-    expect(error.message).toBe("Last offline log made less then 10 seconds ago.");
-    expect(await logsOf()).toHaveLength(1);
-  });
-
-  test("uploads a queue of more than 500 logs in one commit", async () => {
-    // Firestore no longer caps a commit at 500 writes (removed March 2023).
-    await syncOfflineExercises(Array.from({ length: 501 }, () => makeLog()));
-
-    expect(await logsOf()).toHaveLength(501);
   });
 });

@@ -22,7 +22,7 @@ test("asks before deleting a weight log", async () => {
   await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
 
   expect(alert).toHaveBeenCalledWith(
-    expect.any(String),
+    "Delete weight log",
     "Are you sure you want to delete this weight log?",
     expect.any(Array),
   );

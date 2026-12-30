@@ -5,7 +5,6 @@ import {
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
 import { logEvent } from "@/lib/analytics/client";
-import { getTodayString } from "@/lib/dateUtils";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 import React from "react";
@@ -25,7 +24,9 @@ jest.mock("@/lib/firebase/exercise", () => ({
   getLatestExercisesByName: () => mockGetLatest(),
   getAllExerciseNames: () => Promise.resolve([]),
 }));
+const mockPreventRemove = jest.fn();
 jest.mock("expo-router", () => ({
+  usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args),
   useLocalSearchParams: () => ({ exerciseId: "log-1" }),
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
 }));
@@ -105,6 +106,47 @@ test("fills the form from the loaded exercise", async () => {
   for (const figure of ["80", "5–6", "85", "3–4"]) {
     expect(screen.getByText(figure)).toBeTruthy();
   }
+});
+
+test("keeps the saved reps when they replace the loading skeleton", async () => {
+  const savedSets = Array.from({ length: 5 }, (_, index) => ({
+    measure: "kg",
+    setType: "normal",
+    value: String(60 + index),
+    reps: "5-6",
+  }));
+  let finishLoading = (_log: unknown) => {};
+  mockGetExerciseLogById.mockReturnValue(
+    new Promise((resolve) => {
+      finishLoading = resolve;
+    }),
+  );
+  await show();
+  const hidden = { includeHiddenElements: true };
+  // The skeleton's own sets are there, without a wheel that could report them.
+  expect(screen.getAllByTestId("set-card", hidden)).toHaveLength(3);
+  expect(screen.queryByTestId("wheel-scroll", hidden)).toBeNull();
+
+  await act(async () => finishLoading({ ...loggedBench, sets: savedSets }));
+  await settle();
+  expect(screen.getAllByText("5–6")).toHaveLength(5);
+  expect(screen.queryByText("9–10")).toBeNull();
+  expect(isOff()).toBe(true);
+
+  // Every wheel comes to rest without the user, which must change nothing.
+  for (let index = 0; index < savedSets.length; index += 1) {
+    await fireEvent.press(
+      screen.getAllByTestId("set-row-closed")[index === 0 ? 0 : index - 1],
+    );
+    await fireEvent(screen.getByTestId("wheel-scroll"), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: 0 } },
+    });
+  }
+  expect(isOff()).toBe(true);
+
+  await fireEvent.changeText(nameField(), "Barbell Row");
+  await fireEvent.press(button("Save changes"));
+  expect(mockEditExerciseLog.mock.calls[0][1].sets).toEqual(savedSets);
 });
 
 test("refills the form when the exercise reloads with new data", async () => {
@@ -195,7 +237,8 @@ describe("Save changes", () => {
   });
 });
 
-test("saves the changes, reports them, refreshes the lists and goes Home", async () => {
+// The exercise is from an earlier day, and stays there.
+test("saves the changes, reports them, refreshes the lists of its day and goes Home", async () => {
   const client = createTestQueryClient();
   await show(client);
   const invalidate = jest.spyOn(client, "invalidateQueries");
@@ -205,7 +248,7 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
   await settle();
 
   expect(mockEditExerciseLog).toHaveBeenCalledWith("log-1", {
-    date: getTodayString(),
+    date: loggedBench.date,
     activity: "bench press",
     sets: loggedBench.sets.map((set) => ({ ...set, measure: "lbs" })),
   });
@@ -214,8 +257,8 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
     set_count: 2,
   });
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-    ["exerciseLogs", getTodayString()],
-    ["exerciseLogs", getTodayString().slice(0, 7)],
+    ["exerciseLogs", loggedBench.date],
+    ["exerciseLogs", loggedBench.date.slice(0, 7)],
     ["latestExercises"],
     ["labels", "prevExercises"],
     ["exerciseLogs", "log-1"],
@@ -280,4 +323,17 @@ test("lists the previous sessions without offering to copy them", async () => {
   expect(await screen.findByText("Previous sessions")).toBeTruthy();
   expect(await screen.findByText("80 kg")).toBeTruthy();
   expect(screen.queryByText("Copy", { includeHiddenElements: true })).toBeNull();
+});
+
+test("asks before it is left with changes, until they are saved", async () => {
+  await show();
+  const asks = () => mockPreventRemove.mock.lastCall[0];
+  expect(asks()).toBe(false);
+
+  await fireEvent.press(button("Lbs"));
+  expect(asks()).toBe(true);
+
+  await fireEvent.press(button("Save changes"));
+  await settle();
+  expect(asks()).toBe(false);
 });

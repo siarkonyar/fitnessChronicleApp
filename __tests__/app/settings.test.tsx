@@ -1,19 +1,23 @@
 /** Settings profile rows: each edit starts from the stored profile. */
+import { saveHapticsEnabled } from "@/lib/offlineStorage";
+import { reloadAsync } from "expo-updates";
+import { Platform } from "react-native";
 import Settings from "@/app/(screens)/settings";
 import { createTestQueryClient, queryWrapper } from "@/hooks/__tests__/queryWrapper";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 const mockGetUserProfile = jest.fn();
 const mockUpdateUserProfile = jest.fn();
 const mockRefreshUser = jest.fn();
 
+const mockSignOut = jest.fn();
 const mockHandleMutationError = jest.fn();
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({ handleMutationError: mockHandleMutationError }),
 }));
 jest.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ refreshUser: mockRefreshUser, signOut: jest.fn() }),
+  useAuth: () => ({ refreshUser: mockRefreshUser, signOut: () => mockSignOut() }),
 }));
 jest.mock("@/lib/firebase/user", () => ({
   getUserProfile: () => mockGetUserProfile(),
@@ -43,9 +47,17 @@ jest.mock("@gorhom/bottom-sheet", () => ({
 // Icon fonts load asynchronously, which only adds act() noise.
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null, FontAwesome6: () => null }));
 jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);
+const mockStoredKeys = ["hapticsEnabled", "HERCULE_PENDING_EXERCISES:uid"];
+const mockRemove = jest.fn();
 jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
-  default: { clear: jest.fn() },
+  default: {
+    getAllKeys: async () => mockStoredKeys,
+    multiRemove: (keys: string[]) => mockRemove(keys),
+  },
+}));
+jest.mock("@react-native-firebase/firestore", () => ({
+  Timestamp: class {},
 }));
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -144,4 +156,36 @@ test("hides Developer Tools in a release build", async () => {
   await renderSettings();
 
   expect(screen.queryByText("Developer Tools")).toBeNull();
+});
+
+test("keeps exercises that are not saved online yet when signing out", async () => {
+  mockSignOut.mockResolvedValue(undefined);
+  await renderSettings();
+
+  await fireEvent.press(screen.getByText("Sign Out"));
+
+  await waitFor(() =>
+    expect(mockRemove).toHaveBeenCalledWith(["hapticsEnabled"]),
+  );
+});
+
+describe("Haptics", () => {
+  test("is saved without reloading the app", async () => {
+    await renderSettings();
+    const [haptics] = screen.getAllByRole("switch");
+
+    await fireEvent(haptics, "valueChange", false);
+
+    expect(saveHapticsEnabled).toHaveBeenCalledWith(false);
+    expect(reloadAsync).not.toHaveBeenCalled();
+  });
+
+  test("is not offered on Android, which has none", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    await renderSettings();
+
+    expect(screen.queryByText("Haptics")).toBeNull();
+    expect(screen.getByText("Fixed Reps")).toBeTruthy();
+    jest.restoreAllMocks();
+  });
 });

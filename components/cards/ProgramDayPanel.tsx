@@ -95,7 +95,7 @@ export interface ProgramDayPanelProps {
   isCurrent: boolean;
   isOpen: boolean;
   onToggle: () => void;
-  /** Gets the whole day once it is open, to keep it in view. */
+  /** Gets the whole day once it is open, or a current rest day, to show it. */
   onOpen: OpenViewHandler;
 }
 
@@ -110,7 +110,8 @@ export default function ProgramDayPanel({
 }: ProgramDayPanelProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
-  const view = useOpenView(isOpen, onOpen);
+  // A rest day has nothing to open, but is shown when it is the current one.
+  const view = useOpenView(isOpen || (isCurrent && day.isRestDay), onOpen);
   const label = describeProgramDay(day, index, isCurrent);
 
   const face = (

@@ -1,6 +1,5 @@
 import { useConnectivity } from "@/context/ConnectivityContext";
 import { OfflineError } from "@/lib/offlineMutations";
-import { router, usePathname } from "expo-router";
 import * as Updates from "expo-updates";
 import { useCallback } from "react";
 import { Alert } from "react-native";
@@ -16,7 +15,6 @@ const UNAVAILABLE_CODE = /^([a-z-]+\/)?unavailable$/;
 
 export function useServerErrorHandler() {
   const { isOnline } = useConnectivity();
-  const pathname = usePathname();
 
   const handleError = useCallback(
     (
@@ -75,12 +73,6 @@ export function useServerErrorHandler() {
 
       // If it's a network error and we're offline, show offline alert
       if (isNetworkError && isOffline) {
-        // Don't show offline alert if we're already on the offline page or offline log exercise page
-        if (pathname === "/offline" || pathname === "/offline/logExercise") {
-          console.log("Network error on offline page - not showing alert");
-          return true; // Error was handled silently
-        }
-
         // Don't show alert if one is already showing
         if (isOfflineAlertShowing) {
           console.log("Offline alert already showing - skipping");
@@ -114,13 +106,12 @@ export function useServerErrorHandler() {
         // Default offline behavior
         Alert.alert(
           "You're Offline",
-          "You're not connected to the internet — but don't worry! 🙂 On the offline page you can still log exercises. 💪",
+          "There is no internet connection. You can still log exercises: they are kept on this phone and saved online once you're back.",
           [
             {
-              text: "Go to Offline Page",
+              text: "OK",
               onPress: () => {
                 isOfflineAlertShowing = false; // Reset flag when user interacts
-                router.push("/offline");
               },
             },
             {
@@ -157,7 +148,7 @@ export function useServerErrorHandler() {
 
       return false; // Error was not handled
     },
-    [isOnline, pathname]
+    [isOnline]
   );
 
   const handleQueryError = useCallback(

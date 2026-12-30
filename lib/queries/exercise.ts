@@ -1,5 +1,7 @@
 import { queryKeys } from "@/constants/QueryKeys";
+import { nameForms } from "@/lib/exerciseNames";
 import {
+  getAllExerciseNames,
   getExerciseLogByDate,
   getExerciseLogsByMonth,
   getLatestExercisesByName,
@@ -27,6 +29,22 @@ export const exerciseLogsByMonthQuery = (month: string) =>
     queryFn: () => getExerciseLogsByMonth(month),
   });
 
+export const exerciseNamesQuery = queryOptions({
+  queryKey: queryKeys.exerciseNames.all,
+  queryFn: () => getAllExerciseNames(),
+});
+
+/** Without them, a search for an exercise still tries the usual forms. */
+const rememberedNames = async (client: QueryClient): Promise<string[]> => {
+  try {
+    const names = await client.ensureQueryData(exerciseNamesQuery);
+    return names.map(({ name }) => name);
+  } catch (error) {
+    console.warn("Could not load the exercise names:", error);
+    return [];
+  }
+};
+
 /** How many previous sessions are shown, and added each time. */
 export const SESSIONS_PER_PAGE = 3;
 
@@ -39,7 +57,11 @@ export const SESSIONS_PER_PAGE = 3;
 export const previousSessionsQuery = (name: string) =>
   infiniteQueryOptions({
     queryKey: queryKeys.latestExercises.byName(name),
-    queryFn: ({ pageParam }) => getLatestExercisesByName(name, pageParam),
+    queryFn: async ({ pageParam, client }) =>
+      getLatestExercisesByName(
+        nameForms(name, await rememberedNames(client)),
+        pageParam,
+      ),
     initialPageParam: SESSIONS_PER_PAGE + 1,
     getNextPageParam: (lastPage, _pages, count) =>
       lastPage.length < count ? undefined : count + SESSIONS_PER_PAGE,
@@ -52,10 +74,27 @@ export function invalidateExerciseLists(
   queryClient: QueryClient,
   date: string,
 ): void {
+  // Also in tabs that are hidden. Otherwise the calendar would first show its
+  // old list when it is opened. A request from before the save is dropped,
+  // because a first load is not started anew by invalidating it.
   [
     queryKeys.exerciseLogs.byDate(date),
     queryKeys.exerciseLogs.byMonth(date.slice(0, 7)),
+  ].forEach((queryKey) => {
+    void queryClient.cancelQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey, refetchType: "all" });
+  });
+  [
     queryKeys.latestExercises.all,
     queryKeys.labels.prevExercises,
   ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+}
+
+/** After an exercise was logged. The first one of a week raises the streak. */
+export function invalidateAfterLogging(
+  queryClient: QueryClient,
+  date: string,
+): void {
+  invalidateExerciseLists(queryClient, date);
+  queryClient.invalidateQueries({ queryKey: queryKeys.streak.all });
 }

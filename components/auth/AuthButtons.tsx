@@ -6,6 +6,7 @@ import {
   getGoogleCredential,
 } from "@/lib/firebase/credentials";
 import { isUsingEmulators } from "@/lib/firebase/emulators";
+import { isSignInCancellation } from "@/lib/firebase/signInCancellation";
 import { signInWithTestAccount } from "@/lib/firebase/testSignIn";
 import {
   getAuth,
@@ -51,6 +52,8 @@ export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
 
       return userCredential;
     } catch (error) {
+      // Closing the prompt is a choice, not a failure.
+      if (isSignInCancellation(error)) return;
       console.error("Google Sign-In Error:", error);
       throw error;
     } finally {
@@ -101,6 +104,7 @@ export default function AuthButtons({ disabled = false }: AuthButtonsProps) {
 
       return userCredential;
     } catch (error) {
+      if (isSignInCancellation(error)) return;
       console.error("Apple Sign-In Error:", error);
       console.error("Error Code:", (error as any).code);
       console.error("Error Message:", (error as any).message);

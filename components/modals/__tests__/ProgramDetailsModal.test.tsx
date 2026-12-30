@@ -224,6 +224,16 @@ test("scrolls to a current day that is far down", async () => {
   );
 });
 
+test("scrolls to a current rest day that is far down", async () => {
+  placeOpenDayAt(700);
+  const days = [...program.days.slice(3), ...program.days.slice(0, 3)];
+  await present({ program: { ...program, days }, currentDay: 4 });
+
+  await waitFor(() =>
+    expect(mockScrollTo).toHaveBeenCalledWith({ y: 408, animated: true }),
+  );
+});
+
 test("stays at the top when the current day is one of the first", async () => {
   placeOpenDayAt(400);
   await present({ currentDay: 1 });

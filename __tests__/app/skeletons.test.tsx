@@ -8,7 +8,6 @@ import Settings from "@/app/(screens)/settings";
 import Home from "@/app/(tabs)";
 import CalendarScreen from "@/app/(tabs)/calendar";
 import Profile from "@/app/(tabs)/profile";
-import OfflineHome from "@/app/offline";
 import UsageBar from "@/components/ai/UsageBar";
 import {
   accentedElements,
@@ -101,12 +100,6 @@ jest.mock("@/lib/firebase/user", () => ({
   updateUserSettings: (settings: unknown) => mockUpdateUserSettings(settings),
 }));
 jest.mock("@/lib/offlineStorage", () => ({
-  getOfflineExercises: () =>
-    mockAnswer(
-      "offline",
-      jest.requireActual("@/constants/skeletonSamples")
-        .SAMPLE_OFFLINE_EXERCISES,
-    ),
   getHapticsEnabled: () => Promise.resolve(true),
   getDefaultRepType: () => Promise.resolve(false),
   getDefaultMeasurement: () => Promise.resolve("kg"),
@@ -177,6 +170,7 @@ jest.mock("expo-router", () => {
     router: { push: jest.fn(), replace: jest.fn(), setParams: jest.fn() },
     useLocalSearchParams: () => mockParams,
     useScrollToTop: jest.fn(),
+    usePreventRemove: jest.fn(),
     useNavigation: () => mockNavigation,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
@@ -254,7 +248,6 @@ const PAGES: [string, React.ReactElement, string][] = [
   ["Profile", profile, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
   ["Edit Exercise", <EditExercise key="edit" />, "Edit exercise"],
-  ["Offline home", <OfflineHome key="offline" />, "📱 Offline Mode"],
 ];
 
 describe.each(PAGES)("%s", (_name, page, textOnceLoaded) => {

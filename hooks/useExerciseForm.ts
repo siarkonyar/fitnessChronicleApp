@@ -4,7 +4,8 @@ import {
   type ExerciseSets,
   type SavedSet,
 } from "@/hooks/useExerciseSets";
-import { measureOf, toLoggedSets, toStoredName } from "@/lib/exerciseForm";
+import { measureOf, toLoggedSets } from "@/lib/exerciseForm";
+import { toStoredName } from "@/lib/exerciseNames";
 import type { Measure } from "@/lib/setValues";
 import { toTitleCase } from "@/lib/utils";
 import { useState } from "react";
