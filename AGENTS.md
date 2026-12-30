@@ -367,7 +367,7 @@ Use these shared parts for new screens instead of building their look again:
 - **Slide:** anything that opens, appears or leaves in place goes in `SlideOpen`, with its margins inside. For a list, `useSlidingRows` keeps a removed row until it has slid shut. `useKeepInView` with `useOpenView` scrolls an opened panel into view.
 - **Empty card:** `EmptyList` is the placeholder of a card whose list has nothing in it yet, above a secondary `Button` that adds the first item.
 - **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
-- **Buttons:** `IconButton` for edit, delete, cancel, save and copy: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
+- **Buttons:** `IconButton` for edit, delete, cancel, save, copy and select: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
 - **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module. `package.json` keeps `@expo/ui` out of Android builds.
 - **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules. Only the offline log page still uses `AddSetCard` and `MeasurementToggle`.
 

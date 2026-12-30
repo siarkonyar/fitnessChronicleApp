@@ -5,7 +5,14 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
 import { Pressable, type PressableProps } from "react-native";
 
-export type IconButtonIcon = "edit" | "delete" | "cancel" | "save" | "copy";
+export type IconButtonIcon =
+  | "edit"
+  | "delete"
+  | "cancel"
+  | "save"
+  | "copy"
+  | "select"
+  | "selected";
 
 export type IconButtonProps = Omit<PressableProps, "children"> & {
   icon: IconButtonIcon;
@@ -25,6 +32,8 @@ const ICONS: Record<
   cancel: { name: "x", size: 20, label: "Cancel" },
   save: { name: "check", size: 20, label: "Save" },
   copy: { name: "copy", size: 18, label: "Copy" },
+  select: { name: "circle", size: 18, label: "Select" },
+  selected: { name: "check-circle", size: 18, label: "Selected" },
 };
 
 /** A bare icon with a 44 point touch area: no circle and no fill. */

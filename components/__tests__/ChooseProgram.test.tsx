@@ -131,6 +131,15 @@ test("chooses a program and closes", async () => {
   expect(title()).toBeNull();
 });
 
+test("chooses a program with its select icon and closes", async () => {
+  await openSheet();
+
+  await fireEvent.press(button("Select Full body"));
+
+  expect(mockSelect).toHaveBeenCalledWith("program-1", expect.anything());
+  expect(title()).toBeNull();
+});
+
 test("only closes when the program is already followed", async () => {
   mockActive = { activeProgram: PROGRAMS[1], programDay: 1 };
   await openSheet();

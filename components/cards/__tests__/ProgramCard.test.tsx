@@ -149,10 +149,26 @@ test("chooses the program with a tap on its head", async () => {
   expect(mockPresent).not.toHaveBeenCalled();
 });
 
+test.each([
+  [false, "icon:circle"],
+  [true, "icon:check-circle"],
+])("chooses the program with its select icon (active: %s)", async (isActive, icon) => {
+  const onChoose = jest.fn();
+  await show({ onChoose, isActive });
+
+  const select = button("Select Push pull LEGS");
+  expect(within(select).getByText(icon)).toBeTruthy();
+  expect(select.props.accessibilityState).toMatchObject({ selected: isActive });
+  await fireEvent.press(select);
+
+  expect(onChoose).toHaveBeenCalledWith("ppl");
+});
+
 test("has no button on its head when there is nothing to choose", async () => {
   await show();
 
   expect(screen.queryByRole("button", { name: "Push pull LEGS" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Select/ })).toBeNull();
 });
 
 test("opens the program sheet with a tap on the days", async () => {

@@ -64,6 +64,15 @@ function Head({ name, isActive, onChoose, onEdit }: HeadProps) {
       ) : (
         <View className={FACE_CLASS_NAME}>{title}</View>
       )}
+      {onChoose && (
+        <IconButton
+          icon={isActive ? "selected" : "select"}
+          accessibilityLabel={`Select ${name}`}
+          accessibilityState={{ selected: isActive }}
+          color={white}
+          onPress={onChoose}
+        />
+      )}
       <IconButton
         icon="edit"
         accessibilityLabel={`Edit ${name}`}
@@ -145,7 +154,7 @@ export interface ProgramCardProps {
   isActive?: boolean;
   /** The index of the day the user is on, in the program they follow. */
   currentDay?: number;
-  /** A tap on the head. Without it the head is not a button. */
+  /** A tap on the head or its select icon. Without it there is neither. */
   onChoose?: (programId: string) => void;
   /** A tap on a day. The days then no longer open the program sheet. */
   onChooseDay?: (index: number) => void;
