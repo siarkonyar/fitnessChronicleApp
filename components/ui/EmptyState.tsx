@@ -1,5 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
-import { Feather, type FeatherIconName } from "@/components/ui/Icons";
+import { Feather, MaterialIcons, type FeatherIconName } from "@/components/ui/Icons";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import React from "react";
@@ -10,15 +10,21 @@ export default function EmptyState({
   title,
   description,
 }: {
-  icon: FeatherIconName;
+  icon: FeatherIconName | "fitness-center";
   title: string;
   description: string;
 }) {
   const theme = useColorScheme() ?? "light";
 
+  const iconProps = { size: 32, color: Colors[theme].mutedText };
+
   return (
     <View className="items-center py-8">
-      <Feather name={icon} size={32} color={Colors[theme].mutedText} />
+      {icon === "fitness-center" ? (
+        <MaterialIcons name={icon} {...iconProps} />
+      ) : (
+        <Feather name={icon} {...iconProps} />
+      )}
       <ThemedText
         className="text-center text-base font-semibold mt-4"
         lightColor={Colors.light.mutedText}

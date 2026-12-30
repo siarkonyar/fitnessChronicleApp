@@ -100,7 +100,7 @@ export default function ExerciseLogByDate({
         ) : (
           <View className="items-center px-6">
             <EmptyState
-              icon={isFuture ? "calendar" : "activity"}
+              icon={isFuture ? "calendar" : "fitness-center"}
               title={isToday ? "No exercises logged yet" : "No exercises logged"}
               description={
                 isToday
