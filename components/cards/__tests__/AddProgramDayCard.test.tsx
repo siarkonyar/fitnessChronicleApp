@@ -262,6 +262,41 @@ describe("the exercises", () => {
     expect(screen.queryByText(/kg/)).toBeNull();
   });
 
+  test("are read out set by set, under their names", async () => {
+    await show();
+
+    expect(screen.getByRole("header", { name: "barbell row" })).toBeTruthy();
+    const sets = screen.getAllByTestId("program-form-set");
+    expect(sets.every((set) => set.props.accessible)).toBe(true);
+    expect(sets.map((set) => set.props.accessibilityLabel)).toEqual([
+      "Warmup, 12–15 reps",
+      "1, 9–10 reps",
+      "Failed PR attempt, 1 reps",
+      "2, 7–8 reps",
+      "1, 10 reps",
+    ]);
+  });
+
+  test("slide the room above them along with the first and the last", async () => {
+    // Hidden from screen readers while it slides shut.
+    const room = () =>
+      screen.queryByTestId("program-form-exercises-room", {
+        includeHiddenElements: true,
+      });
+    const view = await show({ day: { ...FULL, exercises: [] } });
+    const list = () => screen.getByTestId("program-form-exercises");
+    expect(list().props.className).toBe("px-[14px]");
+    expect(room()).toBeNull();
+
+    await view.rerender(card({ day: { ...FULL, exercises: [ROW] } }));
+    expect(room()?.props.className).toBe("h-[4px]");
+
+    await view.rerender(card({ day: { ...FULL, exercises: [] } }));
+    expect(room()).toBeTruthy();
+    await pause(350);
+    expect(room()).toBeNull();
+  });
+
   test("colour the marks by their type", async () => {
     await show();
     const [warmup, normal] = screen.getAllByTestId("program-form-set-mark");

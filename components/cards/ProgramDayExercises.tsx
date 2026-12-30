@@ -25,11 +25,15 @@ function SetLine({ set, number }: SetLineProps) {
   const theme = useColorScheme() ?? "light";
   const { mark, name, color } = getSetType(set.setType);
   const tone = Colors[theme][color ?? "mutedText"];
-  const reps = "reps" in set ? formatReps(set.reps ?? "") : "";
+  const count = "reps" in set ? formatReps(set.reps ?? "") : "";
+  const reps = `${count || MISSING} reps`;
 
   return (
     <View
       testID="program-form-set"
+      accessible
+      // Letters such as "FPR" are read out as the type's name.
+      accessibilityLabel={`${mark ? name : number}, ${reps}`}
       className="flex-row items-center gap-[8px]"
     >
       <View
@@ -42,8 +46,6 @@ function SetLine({ set, number }: SetLineProps) {
           style={{ color: tone }}
           // The mark has a fixed size, like the ones on other cards.
           maxFontSizeMultiplier={1}
-          // Letters such as "FPR" are read out as the type's name.
-          accessibilityLabel={mark ? name : undefined}
         >
           {mark || number}
         </SkeletonText>
@@ -52,7 +54,7 @@ function SetLine({ set, number }: SetLineProps) {
         className="shrink text-sm leading-[20px]"
         style={{ color: Colors[theme].text }}
       >
-        {`${reps || MISSING} reps`}
+        {reps}
       </SkeletonText>
     </View>
   );
@@ -78,6 +80,7 @@ function Exercise({ exercise, onEdit, onRemove }: ExerciseProps) {
           style={{ borderLeftColor: highlight }}
         >
           <SkeletonText
+            accessibilityRole="header"
             className="text-base font-bold tracking-[1.6px] uppercase"
             style={{ color: text }}
           >
@@ -119,10 +122,13 @@ export default function ProgramDayExercises({
   onRemove,
 }: ProgramDayExercisesProps) {
   const { rows, dropRow } = useSlidingRows(exercises);
-  if (rows.length === 0) return null;
 
   return (
-    <View className="pt-[4px] px-[14px]">
+    <View testID="program-form-exercises" className="px-[14px]">
+      {/* Room above the list, which comes and goes with its exercises. */}
+      <SlideOpen open={exercises.length > 0}>
+        <View testID="program-form-exercises-room" className="h-[4px]" />
+      </SlideOpen>
       {rows.map(({ item: { id, exercise }, isNew, isLeaving }) => (
         <SlideOpen
           key={id}
