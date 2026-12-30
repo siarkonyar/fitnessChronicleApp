@@ -125,7 +125,7 @@ const PAGES: [string, React.ReactElement, number, number, number][] = [
   ["Home", <Home key="home" />, HOME_HEADER, 20, 83],
   ["Coach", <AIScreen key="coach" />, COACH_HEADER, 16, 0],
   ["Calendar", <CalendarScreen key="calendar" />, HEADER, 0, 83],
-  ["Profile", <Profile key="profile" />, HEADER, 24, 83],
+  ["Profile", <Profile key="profile" />, HEADER, 21, 83],
 ];
 
 // The runner's own text size is twice the normal one.

@@ -29,8 +29,8 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const isIos = Platform.OS === "ios";
-/** Between the header and the page's first card. */
-const TOP_GAP = 24;
+/** Between the header and the page's first card, as much as `pb-6` below. */
+const TOP_GAP = 21;
 
 export default function Profile() {
   const [refreshing, setRefreshing] = useState(false);
