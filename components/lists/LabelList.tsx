@@ -1,4 +1,4 @@
-import { Feather } from "@/components/ui/Icons";
+import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { SAMPLE_LABELS } from "@/constants/skeletonSamples";
@@ -18,7 +18,6 @@ import { Button } from "../Button";
 import AddLabelCard from "../cards/AddLabelCard";
 import LabelCard from "../cards/LabelCard";
 import { RoundedButton } from "../RoundButton";
-import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
 
 type LabelScheme = z.infer<typeof LabelWithIdSchema>;
@@ -115,23 +114,11 @@ export default function LabelList({
           ))}
         </View>
       ) : isAddingLabel ? null : (
-        <View className="items-center py-8">
-          <Feather name="tag" size={32} color={Colors[theme].mutedText} />
-          <ThemedText
-            className="text-center text-base font-semibold mt-4"
-            lightColor={Colors.light.mutedText}
-            darkColor={Colors.dark.mutedText}
-          >
-            No labels yet
-          </ThemedText>
-          <ThemedText
-            className="text-center mt-1"
-            lightColor={Colors.light.mutedText}
-            darkColor={Colors.dark.mutedText}
-          >
-            Add a label to organize your training days.
-          </ThemedText>
-        </View>
+        <EmptyState
+          icon="tag"
+          title="No labels yet"
+          description="Add a label to organize your training days."
+        />
       )}
 
       {isAddingLabel ? (
