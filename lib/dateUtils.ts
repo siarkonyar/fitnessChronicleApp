@@ -83,6 +83,20 @@ export const formatDateAsString = (dateString: string): string => {
   return `${day}${getOrdinalSuffix(day)} of ${month} ${year}`;
 };
 
+/** "Mon, 21 December", with the year when it is not this one, or "Today". */
+export const formatSessionDate = (dateString: string): string => {
+  const today = getTodayString();
+  if (dateString === today) return "Today";
+
+  const date = parseLocalDate(dateString);
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
+  const year = date.getFullYear();
+  const isThisYear = today.startsWith(`${year}-`);
+
+  return `${weekday}, ${date.getDate()} ${month}${isThisYear ? "" : ` ${year}`}`;
+};
+
 export const getISOWeek = (date: Date): string => {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
