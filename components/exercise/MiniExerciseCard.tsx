@@ -12,7 +12,6 @@ type MiniExerciseCardVariant = "share" | "program";
 type MiniExerciseCardProps = {
   exercise: Pick<ExerciseLog, "activity" | "sets">;
   variant?: MiniExerciseCardVariant;
-  className?: string;
 };
 
 function getSetLabel(set: Set, normalCountUpToHere: number): string {
@@ -61,7 +60,6 @@ function formatSetValue(set: Set, variant: MiniExerciseCardVariant): string {
 export default function MiniExerciseCard({
   exercise,
   variant = "share",
-  className,
 }: MiniExerciseCardProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
@@ -71,7 +69,7 @@ export default function MiniExerciseCard({
   const setTextSize = isCompact ? "text-sm" : "text-xs";
 
   return (
-    <View className={`mb-4 ${className ?? ""}`}>
+    <View className="mb-4">
       <View
         className="flex-row items-center mb-2"
         style={{

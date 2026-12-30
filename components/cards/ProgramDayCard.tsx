@@ -18,7 +18,6 @@ interface ProgramDayCardProps {
   day: ProgramDay;
   onPress?: (index: number) => void;
   isSelected?: boolean;
-  className?: string;
 }
 
 export default function ProgramDayCard({
@@ -26,7 +25,6 @@ export default function ProgramDayCard({
   day,
   onPress,
   isSelected,
-  className,
 }: ProgramDayCardProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
@@ -38,7 +36,6 @@ export default function ProgramDayCard({
 
   return (
     <Card
-      className={className}
       style={{
         backgroundColor: palette.cardBackground,
         borderColor: isSelected ? palette.highlight : palette.cardBorderColor,

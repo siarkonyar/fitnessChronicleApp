@@ -22,13 +22,12 @@ type Props = {
   id: number;
   index: number;
   reps: string;
-  value?: string;
+  value: string;
   setType: "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr";
   measurement: "kg" | "lbs" | "time" | "distance" | "steps";
   repType: "fixed" | "range";
-  repsOnly?: boolean;
   onRepsChange: (id: number, newReps: string) => void;
-  onValueChange?: (id: number, newValue: string) => void;
+  onValueChange: (id: number, newValue: string) => void;
   onSetTypeChange: (
     id: number,
     newSetType: "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr",
@@ -45,7 +44,6 @@ export const AddSetCard: React.FC<Props> = ({
   setType,
   measurement,
   repType,
-  repsOnly,
   onRepsChange,
   onValueChange,
   onSetTypeChange,
@@ -59,7 +57,7 @@ export const AddSetCard: React.FC<Props> = ({
   const handleValueChange = (text: string) => {
     const clean = parseDecimalInput(text);
     if (clean === null) return;
-    onValueChange?.(id, clean);
+    onValueChange(id, clean);
   };
 
   const handleRepsChange = (text: string) => {
@@ -181,43 +179,27 @@ export const AddSetCard: React.FC<Props> = ({
                   </ThemedView>
                 </ThemedView>
               )}
-              {!repsOnly && (
-                <ThemedView className="flex-row items-center mt-4">
-                  <SkeletonText className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
-                    {measurement === "kg"
-                      ? "Kg:"
-                      : measurement === "lbs"
-                        ? "Lbs:"
-                        : measurement === "distance"
-                          ? "Km:"
-                          : measurement === "steps"
-                            ? "Steps"
-                            : ""}
-                  </SkeletonText>
-                  <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
-                    {measurement === "time" ? (
-                      <>
-                        <ThemedTextInput
-                          value={value}
-                          onChangeText={handleValueChange}
-                          onFocus={() => onValueChange?.(id, "")}
-                          onBlur={() => {
-                            if (!value) onValueChange?.(id, "0");
-                          }}
-                          keyboardType="decimal-pad"
-                          returnKeyType="done"
-                          onSubmitEditing={() => Keyboard.dismiss()}
-                          maxLength={6}
-                          className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
-                        />
-                      </>
-                    ) : (
+              <ThemedView className="flex-row items-center mt-4">
+                <SkeletonText className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
+                  {measurement === "kg"
+                    ? "Kg:"
+                    : measurement === "lbs"
+                      ? "Lbs:"
+                      : measurement === "distance"
+                        ? "Km:"
+                        : measurement === "steps"
+                          ? "Steps"
+                          : ""}
+                </SkeletonText>
+                <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
+                  {measurement === "time" ? (
+                    <>
                       <ThemedTextInput
                         value={value}
                         onChangeText={handleValueChange}
-                        onFocus={() => onValueChange?.(id, "")}
+                        onFocus={() => onValueChange(id, "")}
                         onBlur={() => {
-                          if (!value) onValueChange?.(id, "0");
+                          if (!value) onValueChange(id, "0");
                         }}
                         keyboardType="decimal-pad"
                         returnKeyType="done"
@@ -225,10 +207,24 @@ export const AddSetCard: React.FC<Props> = ({
                         maxLength={6}
                         className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
                       />
-                    )}
-                  </ThemedView>
+                    </>
+                  ) : (
+                    <ThemedTextInput
+                      value={value}
+                      onChangeText={handleValueChange}
+                      onFocus={() => onValueChange(id, "")}
+                      onBlur={() => {
+                        if (!value) onValueChange(id, "0");
+                      }}
+                      keyboardType="decimal-pad"
+                      returnKeyType="done"
+                      onSubmitEditing={() => Keyboard.dismiss()}
+                      maxLength={6}
+                      className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
+                    />
+                  )}
                 </ThemedView>
-              )}
+              </ThemedView>
             </ThemedView>
             <ThemedView className="flex-col items-center">
               <IconButton

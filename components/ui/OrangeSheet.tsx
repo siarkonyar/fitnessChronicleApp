@@ -49,8 +49,6 @@ export interface OrangeSheetProps extends SheetProps {
   scrollRef?: React.Ref<BottomSheetScrollViewMethods>;
   /** The panel got another height, such as when the keyboard opens. */
   onPanelLayout?: (event: LayoutChangeEvent) => void;
-  /** The full height. Defaults to that of every sheet in the app. */
-  maxDynamicContentSize?: number;
 }
 
 interface HeadProps {
@@ -125,16 +123,13 @@ export function OrangeSheet({
   footer,
   scrollRef,
   onPanelLayout,
-  maxDynamicContentSize,
   ...sheetProps
 }: OrangeSheetProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
   const line = useHairlineColor();
   const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const maxHeight =
-    maxDynamicContentSize ?? window.height * SHEET_MAX_HEIGHT_RATIO;
+  const maxHeight = useWindowDimensions().height * SHEET_MAX_HEIGHT_RATIO;
   const { isOverflowing, measure } = useOverflow(maxHeight);
   const [footerHeight, setFooterHeight] = useState(0);
   const bottomPadding = Math.max(insets.bottom, MIN_BOTTOM_PADDING);

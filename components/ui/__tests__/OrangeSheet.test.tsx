@@ -1,10 +1,11 @@
 /** The sheet with an orange head, a scrolling panel and a pinned footer. */
 import { OrangeSheet, type OrangeSheetProps } from "@/components/ui/OrangeSheet";
+import { SHEET_MAX_HEIGHT_RATIO } from "@/constants/BottomSheetTheme";
 import { Colors } from "@/constants/Colors";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React, { createRef, useEffect } from "react";
-import { Text } from "react-native";
+import { Dimensions, Text } from "react-native";
 
 const mockSheetProps = jest.fn();
 // Draws the head, the content and the footer where the real sheet does.
@@ -108,19 +109,20 @@ test("keeps the last row clear of a pinned footer", async () => {
 });
 
 test("rules off the footer only while the content scrolls", async () => {
-  await render(
-    sheet({ footer: <Text>Add label</Text>, maxDynamicContentSize: 700 }),
-  );
+  const headHeight = 96;
+  const roomForContent =
+    Dimensions.get("window").height * SHEET_MAX_HEIGHT_RATIO - headHeight;
+  await render(sheet({ footer: <Text>Add label</Text> }));
   const resize = (height: number) =>
     fireEvent(screen.getByTestId("sheet-scroll"), "contentSizeChange", 390, height);
-  await fireEvent(screen.getByTestId("sheet-head"), "layout", layout(96));
+  await fireEvent(screen.getByTestId("sheet-head"), "layout", layout(headHeight));
 
-  await resize(600);
+  await resize(roomForContent - 5);
   expect(screen.getByTestId("sheet-footer")).toHaveStyle({
     borderTopColor: Colors.light.transparent,
   });
 
-  await resize(620);
+  await resize(roomForContent + 5);
   expect(screen.getByTestId("sheet-footer")).toHaveStyle({
     borderTopColor: `${Colors.light.text}1A`,
   });
