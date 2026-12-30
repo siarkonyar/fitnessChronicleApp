@@ -16,6 +16,8 @@ interface DateLabelAssignmentProps {
   selectedDate: string;
   /** Sits on a card instead of the page. */
   onCard?: boolean;
+  /** Centres the button once it shows a label. */
+  isCentered?: boolean;
 }
 
 /** The label of one date: a button that shows it, and a sheet to change it. */
@@ -23,6 +25,7 @@ export default function DateLabelAssignment({
   buttonText,
   selectedDate,
   onCard = false,
+  isCentered = false,
 }: DateLabelAssignmentProps) {
   const sheet = useRef<BottomSheetModal>(null);
   const { label, isLoading, isSaving, assign, remove } =
@@ -50,6 +53,7 @@ export default function DateLabelAssignment({
           }
           text={buttonText}
           onCard={onCard}
+          isCentered={isCentered}
           onPress={() => sheet.current?.present()}
         />
       </SkeletonScope>

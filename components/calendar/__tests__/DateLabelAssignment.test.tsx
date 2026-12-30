@@ -153,6 +153,21 @@ test("is only as wide as the label it shows", async () => {
   expect(name).not.toContain("flex-1");
 });
 
+test("is centred only where that is asked for", async () => {
+  mockAssigned = PUSH;
+  const { rerender } = await show();
+  expect(button("Push, change label").props.className).not.toContain("self-center");
+
+  await rerender(
+    <DateLabelAssignment
+      selectedDate="2026-12-21"
+      buttonText="Assign label"
+      isCentered
+    />,
+  );
+  expect(button("Push, change label").props.className).toContain("self-center");
+});
+
 test("shows the choice while it is saved, and takes no other", async () => {
   mockAssigned = PUSH;
   const finish = held(mockAssign);

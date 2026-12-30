@@ -121,6 +121,7 @@ export default function ExerciseLogByDate({
           <DateLabelAssignment
             selectedDate={selectedDate}
             buttonText="Assign label"
+            isCentered
           />
         </View>
         {logs && logs.length > 0 ? (
