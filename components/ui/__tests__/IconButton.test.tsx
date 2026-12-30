@@ -39,6 +39,12 @@ test("takes another label and colour", async () => {
   expect(screen.getByText("icon:check")).toHaveStyle({ color: Colors.light.cardBackground });
 });
 
+test("takes another size", async () => {
+  await render(<IconButton icon="delete" size={20} />);
+
+  expect(screen.getByText("icon:trash-2")).toHaveStyle({ fontSize: 20 });
+});
+
 test("has a 44 point touch area and passes presses on", async () => {
   const onPress = jest.fn();
   await render(<IconButton icon="edit" onPress={onPress} className="-mr-[13px]" />);

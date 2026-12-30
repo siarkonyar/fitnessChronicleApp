@@ -12,6 +12,8 @@ export type IconButtonProps = Omit<PressableProps, "children"> & {
   accessibilityLabel?: string;
   /** Overrides the icon colour, e.g. white on a dark or orange head. */
   color?: string;
+  /** Overrides the icon size, which is 18 or 20. The touch area stays. */
+  size?: number;
 };
 
 const ICONS: Record<
@@ -30,13 +32,14 @@ export function IconButton({
   icon,
   accessibilityLabel,
   color,
+  size,
   className,
   disabled = false,
   ...rest
 }: IconButtonProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
-  const { name, size, label } = ICONS[icon];
+  const { name, size: defaultSize, label } = ICONS[icon];
   const tone = icon === "save" ? "highlight" : "mutedText";
 
   return (
@@ -50,7 +53,11 @@ export function IconButton({
       disabled={disabled || block !== null}
       {...rest}
     >
-      <Feather name={name} size={size} color={color ?? Colors[theme][tone]} />
+      <Feather
+        name={name}
+        size={size ?? defaultSize}
+        color={color ?? Colors[theme][tone]}
+      />
     </Pressable>
   );
 }

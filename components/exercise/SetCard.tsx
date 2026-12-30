@@ -130,12 +130,14 @@ function OpenHead({
       </Pressable>
       <IconButton
         icon="copy"
+        size={20}
         accessibilityLabel="Copy set"
         color={palette.text}
         onPress={onCopy}
       />
       <IconButton
         icon="delete"
+        size={20}
         accessibilityLabel="Remove set"
         color={palette.text}
         onPress={onRemove}
