@@ -39,9 +39,8 @@ function RepRangeField({
   const line = useHairlineColor();
 
   return (
-    // The head above ends 8 pixels under its buttons; the label sits closer.
     <View
-      className={`px-[12px] pb-[4px] ${hasValueAbove ? "pt-[4px]" : "-mt-[4px]"}`}
+      className={`px-[12px] pb-[4px] ${hasValueAbove ? "pt-[4px]" : ""}`}
     >
       <View
         className={hasValueAbove ? "border-t pt-[12px]" : ""}
