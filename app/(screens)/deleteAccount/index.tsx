@@ -9,6 +9,7 @@ import {
   APPLE_PROVIDER_ID,
   GOOGLE_PROVIDER_ID,
 } from "@/lib/firebase/credentials";
+import { isSignInCancellation } from "@/lib/firebase/signInCancellation";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,10 +26,6 @@ import {
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
 
-// Google and Apple each report a dismissed sign-in sheet their own way, and
-// neither uses a Firebase error code.
-const CANCELLATION_MARKERS = ["cancel", "1001", "-5"];
-
 // Deleting a Hercule account cannot cancel a store subscription — only the
 // store can. These open the page where the user cancels it themselves.
 const STORE_NAME = Platform.OS === "ios" ? "App Store" : "Google Play";
@@ -44,18 +41,6 @@ function openSubscriptionSettings() {
       `Open your ${STORE_NAME} subscriptions from your phone's settings to cancel.`,
     );
   });
-}
-
-function isCancellation(error: unknown): boolean {
-  const description = [
-    (error as { code?: string })?.code,
-    (error as { message?: string })?.message,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  return CANCELLATION_MARKERS.some((marker) => description.includes(marker));
 }
 
 export default function Index() {
@@ -112,19 +97,18 @@ export default function Index() {
               }
             } catch (error: any) {
               setIsDeleting(false);
-              console.error("Delete account error:", error);
-
               // deleteAccount reauthenticates before touching anything, so the
               // usual failure here is the user dismissing that prompt. Nothing
               // has been deleted in that case — say so, rather than implying
               // a partial delete.
-              if (isCancellation(error)) {
+              if (isSignInCancellation(error)) {
                 Alert.alert(
                   "Deletion Cancelled",
                   "Your account was not deleted. Confirming your sign-in is required to delete it.",
                   [{ text: "OK" }],
                 );
               } else {
+                console.error("Delete account error:", error);
                 Alert.alert(
                   "Error",
                   "Failed to delete account. Please try again or contact support.",

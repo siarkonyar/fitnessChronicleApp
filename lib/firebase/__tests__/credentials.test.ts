@@ -6,6 +6,7 @@ import {
   getGoogleCredential,
 } from "../credentials";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import { isSignInCancellation } from "../signInCancellation";
 import type { User } from "../authTypes";
 
 const mockGoogleSignIn = jest.fn();
@@ -77,10 +78,12 @@ describe("getGoogleCredential", () => {
     await expect(getGoogleCredential()).rejects.toThrow("No ID token found");
   });
 
-  test("fails when the sign-in was cancelled and no data came back", async () => {
+  test("says that the sign-in was cancelled when the prompt was closed", async () => {
     mockGoogleSignIn.mockResolvedValue({ type: "cancelled", data: null });
 
-    await expect(getGoogleCredential()).rejects.toThrow("No ID token found");
+    const error = await getGoogleCredential().catch((reason: unknown) => reason);
+
+    expect(isSignInCancellation(error)).toBe(true);
   });
 
   test("does not open the Google prompt when Play Services are missing", async () => {
@@ -156,5 +159,28 @@ describe("getCredentialForUser", () => {
 
     expect(mockAppleRequest).toHaveBeenCalledTimes(1);
     expect(mockGoogleSignIn).not.toHaveBeenCalled();
+  });
+});
+
+describe("isSignInCancellation", () => {
+  test.each([
+    ["Apple", { code: "1001", message: "The operation couldn\u2019t be completed." }],
+    [
+      "Apple, by its message",
+      { message: "(com.apple.AuthenticationServices.AuthorizationError error 1001.)" },
+    ],
+    ["Google on iOS", { code: "-5", message: "The user canceled the sign-in flow." }],
+    ["Google on Android", { code: "12501", message: "Sign in action cancelled" }],
+  ])("recognises a prompt closed at %s", (_provider, error) => {
+    expect(isSignInCancellation(error)).toBe(true);
+  });
+
+  test.each([
+    ["no token", new Error("No ID token found")],
+    ["no connection", { code: "auth/network-request-failed", message: "Network error" }],
+    ["an aborted Firestore call", { code: "firestore/cancelled", message: "The operation was cancelled" }],
+    ["nothing", undefined],
+  ])("treats %s as a failure", (_name, error) => {
+    expect(isSignInCancellation(error)).toBe(false);
   });
 });

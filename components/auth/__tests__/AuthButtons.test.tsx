@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Platform } from "react-native";
 import { logEvent } from "@/lib/analytics/client";
+import { SignInCancelledError } from "@/lib/firebase/signInCancellation";
 import AuthButtons from "../AuthButtons";
 
 const mockGetAppleCredential = jest.fn();
@@ -127,4 +128,17 @@ test("the test sign-in does nothing when disabled", async () => {
   await fireEvent.press(screen.getByText("Test sign-in"));
 
   expect(mockSignInWithTestAccount).not.toHaveBeenCalled();
+});
+
+test("a closed Google prompt is no error, and the buttons work again", async () => {
+  const consoleError = jest.spyOn(console, "error").mockImplementation();
+  mockGetGoogleCredential.mockRejectedValueOnce(new SignInCancelledError());
+  await render(<AuthButtons />);
+
+  await fireEvent.press(screen.getByText("Sign in with Google"));
+  await fireEvent.press(screen.getByText("Sign in with Google"));
+
+  expect(consoleError).not.toHaveBeenCalled();
+  expect(mockGetGoogleCredential).toHaveBeenCalledTimes(2);
+  consoleError.mockRestore();
 });
