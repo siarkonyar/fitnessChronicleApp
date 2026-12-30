@@ -74,9 +74,15 @@ const session = {
 
 const client = () => createTestQueryClient();
 
+/** Queries tell their components a moment after they get an answer. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
 async function show(queryClient = client()) {
   await render(<LogExercise />, { wrapper: queryWrapper(queryClient) });
-  await act(async () => {});
+  await settle();
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -103,7 +109,6 @@ beforeEach(() => {
   mockGetLatest.mockResolvedValue([]);
   mockAddExerciseLog.mockResolvedValue("new-log");
   alert.mockImplementation(() => undefined);
-  jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -145,7 +150,7 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
   await show(queryClient);
 
   await fireEvent.press(button("Log exercise"));
-  await act(async () => {});
+  await settle();
 
   expect(mockAddExerciseLog).toHaveBeenCalledWith({
     date: getTodayString(),
@@ -160,6 +165,7 @@ test("saves the log, reports it, refreshes the lists and goes Home", async () =>
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
     ["exerciseLogs", getTodayString()],
     ["exerciseLogs", getTodayString().slice(0, 7)],
+    ["latestExercises"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
   // The page stays below the new one, ready for the next exercise.
@@ -209,17 +215,48 @@ test("asks for a missing name until one is typed", async () => {
 });
 
 test("keeps the form after a failed save, to try again", async () => {
+  const logError = jest
+    .spyOn(console, "error")
+    .mockImplementation(() => undefined);
   mockAddExerciseLog.mockRejectedValue(new Error("unavailable"));
   mockParams = copied;
   await show();
 
   await fireEvent.press(button("Log exercise"));
-  await act(async () => {});
+  await settle();
 
   expect(mockHandleMutationError).toHaveBeenCalledTimes(1);
+  expect(logError).toHaveBeenCalledTimes(1);
+  logError.mockRestore();
   expect(router.push).not.toHaveBeenCalled();
   expect(nameField().props.value).toBe("Bench Press");
   expect(isOff("Log exercise")).toBe(false);
+
+  mockAddExerciseLog.mockResolvedValue("new-log");
+  await fireEvent.press(button("Log exercise"));
+  await settle();
+  expect(router.push).toHaveBeenCalledWith("/(tabs)");
+});
+
+test("logs once for two quick taps", async () => {
+  mockParams = copied;
+  await show();
+  const { onClick } = button("Log exercise").props;
+
+  await act(async () => {
+    onClick();
+    onClick();
+  });
+
+  expect(mockAddExerciseLog).toHaveBeenCalledTimes(1);
+});
+
+test("opens without sets when the copied ones are broken", async () => {
+  mockParams = { copyActivity: "bench press", copySets: "[null]" };
+  await show();
+
+  expect(nameField().props.value).toBe("Bench Press");
+  expect(isOff("Log exercise")).toBe(true);
 });
 
 describe("copying a previous session", () => {

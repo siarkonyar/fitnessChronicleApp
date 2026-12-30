@@ -50,6 +50,9 @@ export default function Index() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.exerciseLogs.byMonth(variables.date.slice(0, 7)),
       });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.latestExercises.all,
+      });
     },
   });
 

@@ -24,8 +24,11 @@ export interface ExerciseFormPageProps {
   isSaving: boolean;
   /** Turns the button off for a reason of the page's own, besides no sets. */
   canSave?: boolean;
-  /** Called only for a form with a name and at least one set. */
-  onSave: (exercise: ExerciseLog) => void;
+  /**
+   * Called only for a form with a name and at least one set, and not again
+   * before its promise settles.
+   */
+  onSave: (exercise: ExerciseLog) => Promise<void>;
   /** Previous sessions can be copied into the form. */
   copyable?: boolean;
   /** Draws the page as a skeleton while the exercise loads. */
@@ -91,6 +94,8 @@ export default function ExerciseFormPage({
   isLoading = false,
 }: ExerciseFormPageProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Two quick taps both arrive before isSaving can turn the button off.
+  const isSubmitting = useRef(false);
   const [isNameMissing, setIsNameMissing] = useState(false);
   const hasSets = form.sets.sets.length > 0;
 
@@ -101,13 +106,19 @@ export default function ExerciseFormPage({
     setIsNameMissing(false);
   };
 
-  const save = () => {
+  const save = async () => {
+    if (isSubmitting.current) return;
     if (!form.title.trim()) {
       setIsNameMissing(true);
       scrollToTop();
       return;
     }
-    onSave(toExerciseLog(form.title, form.sets.sets, form.measure));
+    isSubmitting.current = true;
+    try {
+      await onSave(toExerciseLog(form.title, form.sets.sets, form.measure));
+    } finally {
+      isSubmitting.current = false;
+    }
   };
 
   return (
