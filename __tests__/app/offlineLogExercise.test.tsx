@@ -17,10 +17,22 @@ jest.mock("@/lib/firebase/exercise", () => ({
 jest.mock("@/hooks/useServerErrorHandler", () => ({
   useServerErrorHandler: () => ({ handleMutationError: jest.fn() }),
 }));
-jest.mock("@/components/exercise/AddSetCard", () => ({
-  AddSetCard: () => null,
-}));
-jest.mock("@/components/exercise/MeasurementToggle", () => () => null);
+jest.mock("@/components/exercise/AddSetCard", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  return {
+    AddSetCard: ({ id, onRepsChange, onValueChange, onSetTypeChange }: any) => (
+      <Pressable
+        onPress={() => {
+          onRepsChange(id, "5-6");
+          onValueChange(id, "100");
+          onSetTypeChange(id, "drop");
+        }}
+      >
+        <Text>Fill set</Text>
+      </Pressable>
+    ),
+  };
+});
 jest.mock("@react-native-firebase/firestore", () => ({
   Timestamp: class {},
 }));
@@ -85,3 +97,19 @@ test.each(["abs", "a".repeat(100)])(
     expect(mockSave.mock.calls[0][0].activity).toBe(name);
   },
 );
+
+test("keeps the sets when the unit is switched", async () => {
+  await render(<OfflineLogExercise />, {
+    wrapper: queryWrapper(createTestQueryClient()),
+  });
+  await fireEvent.changeText(screen.getByLabelText("Exercise name"), "squat");
+  await fireEvent.press(screen.getByText("+ Enter Set"));
+  await fireEvent.press(screen.getByText("Fill set"));
+
+  await fireEvent.press(screen.getByText("Lbs"));
+  await fireEvent.press(screen.getByText("🏋️ Log Exercise"));
+
+  expect(mockSave.mock.calls[0][0].sets).toEqual([
+    { measure: "lbs", setType: "drop", value: "100", reps: "5-6" },
+  ]);
+});
