@@ -1,4 +1,4 @@
-import { computeProgramDay } from "../utils";
+import { computeProgramDay, toTitleCase } from "../utils";
 
 jest.mock("@react-native-firebase/firestore", () => ({
   __esModule: true,
@@ -92,5 +92,18 @@ describe("computeProgramDay", () => {
 
   test("a one-day program is always on day 0 after any elapsed time", () => {
     expect(computeProgramDay(settings(0, "2026-06-01"), program(1))).toBe(0);
+  });
+});
+
+describe("toTitleCase", () => {
+  test.each([
+    ["barbell row", "Barbell Row"],
+    ["pull-up", "Pull-Up"],
+    ["cable fly (low/high)", "Cable Fly (Low/High)"],
+    ["farmer's walk", "Farmer's Walk"],
+    ["RDL", "RDL"],
+    ["", ""],
+  ])("turns %p into %p", (name, expected) => {
+    expect(toTitleCase(name)).toBe(expected);
   });
 });

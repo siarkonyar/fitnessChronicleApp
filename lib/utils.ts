@@ -24,3 +24,11 @@ export function computeProgramDay(
 
   return (settings.activeProgramDay + elapsed) % activeProgram.days.length;
 }
+
+/** "pull-up" becomes "Pull-Up". Capitals already there are kept. */
+export function toTitleCase(name: string): string {
+  return name.replace(
+    /(^|[\s\-/(])([^\s\-/(])/g,
+    (_match, before: string, first: string) => before + first.toUpperCase(),
+  );
+}
