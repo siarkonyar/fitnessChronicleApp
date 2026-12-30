@@ -107,6 +107,47 @@ test("fills the form from the loaded exercise", async () => {
   }
 });
 
+test("keeps the saved reps when they replace the loading skeleton", async () => {
+  const savedSets = Array.from({ length: 5 }, (_, index) => ({
+    measure: "kg",
+    setType: "normal",
+    value: String(60 + index),
+    reps: "5-6",
+  }));
+  let finishLoading = (_log: unknown) => {};
+  mockGetExerciseLogById.mockReturnValue(
+    new Promise((resolve) => {
+      finishLoading = resolve;
+    }),
+  );
+  await show();
+  const hidden = { includeHiddenElements: true };
+  // The skeleton's own sets are there, without a wheel that could report them.
+  expect(screen.getAllByTestId("set-card", hidden)).toHaveLength(3);
+  expect(screen.queryByTestId("wheel-scroll", hidden)).toBeNull();
+
+  await act(async () => finishLoading({ ...loggedBench, sets: savedSets }));
+  await settle();
+  expect(screen.getAllByText("5–6")).toHaveLength(5);
+  expect(screen.queryByText("9–10")).toBeNull();
+  expect(isOff()).toBe(true);
+
+  // Every wheel comes to rest without the user, which must change nothing.
+  for (let index = 0; index < savedSets.length; index += 1) {
+    await fireEvent.press(
+      screen.getAllByTestId("set-row-closed")[index === 0 ? 0 : index - 1],
+    );
+    await fireEvent(screen.getByTestId("wheel-scroll"), "momentumScrollEnd", {
+      nativeEvent: { contentOffset: { x: 0 } },
+    });
+  }
+  expect(isOff()).toBe(true);
+
+  await fireEvent.changeText(nameField(), "Barbell Row");
+  await fireEvent.press(button("Save changes"));
+  expect(mockEditExerciseLog.mock.calls[0][1].sets).toEqual(savedSets);
+});
+
 test("refills the form when the exercise reloads with new data", async () => {
   const client = createTestQueryClient();
   await show(client);
