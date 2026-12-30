@@ -75,6 +75,10 @@ test("blurs the page's content on Android 12 and newer", async () => {
   expect(blurMethod).toBe("dimezisBlurView");
   // expo-blur looks the target up once, when the header mounts.
   expect(blurTarget.current).toBeTruthy();
+  // Large text behind it stayed readable with the tint that iOS has.
+  expect(styleOf("glass-fill").backgroundColor).toBe(
+    `${Colors.light.background}80`,
+  );
 });
 
 test("is almost opaque where there is no blur", async () => {
