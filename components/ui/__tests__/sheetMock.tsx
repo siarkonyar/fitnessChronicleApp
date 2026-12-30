@@ -7,11 +7,11 @@
  */
 import type { ThemedBottomSheetModalProps } from "@/components/ThemedBottomSheetModal";
 import { InsideBottomSheetProvider } from "@/context/InsideBottomSheetContext";
-import React, { useImperativeHandle, useState } from "react";
+import React, { useEffect, useEffectEvent, useImperativeHandle, useState } from "react";
 
 type MockSheetProps = Pick<
   ThemedBottomSheetModalProps,
-  "children" | "handleComponent" | "footerComponent" | "onDismiss"
+  "children" | "handleComponent" | "footerComponent" | "onDismiss" | "onChange"
 > & { ref?: React.Ref<unknown> };
 
 export default function MockSheet({
@@ -20,6 +20,7 @@ export default function MockSheet({
   handleComponent,
   footerComponent,
   onDismiss,
+  onChange,
 }: MockSheetProps) {
   const [isShown, setIsShown] = useState(false);
   useImperativeHandle(ref, () => ({
@@ -29,6 +30,11 @@ export default function MockSheet({
       if (isShown) onDismiss?.();
     },
   }));
+  // The real sheet says so once it has finished opening or closing.
+  const handleMoved = useEffectEvent((index: number) =>
+    onChange?.(index, 0, 0),
+  );
+  useEffect(() => handleMoved(isShown ? 0 : -1), [isShown]);
   if (!isShown) return null;
 
   const Handle = handleComponent as React.ComponentType;

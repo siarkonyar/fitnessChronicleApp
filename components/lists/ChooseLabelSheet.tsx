@@ -41,7 +41,9 @@ export default function ChooseLabelSheet({
   // Only follows the cache: the list loads the labels once the sheet opens.
   const { data: labels } = useQuery({ ...labelsQuery(), enabled: false });
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const { keep, onLayout } = useKeepInView(scrollRef);
+  const { keep, onLayout, onSheetChange } = useKeepInView(scrollRef, {
+    isInSheet: true,
+  });
   const isLong = (labels?.length ?? 0) > MAX_SHORT_LIST;
   const isEditorOpen = editing.isAdding || editing.openId !== null;
   // Over the list it would take room from an editor and its keyboard.
@@ -55,6 +57,7 @@ export default function ChooseLabelSheet({
       headRight={isEditorOpen ? null : headRight}
       scrollRef={scrollRef}
       onPanelLayout={onLayout}
+      onChange={onSheetChange}
       onDismiss={editing.reset}
       footer={
         isPinned ? (
