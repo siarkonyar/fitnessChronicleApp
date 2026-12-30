@@ -260,7 +260,8 @@ export default function Onboarding() {
           <Reveal step={3}>
             <FieldLabel>birthday</FieldLabel>
             <View
-              className="flex-row items-center pb-2"
+              // Wraps when very large text does not fit on one line.
+              className="flex-row flex-wrap items-center pb-2"
               style={{
                 borderBottomWidth: 2,
                 borderBottomColor: underlineColor("birthday"),
