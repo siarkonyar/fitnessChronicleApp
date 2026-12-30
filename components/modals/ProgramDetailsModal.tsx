@@ -1,111 +1,90 @@
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { ProgramWithIdSchema } from "@/types/types";
-import { Feather } from "@expo/vector-icons";
-import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
-import { BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import React, { forwardRef, useImperativeHandle, useRef } from "react";
-import { useWindowDimensions } from "react-native";
-import { z } from "zod";
-import ProgramDayCard from "../cards/ProgramDayCard";
-import SheetHeader from "../ui/SheetHeader";
+import ProgramDayPanel from "@/components/cards/ProgramDayPanel";
+import { HeadPill } from "@/components/ui/HeadPill";
+import { OrangeSheet } from "@/components/ui/OrangeSheet";
+import { useKeepInView, type KeepInView } from "@/hooks/useKeepInView";
+import type { ProgramWithIdSchema } from "@/types/types";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import React, { useRef, useState } from "react";
+import type { ScrollViewInstance } from "react-native";
+import type { z } from "zod";
 
-type ProgramWithId = z.infer<typeof ProgramWithIdSchema>;
+type Program = z.infer<typeof ProgramWithIdSchema>;
 
-interface ProgramDetailsModalProps {
-  program: ProgramWithId;
+/**
+ * A current day with more days than this above it is scrolled to when the
+ * sheet opens. Before that it is in view, and so are the days above it.
+ */
+const MAX_DAYS_ABOVE = 2;
+
+interface ProgramDaysProps {
+  days: Program["days"];
+  currentDay?: number;
+  keepInView: KeepInView["keep"];
 }
 
-export interface ProgramDetailsModalRef {
-  present: () => void;
+/** The days, of which one can be open: the current one at first. */
+function ProgramDays({ days, currentDay, keepInView }: ProgramDaysProps) {
+  const [openDay, setOpenDay] = useState(currentDay ?? null);
+  const [isTapped, setIsTapped] = useState(false);
+
+  const toggle = (index: number) => {
+    setIsTapped(true);
+    setOpenDay(openDay === index ? null : index);
+  };
+
+  return days.map((day, index) => (
+    <ProgramDayPanel
+      key={index}
+      number={index + 1}
+      day={day}
+      isCurrent={index === currentDay}
+      isOpen={index === openDay && !day.isRestDay}
+      onToggle={() => toggle(index)}
+      onOpen={(view) =>
+        isTapped || index > MAX_DAYS_ABOVE
+          ? keepInView(view, { now: true })
+          : undefined
+      }
+    />
+  ));
 }
 
-const ProgramDetailsModal = forwardRef<
-  ProgramDetailsModalRef,
-  ProgramDetailsModalProps
->(function ProgramDetailsModal(props, ref) {
-  const theme = useColorScheme() ?? "light";
-  const { program } = props;
-  const palette = Colors[theme];
-  const totalDays = program.days.length;
-  const restDayCount = program.days.filter((day) => day.isRestDay).length;
-  const exerciseTotal = program.days.reduce(
-    (sum, day) => sum + (day.exercises?.length ?? 0),
-    0,
-  );
-  const subtitle =
-    totalDays === 0
-      ? "No days yet"
-      : `${totalDays} day${totalDays !== 1 ? "s" : ""}${
-          restDayCount > 0 ? ` · ${restDayCount} rest` : ""
-        } · ${exerciseTotal} exercise${exerciseTotal !== 1 ? "s" : ""}`;
+export interface ProgramDetailsModalProps {
+  ref?: React.Ref<BottomSheetModal>;
+  program: Program;
+  /** The index of the day the user is on, if they follow this program. */
+  currentDay?: number;
+  onEdit: () => void;
+}
 
-  const { height } = useWindowDimensions();
-  const maxDynamicContentSize = height * 0.875;
-
-  const bottomSheetModalRef = useRef<BottomSheetModal>(null);
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      present: () => bottomSheetModalRef.current?.present(),
-    }),
-    [],
-  );
+/** What is in a program: each day with its exercises, sets and reps. */
+export default function ProgramDetailsModal({
+  ref,
+  program,
+  currentDay,
+  onEdit,
+}: ProgramDetailsModalProps) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { keep, onLayout } = useKeepInView(scrollRef);
 
   return (
-    <ThemedBottomSheetModal
-      ref={bottomSheetModalRef}
-      maxDynamicContentSize={maxDynamicContentSize}
+    <OrangeSheet
+      ref={ref}
+      title={program.name}
+      headRight={<HeadPill onPress={onEdit}>Edit</HeadPill>}
+      scrollRef={scrollRef}
+      onPanelLayout={onLayout}
       // This sheet is opened from inside another sheet (ChooseProgram). The
       // default "switch" behaviour minimizes that parent, which can unmount it
       // and take this sheet's portal down with it. "push" leaves it untouched.
       stackBehavior="push"
     >
-      <SheetHeader
-        icon="clipboard"
-        title={program.name.toUpperCase()}
-        subtitle={subtitle}
-        onClose={() => bottomSheetModalRef.current?.dismiss()}
+      {/* Mounted anew each time the sheet opens, so it always starts afresh. */}
+      <ProgramDays
+        days={program.days}
+        currentDay={currentDay}
+        keepInView={keep}
       />
-
-      <BottomSheetScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 80 }}
-      >
-        {totalDays === 0 ? (
-          <ThemedView className="items-center py-8">
-            <Feather name="calendar" size={32} color={palette.mutedText} />
-            <ThemedText
-              className="text-center text-base font-semibold mt-4"
-              lightColor={Colors.light.mutedText}
-              darkColor={Colors.dark.mutedText}
-            >
-              No days yet
-            </ThemedText>
-            <ThemedText
-              className="text-center mt-1"
-              lightColor={Colors.light.mutedText}
-              darkColor={Colors.dark.mutedText}
-            >
-              Add days to this program to see them here.
-            </ThemedText>
-          </ThemedView>
-        ) : (
-          program.days.map((day, index) => (
-            <ProgramDayCard
-              key={index}
-              index={index}
-              day={day}
-              className={index === totalDays - 1 ? "mb-0" : ""}
-            />
-          ))
-        )}
-      </BottomSheetScrollView>
-    </ThemedBottomSheetModal>
+    </OrangeSheet>
   );
-});
-
-export default ProgramDetailsModal;
+}

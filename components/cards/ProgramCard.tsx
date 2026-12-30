@@ -1,170 +1,195 @@
-import Card from "@/components/Card";
-import ProgramDetailsModal, {
-  ProgramDetailsModalRef,
-} from "@/components/modals/ProgramDetailsModal";
-import { RoundedButton } from "@/components/RoundButton";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { Feather } from "@/components/ui/Icons";
-import IconBadge from "@/components/ui/IconBadge";
-import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import ProgramDayTile from "@/components/cards/ProgramDayTile";
+import ProgramDetailsModal from "@/components/modals/ProgramDetailsModal";
+import { IconButton } from "@/components/ui/IconButton";
+import { useIsSkeleton, useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { ProgramWithIdSchema } from "@/types/types";
-import { useBottomSheetModal } from "@gorhom/bottom-sheet";
+import type { ProgramWithIdSchema } from "@/types/types";
+import { useBottomSheetModal, type BottomSheetModal } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import React, { useRef } from "react";
-import { TouchableOpacity } from "react-native";
-import { z } from "zod";
+import { Pressable, View } from "react-native";
+import type { z } from "zod";
 
-type ProgramWithId = z.infer<typeof ProgramWithIdSchema>;
+type Program = z.infer<typeof ProgramWithIdSchema>;
 
-interface ProgramCardProps {
-  program: ProgramWithId;
-  onPress?: (programId: string) => void;
-  onDelete?: (programId: string) => void;
-  className?: string;
+const DAYS_PER_ROW = 7;
+const COLUMNS = Array.from({ length: DAYS_PER_ROW }, (_, column) => column);
+
+const FACE_CLASS_NAME = "flex-1 min-h-[44px] flex-row items-center pl-[4px]";
+const INNER_CLASS_NAME = "px-[12px] py-[14px] rounded-[26px]";
+
+/** Dark in both themes, and orange for the program the user follows. */
+function headColor(theme: "light" | "dark", isActive: boolean): string {
+  if (isActive) return Colors[theme].highlight;
+  return theme === "dark" ? Colors.dark.inputBackground : Colors.light.text;
 }
 
+interface HeadProps {
+  name: string;
+  isActive: boolean;
+  onChoose?: () => void;
+  onEdit: () => void;
+}
+
+function Head({ name, isActive, onChoose, onEdit }: HeadProps) {
+  const isSkeleton = useIsSkeleton();
+  const white = Colors.light.cardBackground;
+  const title = (
+    <SkeletonText
+      className="flex-1 text-[22px] leading-[28px] font-bold tracking-[-0.66px]"
+      style={{ color: white }}
+      // Otherwise only the colour says so.
+      accessibilityLabel={isActive ? `${name}, current program` : undefined}
+    >
+      {name}
+    </SkeletonText>
+  );
+
+  return (
+    <View className="flex-row items-center py-[10px] pl-[12px] pr-[4px]">
+      {onChoose ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={name}
+          accessibilityState={{ selected: isActive }}
+          disabled={isSkeleton}
+          onPress={onChoose}
+          className={`${FACE_CLASS_NAME} active:opacity-70`}
+        >
+          {title}
+        </Pressable>
+      ) : (
+        <View className={FACE_CLASS_NAME}>{title}</View>
+      )}
+      <IconButton
+        icon="edit"
+        accessibilityLabel={`Edit ${name}`}
+        color={white}
+        onPress={onEdit}
+      />
+    </View>
+  );
+}
+
+interface DayTilesProps {
+  days: Program["days"];
+  currentDay?: number;
+}
+
+/** The days in rows of seven columns, which are equally wide in every row. */
+function DayTiles({ days, currentDay }: DayTilesProps) {
+  const rowStarts = days
+    .map((_, index) => index)
+    .filter((index) => index % DAYS_PER_ROW === 0);
+
+  return (
+    <View className="gap-[6px]">
+      {rowStarts.map((start) => (
+        <View
+          key={start}
+          testID="program-day-row"
+          className="flex-row gap-[6px]"
+        >
+          {COLUMNS.map((column) => {
+            const index = start + column;
+            return (
+              <View key={column} className="flex-1">
+                {index < days.length && (
+                  <ProgramDayTile
+                    number={index + 1}
+                    day={days[index]}
+                    isCurrent={index === currentDay}
+                  />
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export interface ProgramCardProps {
+  program: Program;
+  /** The user follows this program. */
+  isActive?: boolean;
+  /** The index of the day the user is on, in the program they follow. */
+  currentDay?: number;
+  /** A tap on the head. Without it the head is not a button. */
+  onChoose?: (programId: string) => void;
+}
+
+/** A program: its name, a pencil and its days, which open the program sheet. */
 export default function ProgramCard({
   program,
-  onPress,
-  onDelete,
-  className,
+  isActive = false,
+  currentDay,
+  onChoose,
 }: ProgramCardProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
   const { dismissAll } = useBottomSheetModal();
+  const detailsRef = useRef<BottomSheetModal>(null);
+  const shownDay = isActive ? currentDay : undefined;
+  const surface = { backgroundColor: Colors[theme].cardBackground };
 
-  const totalDays = program.days.length;
-  const restDayCount = program.days.filter((day) => day.isRestDay).length;
-  const exerciseCount = program.days.reduce(
-    (sum, day) => sum + (day.exercises?.length ?? 0),
-    0,
-  );
-
-  const subtitle =
-    totalDays === 0
-      ? "No days yet"
-      : `${totalDays} day${totalDays !== 1 ? "s" : ""}${
-          restDayCount > 0 ? ` · ${restDayCount} rest` : ""
-        } · ${exerciseCount} exercise${exerciseCount !== 1 ? "s" : ""}`;
-
-  const programDetailRef = useRef<ProgramDetailsModalRef>(null);
+  const openEditor = () => {
+    dismissAll();
+    router.push({
+      pathname: "/(screens)/editProgram",
+      params: { program: JSON.stringify(program) },
+    });
+  };
 
   return (
-    <Card className={className}>
-      <TouchableOpacity
-        activeOpacity={onPress ? 0.7 : 1}
-        onPress={() => onPress?.(program.id)}
-        disabled={!onPress || block !== null}
-      >
-        <ThemedView className="flex-row items-center w-full">
-          <ThemedView className="flex-row items-center flex-1 min-w-0">
-            <IconBadge className="mr-4">
-              <Feather
-                name="calendar"
-                size={22}
-                color={Colors[theme].highlight}
-              />
-            </IconBadge>
-            <ThemedView className="flex-col flex-1 min-w-0">
-              <ThemedText className="text-base font-semibold" numberOfLines={1}>
-                {program.name.toUpperCase()}
-              </ThemedText>
-              <ThemedText
-                lightColor={Colors.light.mutedText}
-                darkColor={Colors.dark.mutedText}
-                style={{ fontSize: 13 }}
-              >
-                {subtitle}
-              </ThemedText>
-            </ThemedView>
-          </ThemedView>
-          <RoundedButton
-            type="blue"
-            icon="edit"
-            onPress={() => {
-              dismissAll();
-              router.push({
-                pathname: "/(screens)/editProgram",
-                params: { program: JSON.stringify(program) },
-              });
-            }}
-          />
-          {onDelete && (
-            <RoundedButton
-              type="danger"
-              icon="trash-2"
-              onPress={() => onDelete(program.id)}
-            />
-          )}
-        </ThemedView>
-
-        {totalDays > 0 && (
-          <TouchableOpacity
-            activeOpacity={0.7}
+    <View
+      testID="program-card"
+      className="px-[2px] pb-[2px] rounded-[28px]"
+      style={[{ backgroundColor: headColor(theme, isActive) }, block]}
+    >
+      <Head
+        name={program.name}
+        isActive={isActive}
+        onChoose={onChoose && (() => onChoose(program.id))}
+        onEdit={openEditor}
+      />
+      {program.days.length > 0 ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${program.name} details`}
+            accessibilityValue={
+              shownDay === undefined
+                ? undefined
+                : { text: `Current day: ${shownDay + 1}` }
+            }
             disabled={block !== null}
-            onPress={() => programDetailRef.current?.present()}
-            className="flex-row items-center mt-3 pt-3 border-t"
-            style={{ borderTopColor: Colors[theme].separator }}
+            onPress={() => detailsRef.current?.present()}
+            className={`${INNER_CLASS_NAME} active:opacity-70`}
+            style={surface}
           >
-            <ThemedView className="flex-row flex-wrap gap-2 flex-1 min-w-0">
-              {program.days.map((day, index) =>
-                day.isRestDay ? (
-                  <ThemedView
-                    key={index}
-                    className="w-8 h-8 rounded-lg items-center justify-center"
-                    style={[
-                      {
-                        backgroundColor: `${Colors[theme].secondary}18`,
-                        borderWidth: 1,
-                        borderColor: `${Colors[theme].secondary}30`,
-                      },
-                      block,
-                    ]}
-                  >
-                    <Feather
-                      name="moon"
-                      size={13}
-                      color={Colors[theme].secondary}
-                    />
-                  </ThemedView>
-                ) : (
-                  <ThemedView
-                    key={index}
-                    className="w-8 h-8 rounded-lg items-center justify-center"
-                    style={[
-                      {
-                        backgroundColor: `${Colors[theme].highlight}18`,
-                        borderWidth: 1,
-                        borderColor: `${Colors[theme].highlight}30`,
-                      },
-                      block,
-                    ]}
-                  >
-                    <ThemedText
-                      className="font-bold text-xs"
-                      lightColor={Colors.light.highlight}
-                      darkColor={Colors.dark.highlight}
-                    >
-                      {day.label?.label ?? index + 1}
-                    </ThemedText>
-                  </ThemedView>
-                ),
-              )}
-            </ThemedView>
-            <Feather
-              name="chevron-right"
-              size={18}
-              color={Colors[theme].mutedText}
-              style={{ marginLeft: 8 }}
-            />
-          </TouchableOpacity>
-        )}
-      </TouchableOpacity>
-
-      <ProgramDetailsModal program={program} ref={programDetailRef} />
-    </Card>
+            <DayTiles days={program.days} currentDay={shownDay} />
+          </Pressable>
+          <ProgramDetailsModal
+            ref={detailsRef}
+            program={program}
+            currentDay={shownDay}
+            onEdit={openEditor}
+          />
+        </>
+      ) : (
+        <View className={INNER_CLASS_NAME} style={surface}>
+          <SkeletonText
+            className="text-base"
+            style={{ color: Colors[theme].mutedText }}
+          >
+            No days yet
+          </SkeletonText>
+        </View>
+      )}
+    </View>
   );
 }

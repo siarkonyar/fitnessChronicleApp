@@ -4,13 +4,14 @@ import ProgramList from "@/components/lists/ProgramList";
 import UserLabelList from "@/components/lists/UserLabelList";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
+import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useAuth } from "@/context/AuthContext";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { useKeepInView } from "@/hooks/useKeepInView";
 import { labelsQuery } from "@/lib/queries/label";
 import { programsQuery } from "@/lib/queries/program";
 import { streakQuery } from "@/lib/queries/streak";
-import { userProfileQuery } from "@/lib/queries/user";
+import { userProfileQuery, userSettingsQuery } from "@/lib/queries/user";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -34,6 +35,7 @@ export default function Profile() {
   const [programsY, setProgramsY] = useState(0);
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const { activeProgram, programDay } = useActiveProgramContext();
   const { keep, onLayout } = useKeepInView(scrollRef, {
     bottomInset: insets.bottom,
     isKeyboardOver: true,
@@ -46,6 +48,8 @@ export default function Profile() {
     streakQuery(user?.uid),
     labelsQuery(),
     programsQuery(),
+    // They name the program that is marked in the list.
+    userSettingsQuery(),
   ]);
 
   const { scrollTo } = useLocalSearchParams<{ scrollTo?: string }>();
@@ -111,7 +115,10 @@ export default function Profile() {
               if (!isPageLoading) setProgramsY(event.nativeEvent.layout.y);
             }}
           />
-          <ProgramList />
+          <ProgramList
+            activeProgramId={activeProgram?.id}
+            currentDay={programDay}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SkeletonScope>

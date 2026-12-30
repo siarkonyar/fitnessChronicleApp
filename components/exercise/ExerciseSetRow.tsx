@@ -24,11 +24,16 @@ interface Amount {
  * value, as in program exercises, the reps take its place. Time, distance and
  * steps have no reps.
  */
-function amountsOf(set: ExerciseSet): [Amount, Amount | null] {
+function amountsOf(
+  set: ExerciseSet,
+  repsOnly: boolean,
+): [Amount, Amount | null] {
   const hasReps = set.measure === "kg" || set.measure === "lbs";
   const reps: Amount | null = hasReps
     ? { figure: formatReps(set.reps ?? "") || MISSING, unit: "reps" }
     : null;
+
+  if (repsOnly) return [reps ?? { figure: MISSING, unit: "reps" }, null];
 
   const unit = SET_UNITS[set.measure];
   if (set.value) return [{ figure: set.value, unit }, reps];
@@ -64,11 +69,17 @@ export interface ExerciseSetRowProps {
   set: ExerciseSet;
   /** The number a normal set shows. */
   number: number;
+  /** In a program, which has reps but neither weights nor units. */
+  repsOnly?: boolean;
 }
 
 /** One set on an exercise card: mark, value and reps. */
-export default function ExerciseSetRow({ set, number }: ExerciseSetRowProps) {
-  const [value, reps] = amountsOf(set);
+export default function ExerciseSetRow({
+  set,
+  number,
+  repsOnly = false,
+}: ExerciseSetRowProps) {
+  const [value, reps] = amountsOf(set, repsOnly);
   const line = useHairlineColor();
 
   return (

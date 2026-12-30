@@ -235,10 +235,16 @@ const home = (
   </ActiveProgramProvider>
 );
 
+const profile = (
+  <ActiveProgramProvider>
+    <Profile />
+  </ActiveProgramProvider>
+);
+
 const PAGES: [string, React.ReactElement, string][] = [
   ["Home", home, "Log the work"],
   ["Calendar", <CalendarScreen key="calendar" />, "Exercise Log"],
-  ["Profile", <Profile key="profile" />, "Ada"],
+  ["Profile", profile, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
   ["Edit Exercise", <EditExercise key="edit" />, "Edit exercise"],
   ["Offline home", <OfflineHome key="offline" />, "📱 Offline Mode"],
@@ -288,9 +294,9 @@ test.each([
   ],
   [
     "Profile",
-    <Profile key="profile" />,
+    profile,
     "Ada",
-    ["profile", "streak", "labels", "programs"],
+    ["profile", "streak", "labels", "programs", "settings"],
   ],
   ["Settings", <Settings key="settings" />, "Haptics", ["profile", "settings"]],
 ])(
@@ -310,7 +316,7 @@ test.each([
 );
 
 test.each([
-  ["Profile", <Profile key="profile" />, "Ada"],
+  ["Profile", profile, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
 ])("%s does not wait for the plan", async (_name, page, text) => {
   holdAnswers("usage");
@@ -439,7 +445,7 @@ test("announces a month change to screen readers", async () => {
 
 test("scrolls to the programs where they are once loaded", async () => {
   mockParams = { scrollTo: "programs" };
-  await show(<Profile />);
+  await show(profile);
   const marker = () => screen.getByTestId("programs-start", hidden);
   const layoutAt = (y: number) => ({ nativeEvent: { layout: { y } } });
 
