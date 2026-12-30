@@ -5,6 +5,7 @@ import { useIsSkeleton, useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { describeProgramDay } from "@/lib/programDays";
 import type { ProgramWithIdSchema } from "@/types/types";
 import { useBottomSheetModal, type BottomSheetModal } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
@@ -133,7 +134,10 @@ export default function ProgramCard({
   const block = useSkeletonBlock();
   const { dismissAll } = useBottomSheetModal();
   const detailsRef = useRef<BottomSheetModal>(null);
-  const shownDay = isActive ? currentDay : undefined;
+  // The program may have lost days since the user got to this one.
+  const hasCurrentDay =
+    isActive && currentDay !== undefined && currentDay < program.days.length;
+  const shownDay = hasCurrentDay ? currentDay : undefined;
   const surface = { backgroundColor: Colors[theme].cardBackground };
 
   const openEditor = () => {
@@ -161,11 +165,14 @@ export default function ProgramCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${program.name} details`}
-            accessibilityValue={
-              shownDay === undefined
-                ? undefined
-                : { text: `Current day: ${shownDay + 1}` }
-            }
+            // The label stands in for the tiles, so this reads them out.
+            accessibilityValue={{
+              text: program.days
+                .map((day, index) =>
+                  describeProgramDay(day, index, index === shownDay),
+                )
+                .join(". "),
+            }}
             disabled={block !== null}
             onPress={() => detailsRef.current?.present()}
             className={`${INNER_CLASS_NAME} active:opacity-70`}

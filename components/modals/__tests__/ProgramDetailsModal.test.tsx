@@ -145,7 +145,7 @@ test("opens above the sheet it was opened from", async () => {
 test("opens on the current day", async () => {
   await present({ currentDay: 1 });
 
-  expect(openDays()).toEqual(["Day 2, Pull"]);
+  expect(openDays()).toEqual(["Day 2, Pull, current day"]);
   expect(screen.getAllByTestId("program-day-tile-band")[1]).toHaveStyle({
     backgroundColor: Colors.light.highlight,
   });
@@ -162,15 +162,22 @@ test("shows the reps of each set, without weight or unit", async () => {
   expect(screen.queryByText(/kg|40|60|90/)).toBeNull();
 });
 
+test("reads out that a rest day is the current day", async () => {
+  await present({ currentDay: 2 });
+
+  expect(screen.getByLabelText("Day 3, Rest day, current day")).toBeTruthy();
+});
+
 test.each([
-  ["no day is the current one", undefined],
-  ["the current day is a rest day", 2],
-  ["the current day is no longer in the program", 9],
-])("has every day closed when %s", async (_name, currentDay) => {
+  ["no day is the current one", undefined, 0],
+  ["the current day is a rest day", 2, 1],
+  ["the current day is no longer in the program", 9, 0],
+])("has every day closed when %s", async (_name, currentDay, marked) => {
   await present({ currentDay });
 
   expect(openDays()).toEqual([]);
   expect(screen.queryByTestId("set-row")).toBeNull();
+  expect(screen.queryAllByLabelText(/current day/)).toHaveLength(marked);
 });
 
 test("has one day open at a time, and closes it with a second tap", async () => {
@@ -205,7 +212,7 @@ test("starts afresh the next time it is opened", async () => {
   await act(async () => ref.current?.dismiss());
   await act(async () => ref.current?.present());
 
-  expect(openDays()).toEqual(["Day 2, Pull"]);
+  expect(openDays()).toEqual(["Day 2, Pull, current day"]);
 });
 
 test("scrolls to a current day that is far down", async () => {

@@ -6,6 +6,7 @@ import { SLIDE_TIMING, SlideOpen } from "@/components/ui/SlideOpen";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useOpenView, type OpenViewHandler } from "@/hooks/useOpenView";
+import { describeProgramDay, programDayName } from "@/lib/programDays";
 import { numberNormalSets } from "@/lib/setTypes";
 import { toTitleCase } from "@/lib/utils";
 import type { ProgramDaySchema } from "@/types/types";
@@ -24,11 +25,6 @@ type ProgramExercise = NonNullable<ProgramDay["exercises"]>[number];
 const HEAD_CLASS_NAME =
   "min-h-[68px] flex-row items-center gap-[14px] py-[7px] pl-[8px] pr-[16px]";
 const HALF_TURN = 180;
-
-function dayName({ isRestDay, label }: ProgramDay): string {
-  if (isRestDay) return "Rest day";
-  return label?.description ?? label?.label ?? "Workout day";
-}
 
 /** Points down, and turns to point up while the day slides open. */
 function Chevron({ isOpen }: { isOpen: boolean }) {
@@ -97,8 +93,8 @@ function Exercises({ exercises }: { exercises: ProgramExercise[] }) {
 }
 
 export interface ProgramDayPanelProps {
-  /** Counts from 1. */
-  number: number;
+  /** Counts from 0. */
+  index: number;
   day: ProgramDay;
   isCurrent: boolean;
   isOpen: boolean;
@@ -109,7 +105,7 @@ export interface ProgramDayPanelProps {
 
 /** One day of a program. Unless it is a rest day, a tap shows its exercises. */
 export default function ProgramDayPanel({
-  number,
+  index,
   day,
   isCurrent,
   isOpen,
@@ -119,19 +115,18 @@ export default function ProgramDayPanel({
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
   const view = useOpenView(isOpen, onOpen);
-  const name = dayName(day);
-  const label = `Day ${number}, ${name}`;
+  const label = describeProgramDay(day, index, isCurrent);
 
   const face = (
     <>
       <View className="w-[42px]">
-        <ProgramDayTile number={number} day={day} isCurrent={isCurrent} />
+        <ProgramDayTile number={index + 1} day={day} isCurrent={isCurrent} />
       </View>
       <SkeletonText
         className="flex-1 text-2xl leading-[28px] font-semibold tracking-[-0.72px]"
         style={{ color: palette.text }}
       >
-        {name}
+        {programDayName(day)}
       </SkeletonText>
     </>
   );

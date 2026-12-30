@@ -7,6 +7,7 @@ import React from "react";
 const mockDismissAll = jest.fn();
 const mockPush = jest.fn();
 const mockPresent = jest.fn();
+const mockDetailsProps = jest.fn();
 jest.mock("@gorhom/bottom-sheet", () => ({
   useBottomSheetModal: () => ({ dismissAll: mockDismissAll }),
 }));
@@ -15,7 +16,9 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/components/modals/ProgramDetailsModal", () => {
   const { useImperativeHandle } = jest.requireActual("react");
-  return function MockDetails({ ref }: { ref: React.Ref<unknown> }) {
+  return function MockDetails(props: { ref: React.Ref<unknown> }) {
+    const { ref } = props;
+    mockDetailsProps(props);
     useImperativeHandle(ref, () => ({ present: mockPresent }));
     return null;
   };
@@ -33,7 +36,7 @@ jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);
 
 const work = (label: string) => ({
   isRestDay: false,
-  label: { label, description: `Day ${label}` },
+  label: { label, description: `Label ${label}` },
 });
 const REST = { isRestDay: true };
 
@@ -50,6 +53,7 @@ const card = () => screen.getByTestId("program-card");
 const tiles = () => screen.getAllByTestId("program-day-tile");
 const bands = () => screen.getAllByTestId("program-day-tile-band");
 const button = (name: string) => screen.getByRole("button", { name });
+const details = () => button("Push pull LEGS details");
 
 beforeEach(() => {
   mockTheme = "light";
@@ -97,6 +101,29 @@ test("marks no day of a program that is not active", async () => {
   await show({ isActive: false, currentDay: 1 });
 
   expect(bands()[1]).toHaveStyle({ backgroundColor: Colors.light.text });
+});
+
+test("marks no day when the program got shorter than the current day", async () => {
+  await show({ isActive: true, currentDay: 3 });
+
+  bands().forEach((band) =>
+    expect(band).toHaveStyle({ backgroundColor: Colors.light.text }),
+  );
+  expect(details().props.accessibilityValue.text).not.toContain("current day");
+  expect(mockDetailsProps.mock.lastCall[0].currentDay).toBeUndefined();
+});
+
+test("reads out its days, and which one is the current one", async () => {
+  const days = [work("💪"), work("U"), REST, { isRestDay: false }];
+  const { rerender } = await show({ program: { ...program, days } });
+  expect(details().props.accessibilityValue).toEqual({
+    text: "Day 1, Label 💪. Day 2, Label U. Day 3, Rest day. Day 4, Workout day",
+  });
+
+  await rerender(<ProgramCard program={program} isActive currentDay={1} />);
+  expect(details().props.accessibilityValue).toEqual({
+    text: "Day 1, Label 💪. Day 2, Label U, current day. Day 3, Rest day",
+  });
 });
 
 test("puts seven days in a row, all of the same width", async () => {

@@ -35,7 +35,7 @@ function ProgramDays({ days, currentDay, keepInView }: ProgramDaysProps) {
   return days.map((day, index) => (
     <ProgramDayPanel
       key={index}
-      number={index + 1}
+      index={index}
       day={day}
       isCurrent={index === currentDay}
       isOpen={index === openDay && !day.isRestDay}
