@@ -3,9 +3,9 @@ import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { addProgram } from "@/lib/firebase/program";
+import { goBack } from "@/lib/goBack";
 import type { ProgramDay } from "@/lib/programForm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 
 export default function CreateProgramScreen() {
   const queryClient = useQueryClient();
@@ -35,7 +35,7 @@ export default function CreateProgramScreen() {
       // Passed here, it is skipped if the user has left the page by then.
       await addProgramMutation.mutateAsync(
         { name, days },
-        { onSuccess: () => router.back() },
+        { onSuccess: goBack },
       );
     } catch (error) {
       console.error("Failed to create program:", error);

@@ -3,7 +3,7 @@ import { SkeletonMode } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { router } from "expo-router";
+import { goBack } from "@/lib/goBack";
 import React from "react";
 import { Pressable, View } from "react-native";
 
@@ -16,15 +16,6 @@ export interface PageHeaderProps {
    * the header is outside the page's SkeletonScope, which takes no touches.
    */
   isLoading?: boolean;
-}
-
-/** A page opened by a link has nothing below it, and goes to Home instead. */
-function goBack() {
-  if (router.canGoBack()) {
-    router.back();
-    return;
-  }
-  router.replace("/(tabs)");
 }
 
 /** The header a page draws itself, in place of the native one. */

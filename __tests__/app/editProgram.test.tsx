@@ -19,7 +19,11 @@ jest.mock("@/lib/firebase/program", () => ({
 let mockProgram: string | undefined;
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ program: mockProgram }),
-  router: { back: jest.fn(), canGoBack: () => true },
+  router: {
+    back: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  },
 }));
 jest.mock("@/lib/firebase/label", () => ({
   getAllLabels: () =>
@@ -147,6 +151,7 @@ function held(request: jest.Mock) {
 }
 
 beforeEach(() => {
+  jest.mocked(router.canGoBack).mockReturnValue(true);
   mockProgram = JSON.stringify(program);
   mockUpdateProgram.mockResolvedValue({ id: "ppl" });
   mockDeleteProgram.mockResolvedValue({ id: "ppl" });
@@ -187,6 +192,31 @@ test("saves the name, keeps the days as they were, and goes back", async () => {
     ["programs", "ppl"],
   ]);
   expect(router.back).toHaveBeenCalledTimes(1);
+});
+
+describe("opened by a link, with nothing to go back to", () => {
+  beforeEach(() => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+  });
+
+  test("goes Home after saving", async () => {
+    await show();
+
+    await press("Save changes");
+
+    expect(router.replace).toHaveBeenCalledWith("/(tabs)");
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  test("goes Home after deleting", async () => {
+    await show();
+
+    await press("Delete program");
+    await answer("Delete");
+
+    expect(router.replace).toHaveBeenCalledWith("/(tabs)");
+    expect(router.back).not.toHaveBeenCalled();
+  });
 });
 
 test("asks for a name that was cleared", async () => {

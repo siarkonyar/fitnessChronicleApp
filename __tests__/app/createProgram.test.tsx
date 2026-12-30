@@ -15,7 +15,11 @@ jest.mock("@/lib/firebase/program", () => ({
   addProgram: (...args: unknown[]) => mockAddProgram(...args),
 }));
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn(), canGoBack: () => true },
+  router: {
+    back: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  },
 }));
 jest.mock("@/lib/firebase/label", () => ({
   getAllLabels: () =>
@@ -132,6 +136,7 @@ async function addExercise(name: string) {
 }
 
 beforeEach(() => {
+  jest.mocked(router.canGoBack).mockReturnValue(true);
   mockAddProgram.mockResolvedValue({ id: "new" });
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
@@ -239,6 +244,18 @@ test("saves once for two quick taps, and says that it is busy", async () => {
   expect(mockAddProgram).toHaveBeenCalledTimes(1);
   // The page is sliding away by now, and must not save again.
   expect(isOff("Creating...")).toBe(true);
+});
+
+test("goes Home after saving when the page was opened by a link", async () => {
+  jest.mocked(router.canGoBack).mockReturnValueOnce(false);
+  await show();
+  await fireEvent.changeText(nameField(), "Push Pull");
+  await press("Add day");
+
+  await press("Create program");
+
+  expect(router.replace).toHaveBeenCalledWith("/(tabs)");
+  expect(router.back).not.toHaveBeenCalled();
 });
 
 test("stays, and can be saved again, when saving fails", async () => {

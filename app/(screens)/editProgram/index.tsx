@@ -8,10 +8,11 @@ import { useDeleteProgram } from "@/hooks/useDeleteProgram";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { updateProgram } from "@/lib/firebase/program";
+import { goBack } from "@/lib/goBack";
 import type { ProgramDay } from "@/lib/programForm";
 import type { ProgramWithIdSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import type { z } from "zod";
 
@@ -60,7 +61,7 @@ export default function EditProgramScreen() {
 
   const { askToDelete, isDeleting } = useDeleteProgram(() => {
     setIsDeleted(true);
-    router.back();
+    goBack();
   });
   const isLeaving = isDeleting || isDeleted;
 
@@ -69,7 +70,7 @@ export default function EditProgramScreen() {
       // Passed here, it is skipped if the user has left the page by then.
       await updateProgramMutation.mutateAsync(
         { name, days },
-        { onSuccess: () => router.back() },
+        { onSuccess: goBack },
       );
     } catch (submitError) {
       console.error("Failed to update program:", submitError);
