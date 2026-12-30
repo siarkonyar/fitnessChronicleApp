@@ -5,7 +5,8 @@ import { Feather } from "@/components/ui/Icons";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { SET_TYPES, type SetType, type SetTypeInfo } from "@/lib/setTypes";
+import { setTypesFor, type SetType, type SetTypeInfo } from "@/lib/setTypes";
+import type { Measure } from "@/lib/setValues";
 import { BottomSheetScrollView, type BottomSheetModal } from "@gorhom/bottom-sheet";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -19,6 +20,8 @@ export interface SetTypeSheetProps {
   /** Opens and closes the sheet; it does not close itself on a choice. */
   ref: React.Ref<BottomSheetModal>;
   value: SetType;
+  /** The unit of the set. Not every type goes with time, distance or steps. */
+  measure?: Measure;
   onChange: (type: SetType) => void;
 }
 
@@ -73,6 +76,7 @@ function TypeRow({
 export default function SetTypeSheet({
   ref,
   value,
+  measure = "kg",
   onChange,
 }: SetTypeSheetProps) {
   const theme = useColorScheme() ?? "light";
@@ -108,7 +112,7 @@ export default function SetTypeSheet({
         >
           Set type
         </SkeletonText>
-        {SET_TYPES.map((type) => (
+        {setTypesFor(measure).map((type) => (
           <TypeRow
             key={type.id}
             type={type}

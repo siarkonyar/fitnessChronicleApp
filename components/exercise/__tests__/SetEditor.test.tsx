@@ -227,6 +227,22 @@ test("lets a long step count be typed again", async () => {
   expect(steps.props.maxLength).toBeGreaterThanOrEqual(6);
 });
 
+test("offers only the types an old log's unit allows", async () => {
+  await renderForm({
+    saved: [{ setType: "normal", value: "90" }],
+    measure: "time",
+  });
+  await openRow(0);
+
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Set type: Normal" }),
+  );
+
+  expect(screen.getByRole("button", { name: /^Failure/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Drop/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Failed PR/ })).toBeNull();
+});
+
 test("leaves the weight out in reps-only mode", async () => {
   await renderForm({ repsOnly: true });
 

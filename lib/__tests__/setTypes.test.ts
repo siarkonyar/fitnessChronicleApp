@@ -1,4 +1,17 @@
-import { getSetType, numberNormalSets, SET_TYPES } from "@/lib/setTypes";
+import {
+  getSetType,
+  numberNormalSets,
+  SET_TYPES,
+  setTypesFor,
+} from "@/lib/setTypes";
+import { SET_UNITS, type Measure } from "@/lib/setValues";
+import { SetSchema } from "@/types/types";
+
+// types/types.ts loads Firestore for its Timestamp.
+jest.mock("@react-native-firebase/firestore", () => ({
+  __esModule: true,
+  Timestamp: class {},
+}));
 
 test("lists the set types in the order of the set type sheet", () => {
   expect(
@@ -27,3 +40,14 @@ test("numbers normal sets only", () => {
 
   expect(numberNormalSets(sets)).toEqual([0, 1, 1, 2]);
 });
+
+test.each(Object.keys(SET_UNITS) as Measure[])(
+  "offers exactly the types that can be saved with %s",
+  (measure) => {
+    const canBeSaved = SET_TYPES.filter(
+      ({ id }) => SetSchema.safeParse({ measure, setType: id }).success,
+    );
+
+    expect(setTypesFor(measure)).toEqual(canBeSaved);
+  },
+);

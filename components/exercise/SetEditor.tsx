@@ -99,6 +99,7 @@ export default function SetEditor({
       <AddSetRow onPress={form.addSet} />
       <SetTypeSheet
         ref={typeSheet}
+        measure={measure}
         value={openSet?.setType ?? "normal"}
         onChange={chooseType}
       />

@@ -1,4 +1,5 @@
 import type { Colors } from "@/constants/Colors";
+import { measureHasReps, type Measure } from "@/lib/setValues";
 import type { SetSchema } from "@/types/types";
 import type { z } from "zod";
 
@@ -59,6 +60,15 @@ export const getSetType = (id: SetType): SetTypeInfo => ({ id, ...INFO[id] });
 export const SET_TYPES: readonly SetTypeInfo[] = (
   Object.keys(INFO) as SetType[]
 ).map(getSetType);
+
+/** These say something about the weight, so SetSchema wants one with them. */
+const WEIGHT_TYPES: readonly SetType[] = ["drop", "failedpr"];
+
+/** The set types that a set in this unit can have. */
+export const setTypesFor = (measure: Measure): readonly SetTypeInfo[] =>
+  measureHasReps(measure)
+    ? SET_TYPES
+    : SET_TYPES.filter(({ id }) => !WEIGHT_TYPES.includes(id));
 
 /**
  * For each set, how many normal sets there are up to and including it, which
