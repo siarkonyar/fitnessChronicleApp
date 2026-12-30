@@ -3,6 +3,7 @@ import ExerciseCard, {
   type ExerciseCardProps,
 } from "@/components/exercise/ExerciseCard";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
+import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
 import {
   createTestQueryClient,
@@ -24,6 +25,11 @@ const mockDeleteLog = jest.fn();
 const mockDeleteOffline = jest.fn();
 const mockLogEvent = jest.fn();
 const mockHandleMutationError = jest.fn();
+let mockScheme: "light" | "dark" = "light";
+
+jest.mock("@/hooks/useColorScheme", () => ({
+  useColorScheme: () => mockScheme,
+}));
 
 jest.mock("@/lib/firebase/exercise", () => ({
   deleteExerciseLog: (id: string) => mockDeleteLog(id),
@@ -79,7 +85,10 @@ beforeEach(() => {
   mockDeleteOffline.mockResolvedValue(undefined);
 });
 
-afterEach(() => jest.clearAllMocks());
+afterEach(() => {
+  mockScheme = "light";
+  jest.clearAllMocks();
+});
 
 test("shows the name in title case, without an order number", async () => {
   await show();
@@ -159,8 +168,7 @@ test("has no actions unless asked for", async () => {
 test("copies the exercise from anywhere on a copyable card", async () => {
   await show({ copyable: true });
 
-  expect(screen.getByRole("button", { name: COPY_LABEL })).toBeTruthy();
-  expect(screen.getByText("Copy")).toBeTruthy();
+  expect(screen.getByRole("button")).toBeTruthy();
   await fireEvent.press(screen.getByText("40 kg"));
 
   expect(router.push).toHaveBeenCalledWith({
@@ -169,6 +177,35 @@ test("copies the exercise from anywhere on a copyable card", async () => {
       copyActivity: "barbell row",
       copySets: JSON.stringify(exercise.sets),
     },
+  });
+});
+
+test("reads a copy-only card's content, with the copy text as the hint", async () => {
+  await show({ copyable: true });
+
+  const card = screen.getByRole("button", {
+    name: /Barbell Row.*Warmup.*40 kg.*12–15 reps.*Slow on the way down/,
+  });
+
+  expect(card.props.accessibilityHint).toBe(COPY_LABEL);
+  expect(card.props.accessibilityLabel).toBeUndefined();
+  // The drawn "Copy" and its icon repeat the hint, so they are not read.
+  expect(screen.queryByText("Copy")).toBeNull();
+  expect(
+    screen.getByText("Copy", { includeHiddenElements: true }),
+  ).toBeTruthy();
+});
+
+test("draws its hairlines with more alpha in dark mode", async () => {
+  mockScheme = "dark";
+  await show();
+
+  const line = `${Colors.dark.text}1F`;
+  expect(screen.getByTestId("exercise-card")).toHaveStyle({
+    borderColor: line,
+  });
+  expect(screen.getAllByTestId("set-row")[0]).toHaveStyle({
+    borderTopColor: line,
   });
 });
 
@@ -261,6 +298,6 @@ test("measures the card in real pixels", async () => {
     ),
   );
   expect(screen.getAllByTestId("set-row")[0].props.className).toEqual(
-    expect.stringContaining("min-h-[40px]"),
+    expect.stringContaining("min-h-[41px]"),
   );
 });

@@ -17,7 +17,7 @@ export default function SetMark({ setType, number }: SetMarkProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
   const palette = Colors[theme];
-  const { mark, color } = getSetType(setType);
+  const { mark, name, color } = getSetType(setType);
   const tint = color
     ? `${palette[color]}3D`
     : `${palette.text}${theme === "dark" ? "14" : "0F"}`;
@@ -31,6 +31,8 @@ export default function SetMark({ setType, number }: SetMarkProps) {
       <SkeletonText
         className="text-xs leading-[16px] font-bold"
         style={{ color: palette.text }}
+        // Letters such as "FPR" are read out as the type's name.
+        accessibilityLabel={mark ? name : undefined}
       >
         {mark || number}
       </SkeletonText>

@@ -109,9 +109,8 @@ export default function ExerciseCard({
       className={`${surface.className} active:opacity-70`}
       accessible={!hasButtons}
       accessibilityRole={hasButtons ? undefined : "button"}
-      accessibilityLabel={hasButtons ? undefined : COPY_LABEL}
-      // The label replaces what is on the card, so say which exercise it is.
-      accessibilityValue={hasButtons ? undefined : { text: title }}
+      // No label, so a screen reader reads what is on the card.
+      accessibilityHint={hasButtons ? undefined : COPY_LABEL}
       onPress={handleCopy}
       disabled={isSkeleton}
     >

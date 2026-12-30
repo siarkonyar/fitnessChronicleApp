@@ -6,6 +6,15 @@ import type { SetType } from "@/lib/setTypes";
 import { render, screen } from "@testing-library/react-native";
 import React from "react";
 
+let mockScheme: "light" | "dark" = "light";
+jest.mock("@/hooks/useColorScheme", () => ({
+  useColorScheme: () => mockScheme,
+}));
+
+afterEach(() => {
+  mockScheme = "light";
+});
+
 const MARKS: [SetType, string, string][] = [
   ["normal", "2", `${Colors.light.text}0F`],
   ["warmup", "W", `${Colors.light.secondary}3D`],
@@ -26,6 +35,21 @@ test.each(MARKS)(
     });
   },
 );
+
+test("fills a normal mark with more alpha in dark mode", async () => {
+  mockScheme = "dark";
+  await render(<SetMark setType="normal" number={1} />);
+
+  expect(screen.getByTestId("set-mark")).toHaveStyle({
+    backgroundColor: `${Colors.dark.text}14`,
+  });
+});
+
+test("is read by the name of its type", async () => {
+  await render(<SetMark setType="failedpr" number={0} />);
+
+  expect(screen.getByLabelText("Failed PR attempt")).toBeTruthy();
+});
 
 test("is a 24 pixel circle", async () => {
   await render(<SetMark setType="normal" number={1} />);

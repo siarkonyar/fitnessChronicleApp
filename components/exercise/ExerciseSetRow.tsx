@@ -80,7 +80,7 @@ export default function ExerciseSetRow({ set, number }: ExerciseSetRowProps) {
   return (
     <View
       testID="set-row"
-      className="min-h-[40px] flex-row items-center border-t"
+      className="min-h-[41px] flex-row items-center border-t"
       style={{ borderTopColor: line }}
     >
       <View className="w-[44px] items-start">

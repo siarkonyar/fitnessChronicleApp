@@ -31,7 +31,18 @@ function CopyMark({ onPress }: { onPress?: () => void }) {
     </>
   );
 
-  if (!onPress) return <View className={layout}>{content}</View>;
+  // The card's hint says the same, so this is not read out.
+  if (!onPress) {
+    return (
+      <View
+        className={layout}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {content}
+      </View>
+    );
+  }
 
   return (
     <Pressable
