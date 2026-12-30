@@ -5,6 +5,7 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme.web";
+import { parseDecimalInput } from "@/lib/setValues";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { useCallback, useRef } from "react";
 import { Keyboard, TouchableOpacity } from "react-native";
@@ -13,6 +14,9 @@ import Card from "../Card";
 import HorizontalWheelPicker from "../HorizontalWheelPicker";
 import { ThemedText } from "../ThemedText";
 import { IconButton } from "../ui/IconButton";
+
+/** This card is too narrow for five rep ranges next to each other. */
+const RANGE_COLUMN_WIDTH = 80;
 
 type Props = {
   id: number;
@@ -52,27 +56,14 @@ export const AddSetCard: React.FC<Props> = ({
   // Bottom sheet ref
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
-  const flatListItemWidth = 80;
-
-  // ...existing code...
-
-  const validateInput = (text: string) => {
-    const clean = text.replace(/[^0-9.,]/g, "");
-    const parts = clean.split(/[.,]/);
-    if (parts.length > 2) return null;
-    if (parts.length === 2 && parts[1].length > 2) return null;
-    if (parts[0].length > 3) return null;
-    return clean;
-  };
-
   const handleValueChange = (text: string) => {
-    const clean = validateInput(text);
+    const clean = parseDecimalInput(text);
     if (clean === null) return;
     onValueChange?.(id, clean);
   };
 
   const handleRepsChange = (text: string) => {
-    const clean = validateInput(text);
+    const clean = parseDecimalInput(text);
     if (clean === null) return;
     onRepsChange(id, clean);
   };
@@ -182,7 +173,7 @@ export const AddSetCard: React.FC<Props> = ({
                           items={REP_RANGE_OPTIONS}
                           value={reps}
                           onChange={(v) => onRepsChange(id, v)}
-                          itemWidth={flatListItemWidth}
+                          itemWidth={RANGE_COLUMN_WIDTH}
                         />
                       </ThemedView>
                     )}

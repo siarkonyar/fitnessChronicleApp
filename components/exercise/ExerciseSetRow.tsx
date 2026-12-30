@@ -3,20 +3,13 @@ import { useHairlineColor } from "@/components/exercise/useHairlineColor";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { formatReps, SET_UNITS } from "@/lib/setValues";
 import type { SetSchema } from "@/types/types";
 import React from "react";
 import { View } from "react-native";
 import type { z } from "zod";
 
 type ExerciseSet = z.infer<typeof SetSchema>;
-
-const UNITS: Record<ExerciseSet["measure"], string> = {
-  kg: "kg",
-  lbs: "lbs",
-  time: "s",
-  distance: "km",
-  steps: "steps",
-};
 
 /** Shown for a value or rep count that was not filled in. */
 const MISSING = "?";
@@ -34,11 +27,12 @@ interface Amount {
 function amountsOf(set: ExerciseSet): [Amount, Amount | null] {
   const hasReps = set.measure === "kg" || set.measure === "lbs";
   const reps: Amount | null = hasReps
-    ? { figure: set.reps?.replace("-", "–") || MISSING, unit: "reps" }
+    ? { figure: formatReps(set.reps ?? "") || MISSING, unit: "reps" }
     : null;
 
-  if (set.value) return [{ figure: set.value, unit: UNITS[set.measure] }, reps];
-  return [reps ?? { figure: MISSING, unit: UNITS[set.measure] }, null];
+  const unit = SET_UNITS[set.measure];
+  if (set.value) return [{ figure: set.value, unit }, reps];
+  return [reps ?? { figure: MISSING, unit }, null];
 }
 
 function AmountText({
