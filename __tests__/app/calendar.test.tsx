@@ -33,8 +33,9 @@ jest.mock("react-native-calendars", () => ({
   }) => <Day date={{ dateString: "2026-10-20", day: 20 }} state="" />,
 }));
 jest.mock("react-native-safe-area-context", () => ({
-  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+jest.mock("expo-router", () => ({ useScrollToTop: jest.fn() }));
 
 function renderCalendar() {
   return render(<CalendarScreen />, {

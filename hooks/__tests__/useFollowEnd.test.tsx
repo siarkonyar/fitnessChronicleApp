@@ -12,7 +12,7 @@ const at = (y: number) =>
   }) as never;
 
 const setup = async () => {
-  const { result } = await renderHook(() => useFollowEnd());
+  const { result } = await renderHook(() => useFollowEnd(0));
   const scrollToEnd = jest.fn();
   result.current.scrollProps.ref.current = { scrollToEnd } as never;
   return { result, scrollToEnd };
@@ -89,4 +89,55 @@ test("Android's momentum events for the app's own scroll do not stop it", async 
   scrollProps.onContentSizeChange();
 
   expect(scrollToEnd).toHaveBeenCalledTimes(3);
+});
+
+describe("when the room above the chat changes", () => {
+  const setUpRoom = async () => {
+    const { result, rerender } = await renderHook(
+      ({ room }: { room: number }) => useFollowEnd(room),
+      { initialProps: { room: 100 } },
+    );
+    const scrollTo = jest.fn();
+    const scrollToEnd = jest.fn();
+    result.current.scrollProps.ref.current = { scrollTo, scrollToEnd } as never;
+    /** Scrolls up to `y` by hand, which stops the following. */
+    const readAt = (y: number) => {
+      result.current.scrollProps.onScrollBeginDrag();
+      result.current.scrollProps.onScroll(at(y));
+      result.current.scrollProps.onScrollEndDrag(at(y));
+    };
+    return { rerender, scrollTo, readAt };
+  };
+
+  test.each([
+    ["less", 76, 226],
+    ["more", 124, 274],
+  ])("keeps the message being read in place with %s room", async (_name, room, y) => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    readAt(250);
+
+    await rerender({ room });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y, animated: false });
+  });
+
+  test("does not scroll past the start", async () => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    readAt(10);
+
+    await rerender({ room: 76 });
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  });
+
+  test("stays at the start of the chat, and leaves the end to the following", async () => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    await rerender({ room: 124 });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    readAt(0);
+    await rerender({ room: 76 });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });

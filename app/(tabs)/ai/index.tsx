@@ -1,16 +1,17 @@
 import ChatBubble from "@/components/ai/ChatBubble";
 import ChatComposer from "@/components/ai/ChatComposer";
+import CoachHeader, { coachHeaderRows } from "@/components/ai/CoachHeader";
 import CoachDisclaimer from "@/components/ai/CoachDisclaimer";
 import CoachProgressBubble from "@/components/ai/CoachProgressBubble";
 import ProgramProposalCard from "@/components/ai/ProgramProposalCard";
 import SuggestionPills from "@/components/ai/SuggestionPills";
-import UsageBar from "@/components/ai/UsageBar";
 import { ThemedText } from "@/components/ThemedText";
-import { Colors } from "@/constants/Colors";
+import { GlassPage } from "@/components/ui/GlassPage";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useChatContext } from "@/context/ChatContext";
 import { useFollowEnd } from "@/hooks/useFollowEnd";
+import { useGlassHeader } from "@/hooks/useGlassHeader";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { addLabel, getAllLabels } from "@/lib/firebase/label";
@@ -18,18 +19,18 @@ import { addProgram } from "@/lib/firebase/program";
 import { reconcileProgramLabels } from "@/lib/programLabels";
 import { ProgramSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useScrollToTop } from "expo-router";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { z } from "zod";
+
+/** Between the header, the chat and the composer. */
+const CHAT_GAP = 16;
 
 type Program = z.infer<typeof ProgramSchema>;
 
 export default function AIScreen() {
-  const theme = useColorScheme() ?? "light";
   const [draft, setDraft] = useState("");
-  const { followEnd, scrollProps } = useFollowEnd();
   const {
     messages,
     sendMessage,
@@ -40,6 +41,14 @@ export default function AIScreen() {
     sendError,
     isQuotaExhausted,
   } = useChatContext();
+  const hasUsage = percentUsed !== null || isUsageLoading;
+  const header = useGlassHeader({
+    rowsHeight: (fontScale) => coachHeaderRows(fontScale, hasUsage),
+    // The layout already ends the page above the tab bar.
+    bottomInset: 0,
+  });
+  const { followEnd, scrollProps } = useFollowEnd(header.height);
+  useScrollToTop(scrollProps.ref);
 
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
@@ -142,15 +151,16 @@ export default function AIScreen() {
   };
 
   return (
-    <View
-      className="flex-1"
-      style={{ backgroundColor: Colors[theme].background }}
-    >
-      <UsageBar percentUsed={percentUsed} isLoading={isUsageLoading} />
+    <GlassPage header={<CoachHeader />} onHeaderHeight={header.onHeightChange}>
       <ScrollView
         {...scrollProps}
+        {...header.scrollProps}
         className="flex-1 px-4"
-        contentContainerStyle={{ flexGrow: 1, paddingVertical: 16 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: header.height + CHAT_GAP,
+          paddingBottom: CHAT_GAP,
+        }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
@@ -223,6 +233,6 @@ export default function AIScreen() {
         disabled={isSending || isQuotaExhausted}
         errorMessage={sendError}
       />
-    </View>
+    </GlassPage>
   );
 }

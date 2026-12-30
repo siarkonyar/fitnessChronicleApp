@@ -1,8 +1,9 @@
 import CalendarDayCell from "@/components/calendar/CalendarDayCell";
 import ExerciseLogByDate from "@/components/calendar/ExerciseLogByDate";
+import { GlassTitle } from "@/components/ui/GlassHeader";
+import { GlassPage } from "@/components/ui/GlassPage";
 import {
   SkeletonMode,
-  SkeletonScope,
   useLoadingAnnouncement,
   useSkeletonPulse,
 } from "@/components/ui/SkeletonScope";
@@ -10,6 +11,7 @@ import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
+import { useGlassHeader } from "@/hooks/useGlassHeader";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   exerciseLogsByDateQuery,
@@ -21,6 +23,7 @@ import {
   labelsQuery,
 } from "@/lib/queries/label";
 import { useQuery } from "@tanstack/react-query";
+import { useScrollToTop } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -37,6 +40,8 @@ export default function CalendarScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSignal = useDragSignal();
+  const header = useGlassHeader();
+  useScrollToTop(scrollRef);
   const theme = useColorScheme() ?? "light";
   const { handleQueryError } = useServerErrorHandler();
 
@@ -113,20 +118,24 @@ export default function CalendarScreen() {
     isPageLoading ? Colors[theme].skeleton : color;
 
   return (
-    <SkeletonScope loading={isPageLoading} fill>
+    <GlassPage
+      header={<GlassTitle>Calendar</GlassTitle>}
+      onHeaderHeight={header.onHeightChange}
+      loading={isPageLoading}
+    >
       <ScrollView
+        {...header.scrollProps}
         ref={scrollRef}
         onScrollBeginDrag={dragSignal.emit}
         contentContainerClassName="pb-6"
-        // Room for the tab bar. The system finds only a scroll view that is the
-        // first child by itself, and the layout puts a header above this one.
-        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingTop: header.height }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
             colors={[Colors[theme].highlight]}
             tintColor={Colors[theme].highlight}
+            progressViewOffset={header.height}
           />
         }
       >
@@ -189,8 +198,9 @@ export default function CalendarScreen() {
           selectedDate={selectedDate}
           scrollRef={scrollRef}
           dragSignal={dragSignal}
+          coveredTop={header.height}
         />
       </ScrollView>
-    </SkeletonScope>
+    </GlassPage>
   );
 }

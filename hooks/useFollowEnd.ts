@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -7,6 +7,8 @@ import type {
 
 /** How far from the end still counts as reading the latest message. */
 const NEAR_END_PX = 80;
+/** One frame. */
+const SCROLL_EVENT_MS = 16;
 
 /**
  * Keeps a chat at its end while it grows, unless the user scrolled up to read.
@@ -15,13 +17,30 @@ const NEAR_END_PX = 80;
  * animated scrolls also send momentum events (both on Android, the end on iOS),
  * and by then the reply may have grown, which would look as if the user had
  * scrolled away. A real fling starts right after a drag ends.
+ *
+ * `topRoom` is the padding above the chat, for the header over it. When that
+ * changes, the message the user is reading stays where it is.
  */
-export function useFollowEnd() {
+export function useFollowEnd(topRoom: number) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const isFollowingRef = useRef(true);
   const isFlingingRef = useRef(false);
   /** True between a drag ending and the next scroll the app makes itself. */
   const canFlingRef = useRef(false);
+  const offsetRef = useRef(0);
+  const topRoomRef = useRef(topRoom);
+
+  useLayoutEffect(() => {
+    const change = topRoom - topRoomRef.current;
+    topRoomRef.current = topRoom;
+    // At the start the chat moves with the header. The end is followed anyway.
+    if (change === 0 || offsetRef.current <= 0 || isFollowingRef.current) return;
+
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, offsetRef.current + change),
+      animated: false,
+    });
+  }, [topRoom]);
 
   const scrollToEnd = useCallback(() => {
     if (isFollowingRef.current) {
@@ -33,6 +52,13 @@ export function useFollowEnd() {
   const followEnd = useCallback(() => {
     isFollowingRef.current = true;
   }, []);
+
+  const handleScroll = useCallback(
+    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      offsetRef.current = nativeEvent.contentOffset.y;
+    },
+    [],
+  );
 
   const handleDragStart = useCallback(() => {
     isFollowingRef.current = false;
@@ -84,6 +110,8 @@ export function useFollowEnd() {
       onContentSizeChange: scrollToEnd,
       // The list shrinks when the keyboard opens; stay on the latest message.
       onLayout: scrollToEnd,
+      onScroll: handleScroll,
+      scrollEventThrottle: SCROLL_EVENT_MS,
       onScrollBeginDrag: handleDragStart,
       onScrollEndDrag: handleDragEnd,
       onMomentumScrollBegin: handleFlingStart,

@@ -26,10 +26,13 @@ export default function ExerciseLogByDate({
   selectedDate,
   scrollRef,
   dragSignal,
+  coveredTop,
 }: {
   selectedDate: string;
   scrollRef: RefObject<ScrollViewInstance | null>;
   dragSignal: DragSignal;
+  /** How much of the scroll view's top is behind the page's header. */
+  coveredTop: number;
 }) {
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
@@ -130,6 +133,7 @@ export default function ExerciseLogByDate({
               key={selectedDate}
               scrollRef={scrollRef}
               dragSignal={dragSignal}
+              coveredTop={coveredTop}
               onPress={() => shareDayModalRef.current?.present()}
             />
           </View>

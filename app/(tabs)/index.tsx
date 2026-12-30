@@ -5,20 +5,23 @@ import ChooseProgram from "@/components/ChooseProgram";
 import ChooseProgramDay from "@/components/ChooseProgramDay";
 import StreakDisplay from "@/components/display/StreakDisplay";
 import ExerciseCard from "@/components/exercise/ExerciseCard";
-import MyIcon from "@/components/LogoIcon";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
 import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
-import { SkeletonScope, useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { GlassTitle, TITLE_HEIGHT } from "@/components/ui/GlassHeader";
+import { GlassPage } from "@/components/ui/GlassPage";
+import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import { useActiveProgramContext } from "@/context/ActiveProgramContext";
 import { useAuth } from "@/context/AuthContext";
 import { useDragSignal } from "@/hooks/useDragSignal";
 import { useFirstLoad } from "@/hooks/useFirstLoad";
+import { useGlassHeader } from "@/hooks/useGlassHeader";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { timestampToMillis } from "@/lib/dateUtils";
 import { exerciseLogsByDateQuery } from "@/lib/queries/exercise";
@@ -34,10 +37,41 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+
+/** The date's `leading-[18px]`, at the normal text size. */
+const DATE_HEIGHT = 18;
+/** Between the header and the page's first card. */
+const TOP_GAP = 20;
+
+/** The logo beside the title does not shrink with small text. */
+const headerRows = (fontScale: number) =>
+  TITLE_HEIGHT * Math.max(1, fontScale) + DATE_HEIGHT * fontScale;
+
+function HomeHeader() {
+  const theme = useColorScheme() ?? "light";
+  const readableDate = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+
+  return (
+    <View className="flex-row items-center justify-between gap-[12px]">
+      <View className="flex-1">
+        <GlassTitle hasLogo accessibilityLabel="Hercule">
+          ercule
+        </GlassTitle>
+        <SkeletonText
+          className="text-sm leading-[18px]"
+          style={{ color: Colors[theme].mutedText }}
+        >
+          {readableDate}
+        </SkeletonText>
+      </View>
+      <ChooseProgram />
+    </View>
+  );
+}
 
 /** The faint circles in the corners of the training card. */
 function CardGlow() {
@@ -66,19 +100,12 @@ function CardGlow() {
 export default function HomeScreen() {
   const theme = useColorScheme() ?? "light";
   const today = new Date().toLocaleDateString("en-CA");
-  const readableDate = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-  const insets = useSafeAreaInsets();
   const { handleQueryError } = useServerErrorHandler();
   const [refreshing, setRefreshing] = useState(false);
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const dragSignal = useDragSignal();
-  // The system scrolls the other tabs to the top when their tab is tapped
-  // again, but it does not find this scroll view below the header.
+  const header = useGlassHeader({ rowsHeight: headerRows });
   useScrollToTop(scrollRef);
   const { activeProgram, isLoading: isProgramLoading } =
     useActiveProgramContext();
@@ -111,55 +138,30 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      className="flex-1"
-      style={{ backgroundColor: Colors[theme].background }}
-    >
-      <SkeletonScope loading={isPageLoading} fill>
-        <View className="px-4 pt-2">
-          <View
-            className="mb-2 flex-row items-center justify-between"
-            style={{ paddingTop: insets.top > 0 ? 0 : 12 }}
-          >
-            <View className="flex-1 pr-4">
-              <View className="flex-row items-center">
-                <MyIcon size={32} color={Colors[theme].highlight} />
-                <ThemedText
-                  lightColor={Colors[theme].highlight}
-                  darkColor={Colors[theme].highlight}
-                  type="title"
-                  className="ml-1"
-                >
-                  ercule
-                </ThemedText>
-              </View>
-              <ThemedText className="text-sm opacity-70">
-                {readableDate}
-              </ThemedText>
-            </View>
-            <ChooseProgram />
-          </View>
-        </View>
-
+    <>
+      <GlassPage
+        header={<HomeHeader />}
+        onHeaderHeight={header.onHeightChange}
+        loading={isPageLoading}
+      >
         <ScrollView
+          {...header.scrollProps}
           ref={scrollRef}
           onScrollBeginDrag={dragSignal.emit}
           className="flex-1"
           contentContainerClassName="pb-6"
-          // Room for the tab bar. The system finds only a scroll view that is
-          // the first child by itself, and this one has a header above it.
-          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ paddingTop: header.height + TOP_GAP }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
               colors={[Colors[theme].highlight]}
               tintColor={Colors[theme].highlight}
+              progressViewOffset={header.height}
             />
           }
         >
-          <View className="px-4 pt-2">
+          <View className="px-4">
             <StreakDisplay />
 
             {/* The share button's bubble reaches out of this card. */}
@@ -174,6 +176,7 @@ export default function HomeScreen() {
                   <ShareWorkoutButton
                     scrollRef={scrollRef}
                     dragSignal={dragSignal}
+                    coveredTop={header.height}
                     onPress={() => shareDayModalRef.current?.present()}
                   />
                 )}
@@ -212,10 +215,10 @@ export default function HomeScreen() {
             <TodayLabelCard />
           </View>
         </ScrollView>
-      </SkeletonScope>
+      </GlassPage>
       {!isLogsLoading && logs && logs.length > 0 && (
         <ShareDayModal ref={shareDayModalRef} logs={logs} date={today} />
       )}
-    </SafeAreaView>
+    </>
   );
 }

@@ -29,6 +29,8 @@ type ShareWorkoutButtonProps = {
   scrollRef: RefObject<ScrollViewInstance | null>;
   /** The same scroll view's drags. */
   dragSignal: DragSignal;
+  /** How much of the scroll view's top is behind the page's header. */
+  coveredTop: number;
 };
 
 /**
@@ -39,6 +41,7 @@ export default function ShareWorkoutButton({
   onPress,
   scrollRef,
   dragSignal,
+  coveredTop,
 }: ShareWorkoutButtonProps) {
   // An object, so that every screenshot restarts the timer below.
   const [bubble, setBubble] = useState<{ room: BubbleRoom } | null>(null);
@@ -67,13 +70,16 @@ export default function ShareWorkoutButton({
 
           const room = bubbleRoom(
             { top, bottom: top + height },
-            { top: pageTop, bottom: pageTop + pageHeight - coveredBottom },
+            {
+              top: pageTop + coveredTop,
+              bottom: pageTop + pageHeight - coveredBottom,
+            },
           );
           setBubble(room && { room });
         });
       });
     });
-  }, [isLoading, navigation, scrollRef, coveredBottom]);
+  }, [isLoading, navigation, scrollRef, coveredTop, coveredBottom]);
 
   useEffect(() => {
     if (!bubble) return;
