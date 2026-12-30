@@ -55,15 +55,18 @@ const NEW_SET: Omit<FormSet, "id"> = {
   reps: "1",
 };
 
-/** What a form shows for a saved set, which may lack some of its parts. */
+/**
+ * What a form shows for a saved set, which may lack some of its parts. A number
+ * that was saved empty is 0, as when its field is left empty.
+ */
 export const toFormValues = ({
   setType,
   value,
   reps,
 }: SavedSet): Omit<FormSet, "id"> => ({
   setType: setType ?? NEW_SET.setType,
-  value: value ?? NEW_SET.value,
-  reps: reps ?? NEW_SET.reps,
+  value: value === "" ? "0" : (value ?? NEW_SET.value),
+  reps: reps === "" ? "0" : (reps ?? NEW_SET.reps),
 });
 
 /**
