@@ -28,6 +28,8 @@ export function AddRow({
   return (
     <Pressable
       accessibilityRole="button"
+      // Without it, the plus is read as part of the name.
+      accessibilityLabel={label}
       disabled={disabled || block !== null}
       onPress={onPress}
       className={`h-[64px] flex-row items-center active:opacity-70 ${isInset ? "px-[14px]" : ""}`}
