@@ -3,16 +3,15 @@ import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { useWheelScroll } from "@/hooks/useWheelScroll";
 import { formatReps } from "@/lib/setValues";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
+  Pressable,
   ScrollView,
   useWindowDimensions,
   View,
   type AccessibilityActionEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
 } from "react-native";
 
 /** The selected value in the middle, with two neighbours on each side. */
@@ -43,7 +42,7 @@ type WheelSize = keyof typeof SIZES;
 export interface HorizontalWheelPickerProps {
   items: readonly string[];
   value: string;
-  /** Called when the wheel comes to rest on another item. */
+  /** Called when a swipe comes to rest on another item, or one is tapped. */
   onChange: (value: string) => void;
   /** The width of a column. By default five fit in the picker's own width. */
   itemWidth?: number;
@@ -74,7 +73,7 @@ function WheelLabel({
   );
 }
 
-/** Picks one of the items by swiping it to the middle. */
+/** Picks one of the items by swiping it to the middle or tapping it. */
 export default function HorizontalWheelPicker({
   items,
   value,
@@ -87,7 +86,6 @@ export default function HorizontalWheelPicker({
   const line = useHairlineColor();
   const block = useSkeletonBlock();
   const window = useWindowDimensions();
-  const scrollRef = useRef<ScrollViewInstance>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
 
   const width = measuredWidth ?? window.width;
@@ -96,29 +94,17 @@ export default function HorizontalWheelPicker({
   const selectedWidth = columnWidth * SIZES[size].selectedColumns;
   const selectedIndex = items.indexOf(value);
 
-  // Follows the value, with a visible move only when the value itself changed.
-  const shownIndex = useRef(-1);
-  useEffect(() => {
-    if (selectedIndex === -1) return;
-    const animated =
-      shownIndex.current !== -1 && shownIndex.current !== selectedIndex;
-    shownIndex.current = selectedIndex;
-
-    const frame = requestAnimationFrame(() =>
-      scrollRef.current?.scrollTo({ x: selectedIndex * columnWidth, animated }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [selectedIndex, columnWidth]);
-
   const select = (index: number) => {
     const item = items[Math.min(Math.max(0, index), items.length - 1)];
     if (item !== undefined && item !== value) onChange(item);
   };
 
-  const handleSettle = ({
-    nativeEvent,
-  }: NativeSyntheticEvent<NativeScrollEvent>) =>
-    select(Math.round(nativeEvent.contentOffset.x / columnWidth));
+  const { scrollRef, scrollHandlers } = useWheelScroll({
+    isMeasured: measuredWidth !== null,
+    columnWidth,
+    selectedIndex,
+    onSettle: select,
+  });
 
   const handleAction = ({ nativeEvent }: AccessibilityActionEvent) =>
     select(selectedIndex + (nativeEvent.actionName === "increment" ? 1 : -1));
@@ -164,12 +150,17 @@ export default function HorizontalWheelPicker({
         decelerationRate="fast"
         snapToOffsets={items.map((_, index) => index * columnWidth)}
         contentContainerStyle={{ paddingHorizontal: sidePadding }}
-        onMomentumScrollEnd={handleSettle}
+        {...scrollHandlers}
       >
         {items.map((item, index) => (
-          <View
+          // Not for screen readers, which adjust the wheel as a whole.
+          <Pressable
             key={item}
             testID="wheel-column"
+            accessible={false}
+            importantForAccessibility="no"
+            disabled={block !== null}
+            onPress={() => select(index)}
             className={`items-center justify-center ${SIZES[size].column}`}
             style={{ width: columnWidth }}
           >
@@ -185,7 +176,7 @@ export default function HorizontalWheelPicker({
                 size={size}
               />
             </View>
-          </View>
+          </Pressable>
         ))}
       </ScrollView>
     </View>

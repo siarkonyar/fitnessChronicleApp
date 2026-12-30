@@ -8,8 +8,9 @@ import {
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
+import { ScrollView } from "react-native";
 
 const WIDTH = 300;
 const onChange = jest.fn();
@@ -33,14 +34,27 @@ async function renderWheel(value: string, itemWidth?: number) {
   return picker;
 }
 
-const settleAt = (x: number) =>
-  fireEvent(
-    screen.getByTestId("wheel-scroll", { includeHiddenElements: true }),
-    "momentumScrollEnd",
-    { nativeEvent: { contentOffset: { x } } },
-  );
+const scrollEvent = (name: string, x: number) =>
+  fireEvent(screen.getByTestId("wheel-scroll"), name, {
+    nativeEvent: { contentOffset: { x } },
+  });
 
-beforeEach(() => onChange.mockClear());
+/** A swipe that ends at x, after the wheel has rolled on by itself. */
+async function settleAt(x: number) {
+  await scrollEvent("scrollBeginDrag", 0);
+  await scrollEvent("scrollEndDrag", x - 20);
+  await scrollEvent("momentumScrollBegin", x - 20);
+  await scrollEvent("momentumScrollEnd", x);
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  onChange.mockClear();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 test("shows the selected range larger and bolder than its neighbours", async () => {
   await renderWheel("9-10");
@@ -104,6 +118,84 @@ test("reports the range it settles on", async () => {
 
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(onChange).toHaveBeenCalledWith("10-12");
+});
+
+test("ignores scrolling that the user did not start", async () => {
+  await renderWheel("9-10");
+
+  await scrollEvent("momentumScrollEnd", 2 * 60);
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("reports a swipe once, not the scroll that follows it", async () => {
+  await renderWheel("9-10");
+
+  await settleAt(6 * 60);
+  await scrollEvent("momentumScrollEnd", 2 * 60);
+
+  expect(onChange.mock.calls).toEqual([["10-12"]]);
+});
+
+test("settles after a drag that stops without rolling on", async () => {
+  await renderWheel("9-10");
+
+  await scrollEvent("scrollBeginDrag", 5 * 60);
+  await scrollEvent("scrollEndDrag", 4 * 60);
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+
+  expect(onChange.mock.calls).toEqual([["7-8"]]);
+});
+
+test("waits for the finger when the wheel is caught while rolling", async () => {
+  await renderWheel("9-10");
+
+  await scrollEvent("scrollBeginDrag", 5 * 60);
+  await scrollEvent("scrollEndDrag", 4 * 60);
+  await scrollEvent("scrollBeginDrag", 3 * 60);
+  await scrollEvent("momentumScrollEnd", 3 * 60);
+  await act(async () => {
+    jest.advanceTimersByTime(500);
+  });
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("does not scroll before it knows its width", async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockClear();
+  await render(wheel("9-10"));
+  await act(async () => {
+    jest.advanceTimersByTime(100);
+  });
+  expect(scrollTo).not.toHaveBeenCalled();
+
+  await fireEvent(screen.getByRole("adjustable"), "layout", {
+    nativeEvent: { layout: { width: WIDTH } },
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(100);
+  });
+
+  expect(scrollTo.mock.calls).toEqual([[{ x: 5 * 60, animated: false }]]);
+});
+
+test("picks a tapped range, also when the value is not on the wheel", async () => {
+  await renderWheel("8");
+
+  await fireEvent.press(screen.getByText("5–6"));
+
+  expect(onChange.mock.calls).toEqual([["5-6"]]);
+});
+
+test("offers a screen reader one control, not a button per range", async () => {
+  await renderWheel("9-10");
+
+  for (const column of screen.getAllByTestId("wheel-column")) {
+    expect(column.props.accessible).toBe(false);
+    expect(column.props.importantForAccessibility).toBe("no");
+  }
 });
 
 test("stays quiet when it settles where it was, and stops at the ends", async () => {
