@@ -4,7 +4,12 @@ import {
   createTestQueryClient,
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import React from "react";
 
 const mockGetLatest = jest.fn();
@@ -19,6 +24,9 @@ jest.mock("@/hooks/useServerErrorHandler", () => ({
     handleQueryError: mockHandleQueryError,
     handleMutationError: jest.fn(),
   }),
+}));
+jest.mock("@react-native-firebase/firestore", () => ({
+  Timestamp: class {},
 }));
 jest.mock("@/lib/analytics/client", () => ({ logEvent: jest.fn() }));
 jest.mock("@/lib/offlineStorage", () => ({}));
@@ -124,19 +132,18 @@ test("starts again with three for another exercise", async () => {
   expect(dates()).toHaveLength(3);
 });
 
-test("says so when the exercise was never logged", async () => {
+test("shows nothing for an exercise that was never logged", async () => {
   store([]);
   await show();
 
-  expect(await screen.findByText("No previous exercise found")).toBeTruthy();
-  expect(viewMore()).toBeNull();
+  await waitFor(() => expect(screen.toJSON()).toBeNull());
 });
 
-test("reports a failed load", async () => {
+test("shows nothing but reports it when the first load fails", async () => {
   mockGetLatest.mockRejectedValue(new Error("unavailable"));
   await show();
 
-  expect(await screen.findByText("No previous exercise found")).toBeTruthy();
+  await waitFor(() => expect(screen.toJSON()).toBeNull());
   expect(mockHandleQueryError).toHaveBeenCalled();
 });
 

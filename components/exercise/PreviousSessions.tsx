@@ -86,7 +86,10 @@ export interface PreviousSessionsProps {
   onCopy?: (session: Session) => void;
 }
 
-/** The latest logs of one exercise, under the log and edit forms. */
+/**
+ * The latest logs of one exercise, under the log and edit forms. Nothing at all
+ * for an exercise without logs.
+ */
 export default function PreviousSessions({
   title,
   onCopy,
@@ -96,6 +99,8 @@ export default function PreviousSessions({
   const { sessions, isLoading, isLoadingMore, hasMore, viewMore } =
     usePreviousSessions(toStoredName(title));
   const shown = isLoading ? SAMPLE_EXERCISE_LOGS : sessions;
+
+  if (shown.length === 0) return null;
 
   return (
     <SkeletonScope loading={isLoading} className="mt-[32px]">
@@ -117,14 +122,6 @@ export default function PreviousSessions({
             />
           </View>
         ))}
-        {shown.length === 0 && (
-          <SkeletonText
-            className="text-sm leading-[20px]"
-            style={{ color: muted }}
-          >
-            No previous exercise found
-          </SkeletonText>
-        )}
       </View>
       {hasMore && <ViewMore isLoading={isLoadingMore} onPress={viewMore} />}
     </SkeletonScope>
