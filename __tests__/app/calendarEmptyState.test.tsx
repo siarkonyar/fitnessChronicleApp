@@ -84,6 +84,17 @@ test("does not call a day empty that could not be read", async () => {
   expect(await screen.findByText("squat")).toBeTruthy();
 });
 
+test("does not trust an older empty answer once a reload fails", async () => {
+  const client = createTestQueryClient();
+  await renderDay(TODAY, client);
+  await screen.findByText("No exercises logged yet");
+
+  mockGetLogs.mockRejectedValue(new Error("unavailable"));
+  await act(async () => invalidateExerciseLists(client, TODAY));
+
+  expect(await screen.findByText("Exercises not loaded")).toBeTruthy();
+});
+
 describe("a log saved while the calendar is hidden", () => {
   /** As in the app, where a list counts as fresh for a while. */
   function freshClient() {
@@ -129,6 +140,26 @@ describe("a log saved while the calendar is hidden", () => {
     mockGetLogs.mockResolvedValue([logOf("squat"), logOf("row")]);
     await act(async () => invalidateExerciseLists(client, TODAY));
     await act(async () => finishOldReload([logOf("squat")]));
+    await renderDay(TODAY, client);
+
+    await waitFor(() => expect(screen.getByText("row")).toBeTruthy());
+    client.clear();
+  });
+
+  test("is not lost to a first load that began before it", async () => {
+    const client = freshClient();
+    let finishFirstLoad = (_logs: unknown) => {};
+    mockGetLogs.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirstLoad = resolve;
+      }),
+    );
+    const { unmount } = await renderDay(TODAY, client);
+    await unmount();
+
+    mockGetLogs.mockResolvedValue([logOf("row")]);
+    await act(async () => invalidateExerciseLists(client, TODAY));
+    await act(async () => finishFirstLoad([]));
     await renderDay(TODAY, client);
 
     await waitFor(() => expect(screen.getByText("row")).toBeTruthy());

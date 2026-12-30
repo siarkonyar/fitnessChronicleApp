@@ -42,8 +42,9 @@ export default function ExerciseLogByDate({
     exerciseLogsByDateQuery(selectedDate),
   );
   const logs = isLoading ? SAMPLE_EXERCISE_LOGS : data;
-  // The request failed or waits for a connection, so the day may have logs.
-  const isUnknown = !isLoading && data === undefined;
+  // The request failed or waits for a connection, so the day may have logs,
+  // also when an older answer had none.
+  const isUnknown = !isLoading && (data === undefined || error !== null);
 
   useEffect(() => {
     if (error) {
