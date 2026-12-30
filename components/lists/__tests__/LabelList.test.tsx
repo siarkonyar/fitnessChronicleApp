@@ -341,6 +341,28 @@ test("closes the form nobody used when the list then loads labels", async () => 
   await isGone("Label name");
 });
 
+test.each([0, 3, 12])(
+  "brings the form for a new label into view below %i labels",
+  async (count) => {
+    mockGetAllLabels.mockResolvedValue(
+      Array.from({ length: count }, (_, index) => ({
+        id: `label-${index}`,
+        label: "L",
+        description: `Label ${index}`,
+      })),
+    );
+    const stop = jest.fn();
+    const keepInView = jest.fn(() => stop);
+    await show({ keepInView });
+
+    await press("Add label");
+    expect(keepInView).toHaveBeenCalledTimes(1);
+    expect(keepInView).toHaveBeenCalledWith(expect.anything(), { now: true });
+    // It stays the panel to show while the keyboard is open.
+    expect(stop).not.toHaveBeenCalled();
+  },
+);
+
 test("keeps an open editor in view until it closes", async () => {
   const stop = jest.fn();
   const keepInView = jest.fn(() => stop);
