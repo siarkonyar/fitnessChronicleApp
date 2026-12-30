@@ -264,7 +264,7 @@ test("asks for a name that was cleared", async () => {
   await fireEvent.changeText(nameField(), "");
   await fireEvent.press(button("Save changes"));
 
-  expect(screen.getByText("Enter an exercise name to log it")).toBeTruthy();
+  expect(screen.getByText("Enter an exercise name to save it")).toBeTruthy();
   expect(mockEditExerciseLog).not.toHaveBeenCalled();
 });
 

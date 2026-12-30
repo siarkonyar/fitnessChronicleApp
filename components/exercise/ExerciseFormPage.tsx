@@ -21,6 +21,8 @@ export interface ExerciseFormPageProps {
   form: ExerciseForm;
   saveLabel: string;
   savingLabel: string;
+  /** Shown below the name when it is missing. */
+  nameError: string;
   isSaving: boolean;
   /** Turns the button off for a reason of the page's own, besides no sets. */
   canSave?: boolean;
@@ -87,6 +89,7 @@ export default function ExerciseFormPage({
   form,
   saveLabel,
   savingLabel,
+  nameError,
   isSaving,
   canSave = true,
   onSave,
@@ -142,7 +145,7 @@ export default function ExerciseFormPage({
         <ExerciseNameInput
           title={isLoading ? SAMPLE_EXERCISE_LOGS[0].activity : form.title}
           setTitle={changeTitle}
-          error={isNameMissing ? "Enter an exercise name to log it" : undefined}
+          error={isNameMissing ? nameError : undefined}
         />
       </View>
 

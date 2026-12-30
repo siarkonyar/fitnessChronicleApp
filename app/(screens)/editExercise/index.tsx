@@ -82,6 +82,7 @@ export default function Index() {
       form={form}
       saveLabel="Save changes"
       savingLabel="Saving..."
+      nameError="Enter an exercise name to save it"
       isSaving={isPending}
       canSave={exercise !== undefined && form.differsFrom(exercise)}
       onSave={saveChanges}
