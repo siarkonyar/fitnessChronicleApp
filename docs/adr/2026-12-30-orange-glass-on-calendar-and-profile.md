@@ -1,0 +1,27 @@
+# Use orange glass for the Calendar and Profile headers
+
+- Date: 2026-12-30
+- Status: Accepted
+- Related: 2026-12-30-clearer-glass-headers.md, 2026-12-30-implement-confirmed-designs.md
+
+## Context
+
+All four tab headers had an orange title on glass in the page colour. The user asked for the reverse on Calendar and Profile: black text on glass in the highlight colour, with the same blur and transparency.
+
+## Decision
+
+Both tabs use `tone="highlight"`. The title takes the theme's `text` colour, so it is near-black in light mode and near-white in dark mode, where black would be unreadable on such clear glass over a dark page.
+
+During the first load the glass keeps the page colour, because skeletons show no accent colour.
+
+## Alternatives considered
+
+- Black text in dark mode too: rejected because of its contrast.
+
+## Changes
+
+- `GlassPage` and `GlassHeader` take a `tone`, which `GlassTitle` follows.
+
+## Consequences
+
+- Home and Coach keep the orange title. Not checked on a device.

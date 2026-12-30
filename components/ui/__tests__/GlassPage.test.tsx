@@ -146,6 +146,32 @@ test.each(["light", "dark"] as const)("has an orange title in %s", async (theme)
   expect(StyleSheet.flatten(title.props.style).color).toBe(Colors[theme].highlight);
 });
 
+test.each(["light", "dark"] as const)(
+  "swaps the colours, equally transparent, in %s",
+  async (theme) => {
+    mockTheme = theme;
+    await show();
+    const alpha = String(styleOf("glass-fill").backgroundColor).slice(-2);
+    await screen.unmount();
+
+    await render(
+      <GlassPage
+        tone="highlight"
+        header={<GlassTitle>Profile</GlassTitle>}
+        onHeaderHeight={onHeightChange}
+      >
+        <Text>content</Text>
+      </GlassPage>,
+    );
+
+    expect(styleOf("glass-fill").backgroundColor).toBe(
+      `${Colors[theme].highlight}${alpha}`,
+    );
+    const title = screen.getByRole("header", { name: "Profile" });
+    expect(StyleSheet.flatten(title.props.style).color).toBe(Colors[theme].text);
+  },
+);
+
 /** Whether the element is in a view that fades, as a skeleton does. */
 const isInFadingView = (element: TestInstance | null): boolean =>
   element !== null &&
