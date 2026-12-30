@@ -26,6 +26,7 @@ import {
 import { z } from "zod";
 import { findMostRecentSessionDate, getTodayString } from "../dateUtils";
 import type { DocSnapshot, QueryDoc, QueryResult } from "./firestoreTypes";
+import { readDocuments } from "./readDocuments";
 
 const GetCurrentUserId = () => {
   const user = getAuth().currentUser;
@@ -339,8 +340,10 @@ export const getPrevExercisesFromLabel = async (label: Label) => {
     );
 
     if (!snapshot.empty) {
-      return snapshot.docs.map((entry) =>
-        ExerciseLogWithIdSchema.parse({ id: entry.id, ...entry.data() }),
+      return readDocuments(
+        ExerciseLogWithIdSchema,
+        snapshot.docs,
+        "fitnessLogs",
       );
     }
 

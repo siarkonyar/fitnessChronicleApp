@@ -27,6 +27,11 @@ jest.mock("@react-native-firebase/firestore", () =>
   require("./firestoreTestUtils"),
 );
 
+const mockLogEvent = jest.fn();
+jest.mock("@/lib/analytics/client", () => ({
+  logEvent: (...event: unknown[]) => mockLogEvent(...event),
+}));
+
 let mockCurrentUser: { uid: string } | null = { uid: "test-user" };
 jest.mock("@react-native-firebase/auth", () => ({
   __esModule: true,
@@ -44,6 +49,7 @@ const THIS_WEEK = getISOWeek(NOW);
 
 beforeEach(() => {
   resetFirestore();
+  mockLogEvent.mockClear();
   mockCurrentUser = { uid: TEST_UID };
   jest.useFakeTimers({ now: NOW });
   jest.spyOn(console, "log").mockImplementation(() => undefined);
@@ -211,13 +217,49 @@ describe("getExerciseLogByDate", () => {
     expect(await getExerciseLogByDate("2026-06-10")).toEqual([]);
   });
 
-  test("fails the whole day when one stored log is corrupt", async () => {
-    // A single document written by an old build with a 2-letter name makes
-    // the day unreadable. Pinned so tolerant parsing is a conscious change.
-    seedDoc(logPath("good"), makeLog());
-    seedDoc(logPath("bad"), makeLog({ activity: "ab" }));
+  test("reads a log that was saved with a name too short for today", async () => {
+    seedDoc(logPath("short"), makeLog({ activity: "zz" }));
 
-    await expect(getExerciseLogByDate("2026-06-10")).rejects.toThrow();
+    expect(await getExerciseLogByDate("2026-06-10")).toMatchObject([
+      { id: "short", activity: "zz" },
+    ]);
+  });
+
+  test("reads a log whose save has not reached the server yet", async () => {
+    seedDoc(logPath("pending"), { ...makeLog(), createdAt: null });
+
+    expect(await getExerciseLogByDate("2026-06-10")).toHaveLength(1);
+  });
+});
+
+describe("a log that cannot be read", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    seedDoc(logPath("good"), makeLog());
+    seedDoc(logPath("bad"), makeLog({ sets: "secret text" as never }));
+  });
+
+  test.each([
+    ["day", () => getExerciseLogByDate("2026-06-10")],
+    [
+      "range",
+      async () =>
+        (await getExerciseLogsByDateRange("2026-06-01", "2026-06-30")).logs,
+    ],
+    ["month", async () => (await getExerciseLogsByMonth("2026-06")).logs],
+  ])("does not hide the others of its %s", async (_list, load) => {
+    expect((await load()).map(({ id }) => id)).toEqual(["good"]);
+  });
+
+  test("is reported without anything it contains", async () => {
+    await getExerciseLogByDate("2026-06-10");
+
+    expect(mockLogEvent.mock.calls).toEqual([
+      ["unreadable_documents_skipped", { collection: "fitnessLogs", count: 1 }],
+    ]);
+    expect(JSON.stringify(jest.mocked(console.warn).mock.calls)).not.toContain(
+      "secret",
+    );
   });
 });
 

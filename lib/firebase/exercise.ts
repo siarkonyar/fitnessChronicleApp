@@ -24,6 +24,7 @@ import {
 import { z } from "zod";
 import { getISOWeek, getPreviousWeek } from "../dateUtils";
 import type { QueryResult } from "./firestoreTypes";
+import { readDocuments } from "./readDocuments";
 
 const GetCurrentUserId = () => {
   const user = getAuth().currentUser;
@@ -100,12 +101,11 @@ export const getExerciseLogByDate = async (date: string) => {
   const snapshot: QueryResult = await getDocs(
     query(fitnessLogs(userId), where("date", "==", date)),
   );
-  return snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  return readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 };
 
 export const getExerciseLogsByDateRange = async (
@@ -124,12 +124,11 @@ export const getExerciseLogsByDateRange = async (
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -164,12 +163,11 @@ export const getExerciseLogsByMonth = async (month: string) => {
     ),
   );
 
-  const logs = snapshot.docs.map((entry) => {
-    return ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    snapshot.docs,
+    "fitnessLogs",
+  );
 
   // Extract unique dates from logs
   const uniqueDatesSet = new Set<string>();
@@ -240,12 +238,11 @@ export const getAllExerciseNames = async () => {
 
   const snapshot: QueryResult = await getDocs(exerciseNames(userId));
 
-  const names = snapshot.docs.map((entry) => {
-    return ExerciseNameListWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    });
-  });
+  const names = readDocuments(
+    ExerciseNameListWithIdSchema,
+    snapshot.docs,
+    "exerciseNames",
+  );
 
   return names;
 };
@@ -268,11 +265,10 @@ export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
     return [];
   }
 
-  const logs = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
+  const logs = readDocuments(
+    ExerciseLogWithIdSchema,
+    orderedSnapshot.docs,
+    "fitnessLogs",
   );
 
   return logs;
@@ -323,11 +319,10 @@ export const syncOfflineExercises = async (exerciseLogs: ExerciseLog[]) => {
     query(fitnessLogs(userId), orderBy("createdAt", "desc"), limit(1)),
   );
 
-  const lastExercise = orderedSnapshot.docs.map((entry) =>
-    ExerciseLogWithIdSchema.parse({
-      id: entry.id,
-      ...entry.data(),
-    }),
+  const lastExercise = readDocuments(
+    ExerciseLogWithIdSchema,
+    orderedSnapshot.docs,
+    "fitnessLogs",
   );
 
   if (
