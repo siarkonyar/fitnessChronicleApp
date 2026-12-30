@@ -1,4 +1,4 @@
-import { reconcileProgramLabels } from "../programLabels";
+import { findOwnLabel, reconcileProgramLabels } from "../programLabels";
 import { REST_DAY, makeTrainingDay } from "../firebase/__tests__/fixtures";
 
 // types/types.ts reads firestore.Timestamp at import time.
@@ -126,5 +126,18 @@ describe("reconcileProgramLabels", () => {
       days: [],
       missingLabels: [],
     });
+  });
+});
+
+describe("findOwnLabel", () => {
+  const labels = [owned("l1", "💪", "Push"), owned("l2", "🎣", "Pull")];
+
+  test("finds the user's label with the same description", () => {
+    expect(findOwnLabel({ description: " pull" }, labels)).toBe(labels[1]);
+  });
+
+  test("finds nothing for another description, or without a label", () => {
+    expect(findOwnLabel({ description: "Legs" }, labels)).toBeUndefined();
+    expect(findOwnLabel(undefined, labels)).toBeUndefined();
   });
 });
