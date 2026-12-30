@@ -346,4 +346,6 @@ export const getPrevExercisesFromLabel = async (label: Label) => {
 
     mostRecentDate = findMostRecentSessionDate(dates, mostRecentDate);
   }
+
+  return null;
 };

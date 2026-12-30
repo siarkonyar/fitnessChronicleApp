@@ -184,6 +184,14 @@ npm --prefix functions run seed:plan -- <uid> [pro|max] [monthly|yearly]
 
 The script writes the same `revenuecatCustomers/{uid}` document the RevenueCat extension would write. The real `onRevenueCatCustomerWritten` trigger in the Functions emulator then applies the plan, so you are testing the same path a real purchase takes. The script refuses to run unless `FIRESTORE_EMULATOR_HOST` is set, so it can't write to production.
 
+**Filling an account with training.** With the emulators running, this gives the **Test sign-in** account (or the uid you pass) push / pull / legs labels, two programs, and twelve weeks of logs up to yesterday:
+
+```sh
+npm --prefix functions run seed:training -- [uid]
+```
+
+Running it again replaces only what it wrote before, and refreshes the dates. It also sets the account's streak and followed program. Like `seed:plan`, it refuses to run without the emulators.
+
 **Caveats**
 
 - The AI coach still calls the real Gemini API. Put a key in `functions/.secret.local` as `GEMINI_API_KEY=...` (gitignored).

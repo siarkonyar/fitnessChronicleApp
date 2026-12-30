@@ -8,7 +8,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { ProgramDaySchema } from "@/types/types";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { TouchableOpacity } from "react-native";
+import { View } from "react-native";
 import { z } from "zod";
 
 type ProgramDay = z.infer<typeof ProgramDaySchema>;
@@ -16,17 +16,11 @@ type ProgramDay = z.infer<typeof ProgramDaySchema>;
 interface ProgramDayCardProps {
   index: number;
   day: ProgramDay;
-  onPress?: (index: number) => void;
-  isSelected?: boolean;
-  className?: string;
 }
 
 export default function ProgramDayCard({
   index,
   day,
-  onPress,
-  isSelected,
-  className,
 }: ProgramDayCardProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
@@ -38,17 +32,12 @@ export default function ProgramDayCard({
 
   return (
     <Card
-      className={className}
       style={{
         backgroundColor: palette.cardBackground,
-        borderColor: isSelected ? palette.highlight : palette.cardBorderColor,
+        borderColor: palette.cardBorderColor,
       }}
     >
-      <TouchableOpacity
-        activeOpacity={onPress ? 0.7 : 1}
-        onPress={() => onPress?.(index)}
-        disabled={!onPress}
-      >
+      <View>
         <ThemedView className="flex-row items-center w-full">
           <IconBadge className="mr-4">
             {day.isRestDay ? (
@@ -138,7 +127,7 @@ export default function ProgramDayCard({
               </ThemedText>
             </ThemedView>
           ))}
-      </TouchableOpacity>
+      </View>
     </Card>
   );
 }

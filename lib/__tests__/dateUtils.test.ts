@@ -2,6 +2,7 @@ import {
   daysBetween,
   findMostRecentSessionDate,
   formatDateAsString,
+  formatSessionDate,
   getISOWeek,
   getPreviousWeek,
   getTodayString,
@@ -69,6 +70,30 @@ describe("findMostRecentSessionDate", () => {
     const result = findMostRecentSessionDate(dates, today);
 
     expect(result).toBe("2026-05-30");
+  });
+});
+
+describe("formatSessionDate", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-30T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("shows the weekday, day and month", () => {
+    expect(formatSessionDate("2026-12-21")).toBe("Mon, 21 December");
+    expect(formatSessionDate("2026-06-04")).toBe("Thu, 4 June");
+  });
+
+  test("adds the year when it is not this one", () => {
+    expect(formatSessionDate("2025-12-21")).toBe("Sun, 21 December 2025");
+  });
+
+  test("calls today by its name", () => {
+    expect(formatSessionDate(getTodayString())).toBe("Today");
   });
 });
 

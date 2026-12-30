@@ -1,4 +1,4 @@
-import GetExerciseCard from "@/components/exercise/GetExerciseCard";
+import ExerciseCard from "@/components/exercise/ExerciseCard";
 import ShareDayModal, {
   ShareDayModalRef,
 } from "@/components/modals/ShareDayModal";
@@ -27,10 +27,13 @@ export default function ExerciseLogByDate({
   selectedDate,
   scrollRef,
   dragSignal,
+  coveredTop,
 }: {
   selectedDate: string;
   scrollRef: RefObject<ScrollViewInstance | null>;
   dragSignal: DragSignal;
+  /** How much of the scroll view's top is behind the page's header. */
+  coveredTop: number;
 }) {
   const { handleQueryError } = useServerErrorHandler();
   const shareDayModalRef = useRef<ShareDayModalRef>(null);
@@ -53,14 +56,17 @@ export default function ExerciseLogByDate({
   return (
     <SkeletonScope loading={isLoading}>
       <ThemedView className="items-center my-8">
-        <ThemedText type="title" className="mb-8 text-center">
+        <ThemedText type="title" className="pb-0 mb-[16px] text-center">
           {formatDateAsString(selectedDate)}
         </ThemedText>
 
-        <DateLabelAssignment
-          selectedDate={selectedDate}
-          buttonText="Assign a Label to This Day"
-        />
+        <View className="w-full px-[16px]">
+          <DateLabelAssignment
+            selectedDate={selectedDate}
+            buttonText="Assign label"
+            isCentered
+          />
+        </View>
         {logs && logs.length > 0 ? (
           <View className="z-10 flex-row items-center justify-between w-full px-4 my-8">
             <ThemedText type="subtitle" className="flex-1 pr-3">
@@ -71,6 +77,7 @@ export default function ExerciseLogByDate({
               key={selectedDate}
               scrollRef={scrollRef}
               dragSignal={dragSignal}
+              coveredTop={coveredTop}
               onPress={() => shareDayModalRef.current?.present()}
             />
           </View>
@@ -89,12 +96,7 @@ export default function ExerciseLogByDate({
                   timestampToMillis(b.createdAt),
               )
               .map((log, index) => (
-                <GetExerciseCard
-                  key={index}
-                  exercise={log}
-                  index={index}
-                  copyable
-                />
+                <ExerciseCard key={index} exercise={log} copyable />
               ))}
           </ThemedView>
         ) : (

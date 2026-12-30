@@ -13,9 +13,8 @@
  * The uid is the emulator user's, from Emulator UI → Authentication.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { BillingPeriod } from "../src/revenuecat/billingPeriod.js";
+import { fail, readProjectId } from "./emulatorProject.js";
 
 const PAID_TIERS = ["pro", "max"] as const;
 const BILLING_PERIODS = ["monthly", "yearly"] as const;
@@ -26,11 +25,6 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const PERIOD_LENGTH_DAYS: Record<BillingPeriod, number> = {
   monthly: 30,
   yearly: 365,
-};
-
-const fail = (message: string): never => {
-  console.error(message);
-  process.exit(1);
 };
 
 // The whole point of the guard: without this variable the Admin SDK would
@@ -55,15 +49,6 @@ if (!isPaidTier(tier)) fail(`Unknown tier "${tier}", use pro or max.`);
 if (!isBillingPeriod(period)) {
   fail(`Unknown period "${period}", use monthly or yearly.`);
 }
-
-/** The emulator runs in singleProjectMode under the project in .firebaserc. */
-const readProjectId = (): string => {
-  const firebaserc = JSON.parse(
-    readFileSync(join(__dirname, "..", "..", ".firebaserc"), "utf8"),
-  ) as { projects?: { default?: string } };
-
-  return firebaserc.projects?.default ?? fail("No default project in .firebaserc");
-};
 
 const seedPlan = async (
   appUserId: string,

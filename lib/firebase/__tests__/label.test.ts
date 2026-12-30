@@ -535,12 +535,13 @@ describe("getPrevExercisesFromLabel (edge cases)", () => {
     jest.useRealTimers();
   });
 
-  test("returns nothing when no past assigned day was ever trained", async () => {
-    // Note: the loop falls through and resolves undefined, not null.
+  // Not undefined: a query takes that as a failure and keeps its old data, so
+  // Home would go on showing a last session whose logs were deleted.
+  test("returns null when no past assigned day has logs", async () => {
     const result = await getPrevExercisesFromLabel(
       makeLabel({ dates: ["2020-01-01", "2020-01-08"] }),
     );
 
-    expect(result ?? null).toBeNull();
+    expect(result).toBeNull();
   });
 });

@@ -3,12 +3,9 @@ import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { addProgram } from "@/lib/firebase/program";
-import { ProgramDaySchema } from "@/types/types";
+import { goBack } from "@/lib/goBack";
+import type { ProgramDay } from "@/lib/programForm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { z } from "zod";
-
-type ProgramDay = z.infer<typeof ProgramDaySchema>;
 
 export default function CreateProgramScreen() {
   const queryClient = useQueryClient();
@@ -33,10 +30,13 @@ export default function CreateProgramScreen() {
     },
   });
 
-  const handleSubmit = async (name: string, days: ProgramDay[]) => {
+  const handleSave = async (name: string, days: ProgramDay[]) => {
     try {
-      await addProgramMutation.mutateAsync({ name, days });
-      router.back();
+      // Passed here, it is skipped if the user has left the page by then.
+      await addProgramMutation.mutateAsync(
+        { name, days },
+        { onSuccess: goBack },
+      );
     } catch (error) {
       console.error("Failed to create program:", error);
     }
@@ -44,10 +44,13 @@ export default function CreateProgramScreen() {
 
   return (
     <ProgramForm
-      submitLabel="Create Program"
-      pendingLabel="Creating Program..."
-      isSubmitting={addProgramMutation.isPending}
-      onSubmit={handleSubmit}
+      title="Create program"
+      saveLabel="Create program"
+      savingLabel="Creating..."
+      nameError="Enter a program name to create it"
+      // Once saved, the page is on its way out and must not save again.
+      isSaving={addProgramMutation.isPending || addProgramMutation.isSuccess}
+      onSave={handleSave}
     />
   );
 }

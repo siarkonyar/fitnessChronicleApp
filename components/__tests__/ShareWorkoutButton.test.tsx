@@ -45,11 +45,13 @@ const scrollRef = {
 
 const BUBBLE = "Sharing your workout?";
 const onPress = jest.fn();
+const HEADER_HEIGHT = 120;
 const button = (
   <ShareWorkoutButton
     onPress={onPress}
     scrollRef={scrollRef}
     dragSignal={dragSignal}
+    coveredTop={HEADER_HEIGHT}
   />
 );
 const hidden = { includeHiddenElements: true };
@@ -132,6 +134,28 @@ test("stays away when the button is scrolled off the screen", async () => {
   await openPage();
   await takeScreenshot();
   expect(bubble()).toBeNull();
+});
+
+test("stays away when the button is behind the page's header", async () => {
+  mockButtonTop = 100 + HEADER_HEIGHT - 1;
+  await openPage();
+  await takeScreenshot();
+  expect(bubble()).toBeNull();
+});
+
+test("does not put the bubble behind the page's header", async () => {
+  // 130 up to the top of the page, but only 10 up to the header.
+  mockButtonTop = 100 + HEADER_HEIGHT + 10;
+  await openPage();
+  await takeScreenshot();
+  await fireEvent(bubble()!, "layout", {
+    nativeEvent: { layout: { height: 68 } },
+  });
+
+  const placed = screen.root!.queryAll((element) =>
+    String(element.props.className ?? "").includes("top-full"),
+  );
+  expect(placed).toHaveLength(1);
 });
 
 test("stays away when another screen is in front", async () => {

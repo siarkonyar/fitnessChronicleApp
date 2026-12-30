@@ -21,6 +21,7 @@ import {
   SAMPLE_EXERCISE_LOGS,
   SAMPLE_LABELS,
 } from "@/constants/skeletonSamples";
+import { setMeasuredHeight } from "@/components/ui/__tests__/measureMock";
 import { ActiveProgramProvider } from "@/context/ActiveProgramContext";
 import {
   createTestQueryClient,
@@ -42,6 +43,10 @@ const mockUpdateUserSettings = jest.fn();
 let mockParams: Record<string, string> = {};
 const mockNavigation = { isFocused: () => true };
 
+// jest-expo has every native module, but draws nothing for the system's switch.
+jest.mock("@/components/exercise/UnitToggle", () =>
+  jest.requireActual("@/components/exercise/UnitPill"),
+);
 jest.mock("@/lib/firebase/exercise", () => ({
   getExerciseLogByDate: (date: string) => mockAnswer("logs", mockLogs(date)),
   getExerciseLogsByMonth: (month: string) =>
@@ -157,20 +162,9 @@ jest.mock("@gorhom/bottom-sheet", () => ({
   BottomSheetScrollView: () => null,
   BottomSheetTextInput: () => null,
 }));
-jest.mock("react-native-reanimated", () => {
-  const { View } = jest.requireActual("react-native");
-  const transition: Record<string, unknown> = {};
-  transition.easing = () => transition;
-  transition.duration = () => transition;
-  return {
-    __esModule: true,
-    default: { View },
-    Easing: { out: () => undefined, cubic: undefined },
-    FadeInUp: transition,
-    SlideOutRight: transition,
-    LinearTransition: transition,
-  };
-});
+jest.mock("react-native-reanimated", () =>
+  jest.requireActual("@/components/ui/__tests__/reanimatedMock"),
+);
 jest.mock("expo-linear-gradient", () => ({ LinearGradient: () => null }));
 jest.mock("expo-screen-capture", () => ({
   addScreenshotListener: () => ({ remove: jest.fn() }),
@@ -229,6 +223,7 @@ const show = (page: React.ReactElement) =>
   render(page, { wrapper: queryWrapper(createTestQueryClient()) });
 
 beforeEach(() => {
+  setMeasuredHeight(103);
   holdAnswers();
   mockParams = { exerciseId: "log-1" };
   mockLogs.mockReturnValue(SAMPLE_EXERCISE_LOGS);
@@ -246,12 +241,19 @@ const home = (
   </ActiveProgramProvider>
 );
 
+const profile = (
+  <ActiveProgramProvider>
+    <Profile />
+  </ActiveProgramProvider>
+);
+
+// Create and Edit program are not here: they load nothing before they show.
 const PAGES: [string, React.ReactElement, string][] = [
   ["Home", home, "Log the work"],
   ["Calendar", <CalendarScreen key="calendar" />, "Exercise Log"],
-  ["Profile", <Profile key="profile" />, "Ada"],
+  ["Profile", profile, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
-  ["Edit Exercise", <EditExercise key="edit" />, "Edit Exercise"],
+  ["Edit Exercise", <EditExercise key="edit" />, "Edit exercise"],
   ["Offline home", <OfflineHome key="offline" />, "📱 Offline Mode"],
 ];
 
@@ -299,9 +301,9 @@ test.each([
   ],
   [
     "Profile",
-    <Profile key="profile" />,
+    profile,
     "Ada",
-    ["profile", "streak", "labels", "programs"],
+    ["profile", "streak", "labels", "programs", "settings"],
   ],
   ["Settings", <Settings key="settings" />, "Haptics", ["profile", "settings"]],
 ])(
@@ -321,7 +323,7 @@ test.each([
 );
 
 test.each([
-  ["Profile", <Profile key="profile" />, "Ada"],
+  ["Profile", profile, "Ada"],
   ["Settings", <Settings key="settings" />, "Haptics"],
 ])("%s does not wait for the plan", async (_name, page, text) => {
   holdAnswers("usage");
@@ -342,7 +344,7 @@ test("covers only the previous sessions on Log Exercise", async () => {
   mockParams = { copyActivity: "squat" };
   await show(<LogExercise />);
 
-  expect(screen.getByText("Log Exercise")).toBeTruthy();
+  expect(screen.getByText("Sets")).toBeTruthy();
   expect(screen.queryByText("Previous sessions")).toBeNull();
   expect(screen.getByText("Previous sessions", hidden)).toBeTruthy();
 
@@ -450,7 +452,7 @@ test("announces a month change to screen readers", async () => {
 
 test("scrolls to the programs where they are once loaded", async () => {
   mockParams = { scrollTo: "programs" };
-  await show(<Profile />);
+  await show(profile);
   const marker = () => screen.getByTestId("programs-start", hidden);
   const layoutAt = (y: number) => ({ nativeEvent: { layout: { y } } });
 

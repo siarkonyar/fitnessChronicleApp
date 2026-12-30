@@ -1,5 +1,6 @@
 /** Calendar: the selected day moves to the new today when the date rolls over. */
 import CalendarScreen from "@/app/(tabs)/calendar";
+import { setMeasuredHeight } from "@/components/ui/__tests__/measureMock";
 import { createTestQueryClient, queryWrapper } from "@/hooks/__tests__/queryWrapper";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
@@ -33,8 +34,9 @@ jest.mock("react-native-calendars", () => ({
   }) => <Day date={{ dateString: "2026-10-20", day: 20 }} state="" />,
 }));
 jest.mock("react-native-safe-area-context", () => ({
-  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+jest.mock("expo-router", () => ({ useScrollToTop: jest.fn() }));
 
 function renderCalendar() {
   return render(<CalendarScreen />, {
@@ -43,6 +45,7 @@ function renderCalendar() {
 }
 
 beforeEach(() => {
+  setMeasuredHeight(103);
   // Only the clock is faked; timers stay real so the queries resolve.
   jest.useFakeTimers({
     now: new Date(2026, 9, 26, 23, 59),

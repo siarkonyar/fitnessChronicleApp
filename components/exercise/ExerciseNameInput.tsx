@@ -1,40 +1,44 @@
-import AppTextInput from "@/components/ui/AppTextInput";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import ExerciseNameSuggestions from "@/components/exercise/ExerciseNameSuggestions";
+import { FieldError } from "@/components/ui/FieldError";
+import { TitleInput } from "@/components/ui/TitleInput";
 import { queryKeys } from "@/constants/QueryKeys";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import {
   deleteExerciseName,
   getAllExerciseNames,
 } from "@/lib/firebase/exercise";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { toTitleCase } from "@/lib/utils";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/types/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useMemo, useState } from "react";
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  View,
-} from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, View } from "react-native";
 import exerciseNames from "../../types/exercise_names_master.json";
-import { ThemedText } from "../ThemedText";
 
-export default function ExerciseNameInput({
-  title,
-  setTitle,
-}: {
+/** How many names each group of the list shows. */
+const MAX_NAMES = 8;
+/** Lets a tap on the list land before losing the focus closes it. */
+const CLOSE_DELAY_MS = 150;
+
+export interface ExerciseNameInputProps {
+  /** Shown as it is. Give a stored, lower-case name in title case. */
   title: string;
   setTitle: (title: string) => void;
-}) {
-  const theme = useColorScheme() ?? "light";
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  /** What is wrong with the name, shown below it. */
+  error?: string;
+}
+
+/** The names that contain the search, the closest in length first. */
+const matchNames = (names: readonly string[], search: string): string[] =>
+  names
+    .filter((name) => name.toLowerCase().includes(search))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b))
+    .slice(0, MAX_NAMES);
+
+/** The names to offer for what has been typed, and a way to forget one. */
+function useNameSuggestions(title: string) {
   // Names deleted from the suggestions, hidden at once rather than after the
   // exercise-name query refetches.
   const [deletedNames, setDeletedNames] = useState<string[]>([]);
-
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
 
@@ -43,7 +47,7 @@ export default function ExerciseNameInput({
     queryFn: () => getAllExerciseNames(),
   });
 
-  const deleteExerciseNameMutation = useMutation({
+  const { mutate: deleteName } = useMutation({
     mutationFn: deleteExerciseName,
     onError: (error) => {
       handleMutationError(error);
@@ -59,32 +63,36 @@ export default function ExerciseNameInput({
   // rather than copied into state by an effect.
   const search = title.trim().length > 0 ? title.toLowerCase() : null;
 
-  const suggestions = useMemo(
-    () =>
-      search === null
-        ? []
-        : exerciseNames
-            .filter((name) => name.toLowerCase().includes(search))
-            .sort((a, b) => a.length - b.length || a.localeCompare(b))
-            .slice(0, 8),
+  const builtIn = useMemo(
+    () => (search === null ? [] : matchNames(exerciseNames, search)),
     [search],
   );
 
-  const suggestionsFromPrevios = useMemo(
-    () =>
-      search === null || !Array.isArray(data)
-        ? []
-        : data
-            .map((item) => item.name)
-            .filter(
-              (name: string) =>
-                !deletedNames.includes(name) &&
-                name.toLowerCase().includes(search),
-            )
-            .sort((a, b) => a.length - b.length || a.localeCompare(b))
-            .slice(0, 8),
-    [search, data, deletedNames],
-  );
+  const saved = useMemo(() => {
+    if (search === null || !Array.isArray(data)) return [];
+    const names = data
+      .map((item) => item.name)
+      .filter((name) => !deletedNames.includes(name));
+    return matchNames(names, search);
+  }, [search, data, deletedNames]);
+
+  const removeSaved = (name: string) => {
+    setDeletedNames((prev) => [...prev, name]);
+    deleteName(name);
+  };
+
+  return { saved, builtIn, removeSaved };
+}
+
+/** The exercise's name as a large title that can be typed or picked. */
+export default function ExerciseNameInput({
+  title,
+  setTitle,
+  error,
+}: ExerciseNameInputProps) {
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const { saved, builtIn, removeSaved } = useNameSuggestions(title);
 
   // Typing happens only while the field is focused, so it opens the list;
   // the list itself stays hidden while it has nothing to show.
@@ -93,148 +101,50 @@ export default function ExerciseNameInput({
     setShowSuggestions(true);
   };
 
-  const handleSuggestionPress = (suggestion: string) => {
-    setTitle(suggestion.toUpperCase());
+  const handlePick = (name: string) => {
+    setTitle(toTitleCase(name));
     setShowSuggestions(false);
     Keyboard.dismiss();
   };
 
-  const handleInputFocus = () => {
+  const handleFocus = () => {
+    setIsFocused(true);
     setShowSuggestions(true);
   };
 
-  const handleInputBlur = () => {
-    setTimeout(() => setShowSuggestions(false), 150);
+  const handleBlur = () => {
+    setIsFocused(false);
+    setTimeout(() => setShowSuggestions(false), CLOSE_DELAY_MS);
   };
-
-  const dismissSuggestions = () => {
-    setShowSuggestions(false);
-  };
-
-  const handleSuggestionDeletion = (suggestion: string) => {
-    setDeletedNames((prev) => [...prev, suggestion]);
-    deleteExerciseNameMutation.mutate(suggestion);
-  };
-
-  const hasPrevious = suggestionsFromPrevios.length > 0;
-  const hasMasterSuggestions = suggestions.length > 0;
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       className="relative"
     >
-      <AppTextInput
-        value={title}
-        onChangeText={handleTitleChange}
-        onFocus={handleInputFocus}
-        autoFocus={false}
-        onBlur={handleInputBlur}
-        className="w-full text-3xl font-semibold"
-        style={{ textTransform: "uppercase" }}
-        placeholder="Exercise name..."
-        autoCapitalize="characters"
-      />
-
-      {showSuggestions && (hasPrevious || hasMasterSuggestions) && (
-        <TouchableWithoutFeedback onPress={dismissSuggestions}>
-          <View className="absolute top-full left-0 right-0 z-50 mt-1">
-            <View
-              style={{
-                backgroundColor: Colors[theme].cardBackground,
-                borderWidth: 1,
-                borderColor: Colors[theme].cardBorderColor,
-                borderRadius: 12,
-                maxHeight: 192,
-                elevation: Platform.OS === "android" ? 10 : 0,
-                overflow: "hidden",
-              }}
-            >
-              <ScrollView
-                className="max-h-48"
-                keyboardShouldPersistTaps="always"
-                nestedScrollEnabled={true}
-                showsVerticalScrollIndicator={false}
-              >
-                {hasPrevious && (
-                  <>
-                    <ThemedText
-                      className="px-4 pt-3 pb-1 font-bold tracking-widest"
-                      style={{ color: Colors[theme].mutedText }}
-                    >
-                      MY EXERCISES
-                    </ThemedText>
-                    {suggestionsFromPrevios.map((suggestion, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        onPress={() => handleSuggestionPress(suggestion)}
-                        className="px-4 py-3 flex-row justify-between items-center"
-                        style={{
-                          borderBottomWidth: 1,
-                          borderBottomColor: Colors[theme].separator,
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <ThemedText
-                          className="text-base font-medium flex-1 mr-3"
-                          style={{ color: Colors[theme].text }}
-                        >
-                          {suggestion.toUpperCase()}
-                        </ThemedText>
-                        <TouchableOpacity
-                          onPress={() => handleSuggestionDeletion(suggestion)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <MaterialIcons
-                            name="close"
-                            size={16}
-                            color={Colors[theme].mutedText}
-                          />
-                        </TouchableOpacity>
-                      </TouchableOpacity>
-                    ))}
-                  </>
-                )}
-
-                {hasMasterSuggestions && (
-                  <>
-                    {hasPrevious && (
-                      <ThemedText
-                        className="px-4 pt-3 pb-1 font-bold tracking-widest"
-                        style={{ color: Colors[theme].mutedText }}
-                      >
-                        SUGGESTIONS
-                      </ThemedText>
-                    )}
-                    {suggestions.map((suggestion, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        onPress={() =>
-                          handleSuggestionPress(suggestion.toUpperCase())
-                        }
-                        className="px-4 py-3"
-                        style={{
-                          borderBottomWidth:
-                            index < suggestions.length - 1 ? 1 : 0,
-                          borderBottomColor: Colors[theme].separator,
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <ThemedText
-                          className="text-base"
-                          style={{ color: Colors[theme].text }}
-                        >
-                          {suggestion.toUpperCase()}
-                        </ThemedText>
-                      </TouchableOpacity>
-                    ))}
-                  </>
-                )}
-              </ScrollView>
-            </View>
-          </View>
-        </TouchableWithoutFeedback>
-      )}
+      <View>
+        <TitleInput
+          accessibilityLabel="Exercise name"
+          // Capitalised for show only. Not with textTransform: iOS writes its
+          // result into the field, turns "DB" into "Db", and reports that back
+          // as typed.
+          value={isFocused ? title : toTitleCase(title)}
+          onChangeText={handleTitleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          placeholder="Exercise name"
+          maxLength={MAX_EXERCISE_NAME_LENGTH}
+        />
+        {showSuggestions && saved.length + builtIn.length > 0 && (
+          <ExerciseNameSuggestions
+            saved={saved}
+            builtIn={builtIn}
+            onPick={handlePick}
+            onRemoveSaved={removeSaved}
+          />
+        )}
+      </View>
+      {error !== undefined && <FieldError message={error} />}
     </KeyboardAvoidingView>
   );
 }

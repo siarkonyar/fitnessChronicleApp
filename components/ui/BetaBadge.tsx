@@ -10,10 +10,7 @@ interface BetaBadgeProps {
   className?: string;
 }
 
-/**
- * Small glossy "BETA" pill.
- * Designed to sit on a `highlight` coloured surface (e.g. the AI header).
- */
+/** Small glossy "BETA" pill. */
 export default function BetaBadge({ className }: BetaBadgeProps) {
   const theme = useColorScheme() ?? "light";
   const surface = Colors[theme].accentTeal;

@@ -11,9 +11,9 @@ import { z } from "zod";
 import { Button } from "../Button";
 import Card from "../Card";
 import MutedCard from "../cards/MuteCard";
-import { RoundedButton } from "../RoundButton";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
+import { IconButton } from "../ui/IconButton";
 
 type WeightLog = z.infer<typeof WeightWithIdSchema>;
 
@@ -102,8 +102,7 @@ export default function WeightListModal({
                   <ThemedText>
                     {log.weight} {weightMeasure}
                   </ThemedText>
-                  <RoundedButton
-                    type="danger"
+                  <IconButton
                     icon="delete"
                     onPress={() => handleDeleteWeight(log.id)}
                   />

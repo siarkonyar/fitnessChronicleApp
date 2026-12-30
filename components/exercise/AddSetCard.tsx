@@ -5,26 +5,29 @@ import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
 import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme.web";
+import { parseDecimalInput } from "@/lib/setValues";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import React, { useCallback, useRef } from "react";
 import { Keyboard, TouchableOpacity } from "react-native";
 import Animated, { SlideOutRight } from "react-native-reanimated";
 import Card from "../Card";
 import HorizontalWheelPicker from "../HorizontalWheelPicker";
-import { RoundedButton } from "../RoundButton";
 import { ThemedText } from "../ThemedText";
+import { IconButton } from "../ui/IconButton";
+
+/** This card is too narrow for five rep ranges next to each other. */
+const RANGE_COLUMN_WIDTH = 80;
 
 type Props = {
   id: number;
   index: number;
   reps: string;
-  value?: string;
+  value: string;
   setType: "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr";
   measurement: "kg" | "lbs" | "time" | "distance" | "steps";
   repType: "fixed" | "range";
-  repsOnly?: boolean;
   onRepsChange: (id: number, newReps: string) => void;
-  onValueChange?: (id: number, newValue: string) => void;
+  onValueChange: (id: number, newValue: string) => void;
   onSetTypeChange: (
     id: number,
     newSetType: "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr",
@@ -41,7 +44,6 @@ export const AddSetCard: React.FC<Props> = ({
   setType,
   measurement,
   repType,
-  repsOnly,
   onRepsChange,
   onValueChange,
   onSetTypeChange,
@@ -52,27 +54,14 @@ export const AddSetCard: React.FC<Props> = ({
   // Bottom sheet ref
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
-  const flatListItemWidth = 80;
-
-  // ...existing code...
-
-  const validateInput = (text: string) => {
-    const clean = text.replace(/[^0-9.,]/g, "");
-    const parts = clean.split(/[.,]/);
-    if (parts.length > 2) return null;
-    if (parts.length === 2 && parts[1].length > 2) return null;
-    if (parts[0].length > 3) return null;
-    return clean;
-  };
-
   const handleValueChange = (text: string) => {
-    const clean = validateInput(text);
+    const clean = parseDecimalInput(text);
     if (clean === null) return;
-    onValueChange?.(id, clean);
+    onValueChange(id, clean);
   };
 
   const handleRepsChange = (text: string) => {
-    const clean = validateInput(text);
+    const clean = parseDecimalInput(text);
     if (clean === null) return;
     onRepsChange(id, clean);
   };
@@ -179,53 +168,38 @@ export const AddSetCard: React.FC<Props> = ({
                     ) : (
                       <ThemedView className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
                         <HorizontalWheelPicker
+                          accessibilityLabel="Reps"
                           items={REP_RANGE_OPTIONS}
                           value={reps}
                           onChange={(v) => onRepsChange(id, v)}
-                          itemWidth={flatListItemWidth}
+                          itemWidth={RANGE_COLUMN_WIDTH}
                         />
                       </ThemedView>
                     )}
                   </ThemedView>
                 </ThemedView>
               )}
-              {!repsOnly && (
-                <ThemedView className="flex-row items-center mt-4">
-                  <SkeletonText className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
-                    {measurement === "kg"
-                      ? "Kg:"
-                      : measurement === "lbs"
-                        ? "Lbs:"
-                        : measurement === "distance"
-                          ? "Km:"
-                          : measurement === "steps"
-                            ? "Steps"
-                            : ""}
-                  </SkeletonText>
-                  <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
-                    {measurement === "time" ? (
-                      <>
-                        <ThemedTextInput
-                          value={value}
-                          onChangeText={handleValueChange}
-                          onFocus={() => onValueChange?.(id, "")}
-                          onBlur={() => {
-                            if (!value) onValueChange?.(id, "0");
-                          }}
-                          keyboardType="decimal-pad"
-                          returnKeyType="done"
-                          onSubmitEditing={() => Keyboard.dismiss()}
-                          maxLength={6}
-                          className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
-                        />
-                      </>
-                    ) : (
+              <ThemedView className="flex-row items-center mt-4">
+                <SkeletonText className="text-xl text-gray-500 w-16 flex-shrink-0 mr-4">
+                  {measurement === "kg"
+                    ? "Kg:"
+                    : measurement === "lbs"
+                      ? "Lbs:"
+                      : measurement === "distance"
+                        ? "Km:"
+                        : measurement === "steps"
+                          ? "Steps"
+                          : ""}
+                </SkeletonText>
+                <ThemedView className="justify-center flex-1 min-w-0 max-w-64">
+                  {measurement === "time" ? (
+                    <>
                       <ThemedTextInput
                         value={value}
                         onChangeText={handleValueChange}
-                        onFocus={() => onValueChange?.(id, "")}
+                        onFocus={() => onValueChange(id, "")}
                         onBlur={() => {
-                          if (!value) onValueChange?.(id, "0");
+                          if (!value) onValueChange(id, "0");
                         }}
                         keyboardType="decimal-pad"
                         returnKeyType="done"
@@ -233,20 +207,34 @@ export const AddSetCard: React.FC<Props> = ({
                         maxLength={6}
                         className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
                       />
-                    )}
-                  </ThemedView>
+                    </>
+                  ) : (
+                    <ThemedTextInput
+                      value={value}
+                      onChangeText={handleValueChange}
+                      onFocus={() => onValueChange(id, "")}
+                      onBlur={() => {
+                        if (!value) onValueChange(id, "0");
+                      }}
+                      keyboardType="decimal-pad"
+                      returnKeyType="done"
+                      onSubmitEditing={() => Keyboard.dismiss()}
+                      maxLength={6}
+                      className="bg-gray-200 dark:bg-gray-900 rounded-lg p-3 text-2xl w-full text-center"
+                    />
+                  )}
                 </ThemedView>
-              )}
+              </ThemedView>
             </ThemedView>
-            <ThemedView className="flex-col items-center gap-2">
-              <RoundedButton
+            <ThemedView className="flex-col items-center">
+              <IconButton
                 icon="copy"
-                type="blue"
+                accessibilityLabel="Copy set"
                 onPress={() => onCopy(id)}
               />
-              <RoundedButton
-                type="danger"
-                icon="x"
+              <IconButton
+                icon="cancel"
+                accessibilityLabel="Remove set"
                 onPress={() => onRemove(id)}
               />
             </ThemedView>

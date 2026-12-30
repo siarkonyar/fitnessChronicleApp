@@ -108,19 +108,33 @@ test("uses the app's colours on Android", async () => {
   });
 });
 
-// Profile adds its own inset on iOS. On Android the automatic one is the only
-// thing that keeps its content above the bar.
+const TABS = ["index", "ai", "calendar", "profile"];
+
+// The pages add their own insets on iOS. On Android the automatic one is the
+// only thing that keeps their content above the bar.
 test.each([
   ["ios", true],
   ["android", false],
-] as const)("Profile's automatic inset on %s: switched off = %s", async (os, isOff) => {
+] as const)("the automatic insets on %s: switched off = %s", async (os, isOff) => {
   jest.replaceProperty(Platform, "OS", os);
 
   await render(<TabLayout />);
 
-  expect(mockTrigger).toHaveBeenCalledWith(
-    expect.objectContaining({ name: "profile", disableAutomaticContentInsets: isOff }),
-  );
+  for (const name of TABS) {
+    expect(mockTrigger).toHaveBeenCalledWith(
+      expect.objectContaining({ name, disableAutomaticContentInsets: isOff }),
+    );
+  }
+});
+
+test("leaves scrolling to the top to the pages", async () => {
+  await render(<TabLayout />);
+
+  for (const name of TABS) {
+    expect(mockTrigger).toHaveBeenCalledWith(
+      expect.objectContaining({ name, disableScrollToTop: true }),
+    );
+  }
 });
 
 test("gives a medium tap when a tab is pressed", async () => {

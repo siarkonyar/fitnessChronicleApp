@@ -157,6 +157,9 @@ npm --prefix functions run test:integration
 
 # Seed a paid plan for an existing emulator Auth user while emulators are running
 npm --prefix functions run seed:plan -- <uid> pro yearly
+
+# Fill the test account (or a uid) with made-up push / pull / legs training
+npm --prefix functions run seed:training
 ```
 
 Use a native development build for React Native Firebase; Expo Go does not include these native modules. The server targets Node 22. Emulator scripts require the Firebase CLI on `PATH` and Java 21+; `scripts/emulators.sh` selects an installed macOS JDK 21+ when available.
@@ -193,7 +196,10 @@ Inside `(tabs)/_layout.tsx`, tab screens are additionally wrapped in `ChatProvid
 The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 3 navigation bar on Android.
 
 - The system draws the bar. No JS code can measure it or draw behind it, and `useBottomTabBarHeight` throws. On iOS, `useSafeAreaInsets().bottom` inside a tab includes the bar; on Android `NativeTabs` ends the screen above it.
-- Give a tab screen's `ScrollView` `contentInsetAdjustmentBehavior="automatic"`, and put its padding on `contentContainerClassName`, so content scrolls under the glass and its end stays reachable. A screen that calls `scrollTo` near its end needs an explicit `contentInset` instead, as Profile does: React Native's `scrollTo` ignores the automatic one.
+- Tab pages scroll behind a glass header and start at the top of the screen. Wrap a page in `GlassPage` with a `GlassTitle`, spread `scrollProps` of `useGlassHeader` on its `ScrollView`, and add the hook's `height` to the content's top padding and to `progressViewOffset` of its `RefreshControl`. The header measures itself before the first frame is drawn, so never work its height out from line heights: Android 14 scales large text less than the text size says.
+- That hook sets the insets itself on iOS, tab bar included, because `scrollTo` ignores the automatic ones and they would add the status bar twice. Keep `disableAutomaticContentInsets` on every tab on iOS, and off on Android, where it keeps the page above the bar.
+- Offset 0 is the top of every tab page. Call `useScrollToTop` in each page (the coach passes `scrollToTop` of `useFollowEnd`, which also stops following the reply), and subtract the header's `height` when scrolling to something further down.
+- Android blurs only what is inside a `BlurTargetView`. Keep the header outside its page's target and after it, as `GlassPage` does. Android 11 and older get an almost opaque header without blur.
 - Do not use `dark:` classes in tab screens. When the theme changes, NativeWind updates them in hidden tabs too, and React can report an error (seen with exercise rows). Use `Colors[theme]` or one grey that suits both themes.
 - Native tabs mount every tab at launch. Keep `activityEnabled`, which stops hidden tabs from running effects; effects run again each time a tab is opened.
 
@@ -208,7 +214,7 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 | `(screens)/logExercise/` | Log a new exercise |
 | `(screens)/editExercise/` | Edit an existing exercise log |
 | `(screens)/createProgram/` | Create a workout program template |
-| `(screens)/editProgram/` | Edit an existing program |
+| `(screens)/editProgram/` | Edit an existing program, or delete it from the header |
 | `(screens)/settings/` | Plan/AI usage card, profile, analytics consent, measurement and rep preferences |
 | `(screens)/deleteAccount/` | Account deletion flow |
 | `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
@@ -263,7 +269,7 @@ Query options that more than one component needs live in `lib/queries/`, one fil
 
 ### AI coach (`lib/ai/`, `components/ai/`)
 
-`lib/ai/coachServer.ts` calls a Cloud Function (`httpsCallable`, `europe-west2`) that runs the coach logic in Genkit server-side — no AI/model code runs on-device. It can return a chat `reply` and/or a proposed `program` (a draft `ProgramSchema`). `lib/programLabels.ts` reconciles an AI-proposed program's day labels against the user's existing labels (matching by `description`) before it's accepted. Chat state lives in `hooks/useChatBox.ts`, exposed app-wide via `ChatContext`. `lib/ai/coachErrors.ts` classifies refusals; match callable error codes in both spellings, because React Native Firebase sends them bare (`resource-exhausted`) on device while the Firebase JS SDK prefixes them (`functions/resource-exhausted`). UI pieces (`ChatBubble`, `ChatComposer`, `CoachProgressBubble`, `ProgramProposalCard`, `SuggestionPills`, `UsageBar`, `CoachDisclaimer`) live in `components/ai/`.
+`lib/ai/coachServer.ts` calls a Cloud Function (`httpsCallable`, `europe-west2`) that runs the coach logic in Genkit server-side — no AI/model code runs on-device. It can return a chat `reply` and/or a proposed `program` (a draft `ProgramSchema`). `lib/programLabels.ts` reconciles an AI-proposed program's day labels against the user's existing labels (matching by `description`) before it's accepted. Chat state lives in `hooks/useChatBox.ts`, exposed app-wide via `ChatContext`. `lib/ai/coachErrors.ts` classifies refusals; match callable error codes in both spellings, because React Native Firebase sends them bare (`resource-exhausted`) on device while the Firebase JS SDK prefixes them (`functions/resource-exhausted`). UI pieces (`CoachHeader`, `ChatBubble`, `ChatComposer`, `CoachProgressBubble`, `ProgramProposalCard`, `SuggestionPills`, `UsageBar`, `CoachDisclaimer`) live in `components/ai/`.
 
 Replies stream. While a turn runs, the server sends `status` chunks (the step it is really on; `thinking` again after each round of tools) and `text` chunks; `lib/ai/coachProgress.ts` reads them and owns the wording of each step.
 
@@ -350,7 +356,24 @@ Infer domain types from Zod schemas with `z.infer<typeof SomeSchema>`. Key schem
 
 ### Components (`components/`)
 
-Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `AddLabelCard` and `LabelCard` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
+Organized by domain: `exercise/`, `calendar/`, `cards/`, `display/`, `modals/`, `lists/`, `auth/`, `ai/`, `ui/`. Shared primitives: `ThemedView`, `ThemedText`, `ThemedTextInput`, `ThemedBottomSheetTextInput` handle dark/light mode automatically. `ThemedBottomSheetModal` supplies `InsideBottomSheetContext`; consumers such as `LabelEditor` and `SetNumberField` select the appropriate input. `ThemedBottomSheetTextInput` itself always wraps Gorhom's `BottomSheetTextInput`.
+
+### Pages, sheets and rows (`components/ui/`)
+
+Use these shared parts for new screens instead of building their look again:
+
+- **Form page:** `FormPage` draws the page's own header, its scrolling content and one button fixed to the bottom. The route's `_layout.tsx` hides the native header. Use `FormLayout` directly for another kind of header, as `AddProgramExerciseModal` does. `TitleInput`, `SectionHeading` and `FieldError` go inside. Log and Edit exercise share `ExerciseFormPage`; Create and Edit program share `ProgramForm`.
+- **Orange sheet:** `OrangeSheet` for a sheet to choose from or look at, with `HeadPill` and `CalendarIcon` in its head. Pass `stackBehavior="push"` to open it above another sheet. A sheet's content is drawn in a portal above the providers of the tab bar, so read `ActiveProgramContext` in the component that renders the sheet and pass the values in. `ChooseLabelSheet` is the one label picker, for days in the calendar and in programs.
+- **Slide:** anything that opens, appears or leaves in place goes in `SlideOpen`, with its margins inside. For a list, `useSlidingRows` keeps a removed row until it has slid shut. `useKeepInView` with `useOpenView` scrolls an opened panel into view.
+- **Empty card:** `EmptyList` is the placeholder of a card whose list has nothing in it yet, above a secondary `Button` that adds the first item.
+- **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
+- **Buttons:** `IconButton` for edit, delete, cancel, save, copy and select: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
+- **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module. `package.json` keeps `@expo/ui` out of Android builds.
+- **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules. Only the offline log page still uses `AddSetCard` and `MeasurementToggle`.
+
+Exercise names are stored in lower case (`toStoredName`) and shown with `toTitleCase`. Never use `textTransform` on an input, because iOS then changes the text it stores; `ExerciseNameInput` shows title case only while it does not have the focus.
+
+A program is deleted only from the Edit program header (`useDeleteProgram`). A day becomes a rest day through the "Rest day" pill in its label sheet. The open form keeps that day's label and exercises, and `toSavedDays` leaves them out when saving.
 
 ### Loading states (`components/ui/SkeletonScope.tsx`)
 
@@ -373,7 +396,8 @@ NativeWind (Tailwind) for styling. Use `ThemedView`/`ThemedText` for theme-aware
 - Always use NativeWind `className` for layout, spacing, colors, typography, borders, and shadows.
 - Only use the `style` prop when the value **cannot** be expressed as a Tailwind class — for example: dynamic numeric values computed at runtime (e.g. `paddingTop: topPadding`), runtime theme tokens from `Colors[theme]`, animated styles, shadow objects requiring JS values, or platform-specific values with no Tailwind equivalent.
 - Never use `style` to set colors, font sizes, font weights, padding, margin, border radius, or flex properties that have a direct Tailwind class.
-- **Never set `fontSize` or `lineHeight` manually via `style` on `ThemedText` (or any text).** Always use a Tailwind font-size class (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`) and `leading-*` for line height. The font-size scale is defined in `tailwind.config.js`.
+- **Never set `fontSize` or `lineHeight` manually via `style` on `ThemedText` (or any text).** Always use a Tailwind font-size class (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`, `text-2xl`, `text-3xl`, `text-4xl`) and `leading-*` for line height. The font-size scale is defined in `tailwind.config.js`; only `text-base` and `text-2xl` bring a line height. When a design needs a size the scale does not have, use a pixel class such as `text-[22px] leading-[28px]`.
+- Write a design's exact dimensions as pixel classes (`h-[44px]`, `px-[16px]`). The spacing scale is in rem, and NativeWind's 1rem is 14 px on a device, so `p-4` is 14 px, not 16.
 - Only reach for `StyleSheet.create()` when there is a concrete reason it cannot be done with `className` or an inline `style`. Do not use it as a default pattern for new components.
 
 **CRITICAL — always use colors from `constants/Colors.ts`.**

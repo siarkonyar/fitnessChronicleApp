@@ -2,26 +2,17 @@ import { Feather, type FeatherIconName } from "@/components/ui/Icons";
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { Colors } from "@/constants/Colors";
 import React from "react";
-import {
-  Pressable,
-  StyleSheet,
-  type PressableProps,
-  type TextStyle,
-  type ViewStyle,
-} from "react-native";
+import { Pressable, type PressableProps, type ViewStyle } from "react-native";
 
 export type RoundedButtonProps = Omit<PressableProps, "children"> & {
-  type?: "default" | "blue" | "danger" | "success";
-  textStyle?: TextStyle;
   icon: FeatherIconName;
   onPress?: (id: string) => void;
 };
 
+/** An orange circle with an icon, for Share and Send. Other icons: IconButton. */
 export function RoundedButton({
   style,
-  type = "default",
   icon,
-  textStyle,
   onPress,
   disabled = false,
   ...rest
@@ -34,67 +25,14 @@ export function RoundedButton({
       // The scope blocks touches; this also stops a hardware keyboard.
       disabled={disabled || block !== null}
       style={[
-        styles.baseButton,
-        type === "default" && styles.defaultButton,
-        type === "blue" && styles.blueButton,
-        type === "danger" && styles.dangerButton,
-        type === "success" && styles.successButton,
+        { backgroundColor: Colors.light.highlight },
         style as ViewStyle,
         block,
       ]}
-      className="p-2 rounded-full ml-1 active:opacity-70"
+      className="items-center justify-center p-2 rounded-full ml-1 active:opacity-70"
       {...rest}
     >
-      <Feather
-        name={icon}
-        size={20}
-        style={[
-          styles.baseText,
-          type === "default" && styles.defaultText,
-          type === "blue" && styles.blueText,
-          type === "danger" && styles.dangerText,
-          type === "success" && styles.successText,
-          textStyle,
-        ]}
-      />
+      <Feather name={icon} size={20} color={Colors.light.cardBackground} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  baseButton: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  baseText: {
-    color: "#000",
-  },
-  defaultButton: {
-    backgroundColor: Colors.light.highlight,
-  },
-  defaultText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  blueButton: {
-    backgroundColor: `${Colors.light.accentBlue}40`,
-  },
-  blueText: {
-    color: Colors.light.accentBlue,
-    fontWeight: "600",
-  },
-  successButton: {
-    backgroundColor: `${Colors.light.success}40`,
-  },
-  successText: {
-    color: Colors.light.success,
-    fontWeight: "600",
-  },
-  dangerButton: {
-    backgroundColor: `${Colors.light.danger}40`,
-  },
-  dangerText: {
-    color: Colors.light.danger,
-    fontWeight: "600",
-  },
-});

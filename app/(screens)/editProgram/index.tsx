@@ -1,24 +1,30 @@
 import ProgramForm from "@/components/ProgramForm";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
+import FormPage from "@/components/ui/FormPage";
+import { IconButton } from "@/components/ui/IconButton";
 import { Colors } from "@/constants/Colors";
 import { queryKeys } from "@/constants/QueryKeys";
+import { useDeleteProgram } from "@/hooks/useDeleteProgram";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { logEvent } from "@/lib/analytics/client";
 import { updateProgram } from "@/lib/firebase/program";
-import { ProgramDaySchema, ProgramWithIdSchema } from "@/types/types";
+import { goBack } from "@/lib/goBack";
+import type { ProgramDay } from "@/lib/programForm";
+import type { ProgramWithIdSchema } from "@/types/types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
-import { z } from "zod";
+import { useLocalSearchParams } from "expo-router";
+import { useMemo, useState } from "react";
+import type { z } from "zod";
 
-type ProgramDay = z.infer<typeof ProgramDaySchema>;
 type ProgramWithId = z.infer<typeof ProgramWithIdSchema>;
+
+const PAGE_TITLE = "Edit program";
 
 export default function EditProgramScreen() {
   const { program: programParam } = useLocalSearchParams<{ program: string }>();
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
+  const [isDeleted, setIsDeleted] = useState(false);
 
   const program = useMemo<ProgramWithId | null>(() => {
     if (!programParam) return null;
@@ -49,10 +55,23 @@ export default function EditProgramScreen() {
     },
   });
 
-  const handleSubmit = async (name: string, days: ProgramDay[]) => {
+  // Once saved, the page is on its way out and must not save again.
+  const isSaving =
+    updateProgramMutation.isPending || updateProgramMutation.isSuccess;
+
+  const { askToDelete, isDeleting } = useDeleteProgram(() => {
+    setIsDeleted(true);
+    goBack();
+  });
+  const isLeaving = isDeleting || isDeleted;
+
+  const handleSave = async (name: string, days: ProgramDay[]) => {
     try {
-      await updateProgramMutation.mutateAsync({ name, days });
-      router.back();
+      // Passed here, it is skipped if the user has left the page by then.
+      await updateProgramMutation.mutateAsync(
+        { name, days },
+        { onSuccess: goBack },
+      );
     } catch (submitError) {
       console.error("Failed to update program:", submitError);
     }
@@ -60,26 +79,37 @@ export default function EditProgramScreen() {
 
   if (!program) {
     return (
-      <ThemedView className="flex-1 items-center justify-center px-8">
+      <FormPage title={PAGE_TITLE}>
         <ThemedText
-          className="text-center text-base font-semibold"
+          className="mt-[28px] text-base font-semibold text-center"
           lightColor={Colors.light.mutedText}
           darkColor={Colors.dark.mutedText}
         >
           Program not found
         </ThemedText>
-      </ThemedView>
+      </FormPage>
     );
   }
 
   return (
     <ProgramForm
+      title={PAGE_TITLE}
+      headerRight={
+        <IconButton
+          icon="delete"
+          accessibilityLabel="Delete program"
+          disabled={isSaving || isLeaving}
+          onPress={() => askToDelete(program.id)}
+        />
+      }
       initialName={program.name}
       initialDays={program.days}
-      submitLabel="Save Changes"
-      pendingLabel="Saving Changes..."
-      isSubmitting={updateProgramMutation.isPending}
-      onSubmit={handleSubmit}
+      saveLabel="Save changes"
+      savingLabel="Saving..."
+      nameError="Enter a program name to save it"
+      isSaving={isSaving}
+      canSave={!isLeaving}
+      onSave={handleSave}
     />
   );
 }

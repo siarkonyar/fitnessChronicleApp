@@ -34,16 +34,26 @@ export type ReconciledProgramLabels = {
 const normalizeDescription = (description: string): string =>
   description.trim().toLowerCase();
 
+const byDescription = (
+  labels: readonly LabelWithId[],
+): Map<string, LabelWithId> =>
+  new Map(
+    labels.map((label) => [normalizeDescription(label.description), label]),
+  );
+
+/** The user's own label that a program day's copy stands for, if there is one. */
+export const findOwnLabel = (
+  dayLabel: Pick<Label, "description"> | undefined,
+  labels: readonly LabelWithId[],
+): LabelWithId | undefined =>
+  dayLabel &&
+  byDescription(labels).get(normalizeDescription(dayLabel.description));
+
 export function reconcileProgramLabels(
   days: ProgramDay[],
   existingLabels: LabelWithId[],
 ): ReconciledProgramLabels {
-  const labelsByDescription = new Map(
-    existingLabels.map((label) => [
-      normalizeDescription(label.description),
-      label,
-    ]),
-  );
+  const labelsByDescription = byDescription(existingLabels);
 
   const missingByDescription = new Map<string, Label>();
 

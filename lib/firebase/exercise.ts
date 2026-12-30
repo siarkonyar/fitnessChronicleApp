@@ -250,7 +250,8 @@ export const getAllExerciseNames = async () => {
   return names;
 };
 
-export const getLatestExercisesByName = async (name: string) => {
+/** The newest logs of one exercise, up to maxCount of them. */
+export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
@@ -259,7 +260,7 @@ export const getLatestExercisesByName = async (name: string) => {
       fitnessLogs(userId),
       where("activity", "==", name),
       orderBy("createdAt", "desc"),
-      limit(4),
+      limit(maxCount),
     ),
   );
 

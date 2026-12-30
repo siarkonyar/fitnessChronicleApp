@@ -400,6 +400,16 @@ describe("getLatestExercisesByName", () => {
     expect(logs.map((log) => log.id)).toEqual(["d5", "d4", "d3", "d2"]);
   });
 
+  test("returns as many as asked for", async () => {
+    for (let day = 1; day <= 6; day += 1) {
+      seedAt(`d${day}`, "squat", `2026-06-0${day}T10:00:00Z`);
+    }
+
+    const logs = await getLatestExercisesByName("squat", 5);
+
+    expect(logs.map((log) => log.id)).toEqual(["d6", "d5", "d4", "d3", "d2"]);
+  });
+
   test("returns an empty list for an exercise never logged", async () => {
     expect(await getLatestExercisesByName("squat")).toEqual([]);
   });

@@ -49,6 +49,14 @@ function androidBarProps(theme: keyof typeof Colors) {
 
 export default function TabLayout() {
   const theme = useColorScheme() ?? "light";
+  const pageProps = {
+    // The pages set their own insets on iOS, see useGlassHeader. These would
+    // add the status bar a second time.
+    disableAutomaticContentInsets: Platform.OS === "ios",
+    // The pages do this with useScrollToTop, on both platforms. The system
+    // finds only some of their scroll views.
+    disableScrollToTop: true,
+  };
 
   return (
     <ChatProvider>
@@ -62,26 +70,22 @@ export default function TabLayout() {
           screenListeners={{ tabPress: () => void playTabHaptic() }}
           {...(Platform.OS === "android" ? androidBarProps(theme) : {})}
         >
-          <NativeTabs.Trigger name="index">
+          <NativeTabs.Trigger name="index" {...pageProps}>
             <NativeTabs.Trigger.Icon
               src={require("@/assets/images/tab-home.png")}
               renderingMode="template"
             />
             <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="ai">
+          <NativeTabs.Trigger name="ai" {...pageProps}>
             <NativeTabs.Trigger.Icon sf="sparkles" md="auto_awesome" />
             <NativeTabs.Trigger.Label>Coach</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="calendar">
+          <NativeTabs.Trigger name="calendar" {...pageProps}>
             <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
             <NativeTabs.Trigger.Label>Calendar</NativeTabs.Trigger.Label>
           </NativeTabs.Trigger>
-          <NativeTabs.Trigger
-            name="profile"
-            // Profile sets its own inset on iOS; this would add a second one.
-            disableAutomaticContentInsets={Platform.OS === "ios"}
-          >
+          <NativeTabs.Trigger name="profile" {...pageProps}>
             <NativeTabs.Trigger.Icon
               sf={{ default: "person", selected: "person.fill" }}
               md="person"

@@ -1,10 +1,10 @@
-import { RoundedButton } from "@/components/RoundButton";
 import PlanUsageCard from "@/components/cards/PlanUsageCard";
 import ThemedBottomSheetModal from "@/components/ThemedBottomSheetModal";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedTextInput } from "@/components/ThemedTextInput";
 import { ThemedView } from "@/components/ThemedView";
 import { IconBox } from "@/components/ui/IconBox";
+import { IconButton } from "@/components/ui/IconButton";
 import { MaterialIcons } from "@/components/ui/Icons";
 import { RowDivider } from "@/components/ui/RowDivider";
 import { SectionCard } from "@/components/ui/SectionCard";
@@ -297,17 +297,9 @@ export default function Settings() {
                       className="ml-2"
                     />
                   ) : (
-                    <View className="flex-row gap-1.5 ml-2">
-                      <RoundedButton
-                        icon="x"
-                        type="danger"
-                        onPress={handleCancelName}
-                      />
-                      <RoundedButton
-                        icon="check"
-                        type="success"
-                        onPress={handleSaveName}
-                      />
+                    <View className="flex-row -my-[6px] -mr-[12px] ml-2">
+                      <IconButton icon="cancel" onPress={handleCancelName} />
+                      <IconButton icon="save" onPress={handleSaveName} />
                     </View>
                   )}
                 </>
@@ -317,16 +309,17 @@ export default function Settings() {
                     Name
                   </ThemedText>
                   <ThemedText
-                    className="text-base mr-1.5 max-w-[160px]"
+                    className="text-base max-w-[160px]"
                     lightColor={Colors.light.mutedText}
                     darkColor={Colors.dark.mutedText}
                     numberOfLines={1}
                   >
                     {profile?.name || "Not set"}
                   </ThemedText>
-                  <RoundedButton
+                  <IconButton
                     icon="edit"
-                    type="blue"
+                    accessibilityLabel="Edit name"
+                    className="-my-[6px] -mr-[13px]"
                     onPress={handleEditName}
                   />
                 </>
@@ -409,17 +402,9 @@ export default function Settings() {
                       className="ml-2"
                     />
                   ) : (
-                    <View className="flex-row gap-1.5 ml-2">
-                      <RoundedButton
-                        icon="x"
-                        type="danger"
-                        onPress={handleCancelBirthday}
-                      />
-                      <RoundedButton
-                        icon="check"
-                        type="success"
-                        onPress={handleSaveBirthday}
-                      />
+                    <View className="flex-row -my-[6px] -mr-[12px] ml-2">
+                      <IconButton icon="cancel" onPress={handleCancelBirthday} />
+                      <IconButton icon="save" onPress={handleSaveBirthday} />
                     </View>
                   )}
                 </>
@@ -429,7 +414,7 @@ export default function Settings() {
                     Birthday
                   </ThemedText>
                   <ThemedText
-                    className="text-base mr-1.5"
+                    className="text-base"
                     lightColor={Colors.light.mutedText}
                     darkColor={Colors.dark.mutedText}
                   >
@@ -437,9 +422,10 @@ export default function Settings() {
                       ? formatDisplayBirthday(profile.birthday)
                       : "Not set"}
                   </ThemedText>
-                  <RoundedButton
+                  <IconButton
                     icon="edit"
-                    type="blue"
+                    accessibilityLabel="Edit birthday"
+                    className="-my-[6px] -mr-[13px]"
                     onPress={handleEditBirthday}
                   />
                 </>

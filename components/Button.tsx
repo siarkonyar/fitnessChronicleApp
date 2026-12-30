@@ -1,6 +1,8 @@
 import { useSkeletonBlock } from "@/components/ui/SkeletonScope";
 import { SkeletonText } from "@/components/ui/SkeletonText";
+import { faintFillColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import React, { ReactNode } from "react";
 import {
   Pressable,
@@ -9,7 +11,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
 
 export type ButtonProps = Omit<PressableProps, "children"> & {
   type?: "default" | "danger" | "primary";
@@ -17,52 +18,83 @@ export type ButtonProps = Omit<PressableProps, "children"> & {
   children: ReactNode;
 };
 
+type ButtonType = NonNullable<ButtonProps["type"]>;
+
+/** Minimum heights, so that a caller's style can still make a button smaller. */
+const BOX_CLASS_NAMES: Record<ButtonType, string> = {
+  primary: "min-h-[56px] rounded-[28px] py-[8px]",
+  default: "min-h-[48px] rounded-[22px] py-[8px]",
+  danger: "min-h-[48px] rounded-[18px] border py-[12px]",
+};
+
+const TEXT_CLASS_NAMES: Record<ButtonType, string> = {
+  primary: "text-[18px] leading-[24px] font-bold tracking-[-0.18px]",
+  default: "text-base font-semibold tracking-[-0.16px]",
+  danger: "text-base font-semibold",
+};
+
+function buttonColors(
+  theme: "light" | "dark",
+  type: ButtonType,
+  isDisabled: boolean,
+): { box: ViewStyle; text: string } {
+  const colors = Colors[theme];
+  const white = Colors.light.cardBackground;
+
+  if (type === "danger") {
+    return {
+      box: { backgroundColor: colors.danger, borderColor: colors.danger },
+      text: white,
+    };
+  }
+  if (isDisabled) {
+    return {
+      box: { backgroundColor: faintFillColor(theme) },
+      text: colors.mutedText,
+    };
+  }
+  return type === "primary"
+    ? { box: { backgroundColor: colors.highlight }, text: white }
+    : { box: { backgroundColor: colors.separator }, text: colors.highlight };
+}
+
 export function Button({
   style,
   type = "default",
   textStyle,
+  className,
   children,
   disabled = false,
   ...rest
 }: ButtonProps) {
   const theme = useColorScheme() ?? "light";
   const block = useSkeletonBlock();
+  const isDisabled = Boolean(disabled);
+  const colors = buttonColors(theme, type, isDisabled);
 
   return (
     <Pressable
       style={[
-        styles.baseButton,
-        type === "default" && {
-          backgroundColor: Colors[theme].cardBackground,
-          borderColor: Colors[theme].cardBorderColor,
-        },
-        type === "danger" && {
-          backgroundColor: Colors[theme].danger,
-          borderColor: Colors[theme].danger,
-        },
-        type === "primary" && {
-          backgroundColor: Colors[theme].highlight,
-          borderColor: Colors[theme].highlight,
-        },
-        disabled && styles.disabledButton,
+        colors.box,
+        type === "danger" && styles.dangerShadow,
+        type === "danger" && isDisabled && styles.dimmed,
         style as ViewStyle,
         block,
       ]}
-      className="active:opacity-70"
+      className={[
+        "items-center justify-center px-[18px] active:opacity-70",
+        BOX_CLASS_NAMES[type],
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       // The scope blocks touches; this also stops a hardware keyboard.
-      disabled={disabled || block !== null}
+      disabled={isDisabled || block !== null}
       {...rest}
     >
       <SkeletonText
-        style={[
-          styles.baseText,
-          type === "default" && {
-            color: Colors[theme].highlight,
-          },
-          type === "danger" && styles.inverseText,
-          type === "primary" && styles.inverseText,
-          textStyle,
-        ]}
+        className={TEXT_CLASS_NAMES[type]}
+        style={[{ color: colors.text }, textStyle]}
       >
         {children}
       </SkeletonText>
@@ -71,15 +103,8 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  baseButton: {
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000000",
+  dangerShadow: {
+    shadowColor: Colors.light.text,
     shadowOpacity: 0.12,
     shadowRadius: 14,
     shadowOffset: {
@@ -88,15 +113,7 @@ const styles = StyleSheet.create({
     },
     elevation: 4,
   },
-  baseText: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: "600",
-  },
-  inverseText: {
-    color: "#FFFFFF",
-  },
-  disabledButton: {
+  dimmed: {
     opacity: 0.5,
   },
 });

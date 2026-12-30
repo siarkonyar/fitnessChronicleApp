@@ -1,97 +1,91 @@
-import EmptyState from "@/components/ui/EmptyState";
+import { Button } from "@/components/Button";
+import LabelCard, { type LabelCardProps } from "@/components/cards/LabelCard";
+import LabelEditor from "@/components/cards/LabelEditor";
+import { AddRow } from "@/components/ui/AddRow";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
-import { Colors } from "@/constants/Colors";
+import { SlideOpen } from "@/components/ui/SlideOpen";
 import { SAMPLE_LABELS } from "@/constants/skeletonSamples";
-import { queryKeys } from "@/constants/QueryKeys";
-import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
+import type { LabelEditing } from "@/hooks/useLabelEditing";
+import type { KeepInView } from "@/hooks/useKeepInView";
+import {
+  useLabelRows,
+  type LabelRow,
+  type SavedLabel,
+} from "@/hooks/useLabelRows";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
-import { logEvent } from "@/lib/analytics/client";
-import { addLabel } from "@/lib/firebase/label";
 import { labelsQuery } from "@/lib/queries/label";
-import { LabelWithIdSchema } from "@/types/types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useColorScheme } from "@/hooks/useColorScheme";
-import { z } from "zod";
-import { Button } from "../Button";
-import AddLabelCard from "../cards/AddLabelCard";
-import LabelCard from "../cards/LabelCard";
-import { RoundedButton } from "../RoundButton";
-import { ThemedView } from "../ThemedView";
+import { useQuery } from "@tanstack/react-query";
+import React, { useEffect } from "react";
 
-type LabelScheme = z.infer<typeof LabelWithIdSchema>;
+const NO_LABELS: SavedLabel[] = [];
 
-export default function LabelList({
-  labelOnPress,
-}: {
-  labelOnPress: (labelId: string) => void | Promise<void>;
-}) {
-  const theme = useColorScheme() ?? "light";
-  const insideBottomSheet = useInsideBottomSheet();
+export interface LabelListProps extends Pick<
+  LabelCardProps,
+  "isSaving" | "onCard"
+> {
+  /** Which editor is open, from useLabelEditing. */
+  editing: LabelEditing;
+  chosenId?: string;
+  /** Without it the labels can only be edited. */
+  onChoose?: (label: SavedLabel) => void;
+  /** How "Add label" looks. "none" when it is elsewhere, as in a footer. */
+  addControl?: "row" | "button" | "none";
+  /** Shown while there are no labels and no form for a new one. */
+  emptyState?: React.ReactNode;
+  /** Scrolls to an editor that opens, from useKeepInView. */
+  keepInView?: KeepInView["keep"];
+  /** A new label was saved. It is the first of the list. */
+  onAdded?: () => void;
+}
 
-  const [isAddingLabel, setIsAddingLabel] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const [isLabelEmpty, setIsLabelEmpty] = useState(false);
-  const [label, setLabel] = useState("");
-  const [description, setDescription] = useState("");
+interface LabelListRowProps extends Pick<
+  LabelListProps,
+  "editing" | "chosenId" | "onChoose" | "isSaving" | "onCard" | "keepInView"
+> {
+  row: LabelRow;
+  /** A deleted label has slid shut. */
+  onGone: () => void;
+}
 
-  const { handleMutationError, handleQueryError } = useServerErrorHandler();
-  const queryClient = useQueryClient();
+/** One label, or its editor in the same place. */
+function LabelListRow({
+  row: { label, isOpen, isNew, isLeaving },
+  editing,
+  chosenId,
+  onChoose,
+  isSaving,
+  onCard,
+  keepInView,
+  onGone,
+}: LabelListRowProps) {
+  return (
+    <SlideOpen open={!isLeaving} appear={isNew} onClosed={onGone}>
+      <SlideOpen open={!isOpen}>
+        <LabelCard
+          label={label}
+          isChosen={label.id === chosenId}
+          isSaving={isSaving}
+          disabled={editing.isBusy}
+          onCard={onCard}
+          onPress={onChoose && (() => onChoose(label))}
+          onEdit={() => editing.openLabel(label.id)}
+        />
+      </SlideOpen>
+      <LabelEditor
+        isOpen={isOpen}
+        label={label}
+        onOpen={(view) => keepInView?.(view, { now: true })}
+        onBusyChange={editing.setBusy}
+        onClose={() => editing.closeLabel(label.id)}
+      />
+    </SlideOpen>
+  );
+}
 
-  const canSubmit =
-    label.trim().length > 0 && description.trim().length > 0 && !isAdding;
-
-  const { data: labelsRaw, isLoading, error } = useQuery(labelsQuery());
-
-  const loadedLabels: LabelScheme[] = Array.isArray(labelsRaw)
-    ? (labelsRaw as LabelScheme[])
-    : [];
-  const labels = isLoading ? SAMPLE_LABELS : loadedLabels;
-
-  const addLabelMutation = useMutation({
-    mutationFn: addLabel,
-    onError: (error) => {
-      handleMutationError(error);
-    },
-    onSuccess: async () => {
-      logEvent("label_created", {});
-
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.labels.all,
-      });
-    },
-  });
-
-  async function handleAddLabel() {
-    if (label === "" || description === "") {
-      setIsLabelEmpty(true);
-      return;
-    }
-    if (!canSubmit) return;
-    try {
-      setIsAdding(true);
-      await addLabelMutation.mutateAsync({
-        label: label.trim(),
-        description: description.trim(),
-        dates: [] as string[],
-      });
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setIsAdding(false);
-      setIsAddingLabel(false);
-      setLabel("");
-      setDescription("");
-    }
-  }
-
-  async function handleAddLabelPress() {
-    if (isAddingLabel) return;
-    setIsAddingLabel(true);
-    setLabel("");
-    setDescription("");
-  }
+/** The user's labels, or none if they cannot be read. */
+function useLabels() {
+  const { handleQueryError } = useServerErrorHandler();
+  const { data = NO_LABELS, isLoading, error } = useQuery(labelsQuery());
 
   useEffect(() => {
     if (error) {
@@ -99,78 +93,69 @@ export default function LabelList({
     }
   }, [error, handleQueryError]);
 
-  const content = (
-    <View className="mt-4">
-      {labels.length > 0 ? (
-        <View className="flex-col gap-3 mb-6">
-          {labels.map((item, index) => (
-            <LabelCard
-              label={item}
-              index={index}
-              key={item.id}
-              editable
-              onPress={labelOnPress}
-            />
-          ))}
-        </View>
-      ) : isAddingLabel ? null : (
-        <EmptyState
-          icon="tag"
-          title="No labels yet"
-          description="Add a label to organize your training days."
-        />
-      )}
+  return {
+    labels: isLoading ? SAMPLE_LABELS : data,
+    isLoading,
+    // Labels that could not be read may well exist.
+    isEmpty: !isLoading && data !== NO_LABELS && data.length === 0,
+  };
+}
 
-      {isAddingLabel ? (
-        <ThemedView className="flex-row gap-2 items-center mb-2">
-          <ThemedView className="flex-1">
-            <AddLabelCard
-              label={label}
-              description={description}
-              setLabel={setLabel}
-              setDescription={setDescription}
-            />
-          </ThemedView>
-
-          <RoundedButton
-            icon="plus"
-            type="success"
-            onPress={handleAddLabel}
-            disabled={isAdding}
-          />
-
-          <RoundedButton
-            icon="x-octagon"
-            type="danger"
-            onPress={() => setIsAddingLabel(false)}
-          />
-        </ThemedView>
-      ) : null}
-      {isLabelEmpty ? (
-        <Text
-          className="text-xs"
-          style={{
-            color: Colors[theme].danger,
-          }}
-        >
-          Label or the description is empty!
-        </Text>
-      ) : null}
-    </View>
-  );
+/** The user's labels, each with an editor that opens in its place. */
+export default function LabelList({
+  editing,
+  addControl = "row",
+  emptyState,
+  keepInView,
+  onAdded,
+  ...rowProps
+}: LabelListProps) {
+  const { labels, isLoading, isEmpty } = useLabels();
+  const { rows, dropRow } = useLabelRows(labels, editing.openId);
+  const isAddingOff = rowProps.isSaving || editing.isBusy;
 
   return (
     <SkeletonScope loading={isLoading}>
-      {insideBottomSheet ? (
-        content
-      ) : (
-        <ScrollView className="max-h-96" keyboardShouldPersistTaps="handled">
-          {content}
-        </ScrollView>
-      )}
-      <Button disabled={isAddingLabel} onPress={handleAddLabelPress}>
-        Add Label
-      </Button>
+      {rows.map((row) => (
+        <LabelListRow
+          key={row.label.id}
+          row={row}
+          editing={editing}
+          keepInView={keepInView}
+          onGone={() => dropRow(row.label.id)}
+          {...rowProps}
+        />
+      ))}
+      <SlideOpen open={isEmpty && !editing.isAdding}>{emptyState}</SlideOpen>
+      <LabelEditor
+        // A form open from the start is just there, not sliding in.
+        key={isLoading ? "loading" : "loaded"}
+        isOpen={editing.isAdding}
+        onOpen={(view) => keepInView?.(view, { now: true })}
+        onType={editing.keepNew}
+        onBusyChange={editing.setBusy}
+        onDone={onAdded}
+        onClose={editing.closeNew}
+      />
+      <SlideOpen open={addControl !== "none" && !editing.isAdding}>
+        {addControl === "button" ? (
+          <Button
+            className="my-2"
+            accessibilityRole="button"
+            disabled={isAddingOff}
+            onPress={editing.openNew}
+          >
+            Add label
+          </Button>
+        ) : (
+          <AddRow
+            label="Add label"
+            isInset
+            disabled={isAddingOff}
+            onPress={editing.openNew}
+          />
+        )}
+      </SlideOpen>
     </SkeletonScope>
   );
 }

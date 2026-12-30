@@ -20,7 +20,7 @@ jest.mock("@/hooks/useServerErrorHandler", () => ({
 }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/components/calendar/DateLabelAssignment", () => () => null);
-jest.mock("@/components/exercise/GetExerciseCard", () => () => null);
+jest.mock("@/components/exercise/ExerciseCard", () => () => null);
 jest.mock("@/components/modals/ShareDayModal", () => () => null);
 jest.mock("@/components/ShareWorkoutButton", () => () => null);
 
@@ -30,6 +30,7 @@ function renderDay(selectedDate: string) {
       selectedDate={selectedDate}
       scrollRef={{ current: null }}
       dragSignal={createDragSignal()}
+      coveredTop={0}
     />,
     { wrapper: queryWrapper(createTestQueryClient()) },
   );

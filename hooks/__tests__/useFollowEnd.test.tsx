@@ -12,7 +12,7 @@ const at = (y: number) =>
   }) as never;
 
 const setup = async () => {
-  const { result } = await renderHook(() => useFollowEnd());
+  const { result } = await renderHook(() => useFollowEnd(0));
   const scrollToEnd = jest.fn();
   result.current.scrollProps.ref.current = { scrollToEnd } as never;
   return { result, scrollToEnd };
@@ -89,4 +89,91 @@ test("Android's momentum events for the app's own scroll do not stop it", async 
   scrollProps.onContentSizeChange();
 
   expect(scrollToEnd).toHaveBeenCalledTimes(3);
+});
+
+describe("when the room above the chat changes", () => {
+  const setUpRoom = async () => {
+    const { result, rerender } = await renderHook(
+      ({ room }: { room: number }) => useFollowEnd(room),
+      { initialProps: { room: 100 } },
+    );
+    const scrollTo = jest.fn();
+    const scrollToEnd = jest.fn();
+    result.current.scrollProps.ref.current = { scrollTo, scrollToEnd } as never;
+    /** Scrolls up to `y` by hand, which stops the following. */
+    const readAt = (y: number) => {
+      result.current.scrollProps.onScrollBeginDrag();
+      result.current.scrollProps.onScroll(at(y));
+      result.current.scrollProps.onScrollEndDrag(at(y));
+    };
+    return { rerender, scrollTo, readAt };
+  };
+
+  test.each([
+    ["less", 76, 226],
+    ["more", 124, 274],
+  ])("keeps the message being read in place with %s room", async (_name, room, y) => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    readAt(250);
+
+    await rerender({ room });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y, animated: false });
+  });
+
+  test("does not scroll past the start", async () => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    readAt(10);
+
+    await rerender({ room: 76 });
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  });
+
+  test("stays at the start of the chat, and leaves the end to the following", async () => {
+    const { rerender, scrollTo, readAt } = await setUpRoom();
+    await rerender({ room: 124 });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    readAt(0);
+    await rerender({ room: 76 });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+test("stays at the top after a tap on the tab, until it is told to follow", async () => {
+  const { result, scrollToEnd } = await setup();
+  const scrollTo = jest.fn();
+  const { scrollProps, scrollToTop, followEnd } = result.current;
+  scrollProps.ref.current = { scrollTo, scrollToEnd } as never;
+
+  scrollToTop();
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+
+  // The reply grows, the keyboard opens, and the scroll to the top ends.
+  scrollProps.onContentSizeChange();
+  scrollProps.onLayout();
+  scrollProps.onMomentumScrollBegin();
+  scrollProps.onMomentumScrollEnd(at(0));
+  expect(scrollToEnd).not.toHaveBeenCalled();
+
+  followEnd();
+  scrollProps.onContentSizeChange();
+  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+});
+
+test("a tap on the tab also stops a fling", async () => {
+  const { result, scrollToEnd } = await setup();
+  const { scrollProps, scrollToTop } = result.current;
+  scrollProps.ref.current = { scrollTo: jest.fn(), scrollToEnd } as never;
+  scrollProps.onScrollBeginDrag();
+  scrollProps.onScrollEndDrag(at(300));
+  scrollProps.onMomentumScrollBegin();
+
+  scrollToTop();
+  // The fling ends near the end, before the scroll to the top has begun.
+  scrollProps.onMomentumScrollEnd(at(580));
+
+  expect(scrollToEnd).not.toHaveBeenCalled();
 });

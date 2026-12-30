@@ -20,7 +20,7 @@ jest.mock("expo-router", () => {
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
-jest.mock("@/components/exercise/GetExerciseCard", () => {
+jest.mock("@/components/exercise/ExerciseCard", () => {
   const { Text: MockText } = jest.requireActual("react-native");
   return ({ exercise }: { exercise: { activity: string } }) => (
     <MockText>{`exercise:${exercise.activity}`}</MockText>

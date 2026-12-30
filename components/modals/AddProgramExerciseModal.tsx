@@ -1,247 +1,169 @@
 import { Button } from "@/components/Button";
 import ExerciseNameInput from "@/components/exercise/ExerciseNameInput";
-import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
+import SetEditor from "@/components/exercise/SetEditor";
+import { CalendarIcon } from "@/components/ui/CalendarIcon";
+import FormLayout from "@/components/ui/FormLayout";
+import SectionHeading from "@/components/ui/SectionHeading";
+import { SkeletonText } from "@/components/ui/SkeletonText";
 import { Colors } from "@/constants/Colors";
-import { getDefaultMeasurement, getDefaultRepType } from "@/lib/offlineStorage";
-import { ProgramExerciseSchema } from "@/types/types";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
-import React, { useEffect, useState } from "react";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { useOpenCount } from "@/hooks/useOpenCount";
+import { useProgramExerciseForm } from "@/hooks/useProgramExerciseForm";
+import { exerciseNameError } from "@/lib/exerciseForm";
+import type { ProgramExercise } from "@/lib/programForm";
+import React, { useRef, useState } from "react";
 import {
-  Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
-  ScrollView,
-  Text,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { z } from "zod";
-import { AddSetCard } from "../exercise/AddSetCard";
-import TextPill from "../TextPill";
 
-type ProgramExercise = z.infer<typeof ProgramExerciseSchema>;
-
-type SetType = "warmup" | "normal" | "failure" | "drop" | "pr" | "failedpr";
-
-interface AddProgramExerciseModalProps {
-  visible: boolean;
-  dayIndex: number;
+interface SheetContentProps {
+  /** Counts from 1. */
+  dayNumber: number;
+  /** The exercise to edit. Without one, the sheet adds a new one. */
   initialExercise?: ProgramExercise;
   onClose: () => void;
-  onAddExercise: (exercise: ProgramExercise) => void;
+  /** Called once, before the sheet closes. */
+  onSave: (exercise: ProgramExercise) => void;
 }
 
-export default function AddProgramExerciseModal({
-  visible,
-  dayIndex,
+export interface AddProgramExerciseModalProps extends SheetContentProps {
+  visible: boolean;
+}
+
+function Header({
+  title,
+  dayNumber,
+  onCancel,
+}: {
+  title: string;
+  dayNumber: number;
+  onCancel: () => void;
+}) {
+  const theme = useColorScheme() ?? "light";
+
+  return (
+    <View className="min-h-[50px] flex-row items-center">
+      <Pressable
+        accessibilityRole="button"
+        onPress={onCancel}
+        className="min-w-[72px] h-[44px] justify-center active:opacity-70"
+      >
+        <SkeletonText
+          className="text-base font-semibold"
+          style={{ color: Colors[theme].text }}
+        >
+          Cancel
+        </SkeletonText>
+      </Pressable>
+      <SkeletonText
+        accessibilityRole="header"
+        className="flex-1 text-base font-semibold text-center"
+        style={{ color: Colors[theme].mutedText }}
+      >
+        {title}
+      </SkeletonText>
+      <View
+        accessible
+        accessibilityLabel={`Day ${dayNumber}`}
+        className="min-w-[72px] items-end"
+      >
+        <CalendarIcon top="DAY" number={dayNumber} on="row" />
+      </View>
+    </View>
+  );
+}
+
+function SheetContent({
+  dayNumber,
   initialExercise,
   onClose,
-  onAddExercise,
-}: AddProgramExerciseModalProps) {
-  const [title, setTitle] = useState("");
-  const [titleError, setTitleError] = useState(false);
-  const [sets, setSets] = useState<
-    { id: number; reps: string; setType: SetType }[]
-  >([]);
-  const [isRepsFixed, setIsRepsFixed] = useState(false);
-  const [measurement, setMeasurement] = useState<"kg" | "lbs">("kg");
-  const insets = useSafeAreaInsets();
+  onSave,
+}: SheetContentProps) {
+  const form = useProgramExerciseForm(initialExercise);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // The button takes taps until the sheet has slid away.
+  const isSaved = useRef(false);
+  const [nameError, setNameError] = useState<string>();
+  const { isEditing, sets } = form;
+  const canSave = sets.sets.length > 0 && form.hasChanged;
 
-  useEffect(() => {
-    getDefaultRepType().then(setIsRepsFixed);
-    getDefaultMeasurement().then(setMeasurement);
-  }, []);
-
-  // Each time the modal opens on an existing exercise, fill the form from it.
-  // Done while rendering, as React recommends for state that follows a
-  // changing prop, so the form never shows empty for a frame first.
-  const [wasVisible, setWasVisible] = useState(false);
-  if (visible !== wasVisible) {
-    setWasVisible(visible);
-    if (visible && initialExercise) {
-      setTitle(initialExercise.activity);
-      setSets(
-        initialExercise.sets.map((set, index) => ({
-          id: index,
-          reps: ("reps" in set ? set.reps : undefined) ?? "1",
-          setType: set.setType as SetType,
-        })),
-      );
-      const firstMeasure = initialExercise.sets[0]?.measure;
-      if (firstMeasure === "kg" || firstMeasure === "lbs") {
-        setMeasurement(firstMeasure);
-      }
-    }
-  }
-
-  const addSet = () => {
-    const newSet = {
-      id: Date.now(),
-      reps: "1",
-      setType: "normal" as const,
-    };
-    setSets((prev) => [...prev, newSet]);
+  const changeTitle = (title: string) => {
+    form.setTitle(title);
+    setNameError(undefined);
   };
 
-  const removeSet = (id: number) => {
-    Keyboard.dismiss();
-    setSets((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  const updateReps = (id: number, newReps: string) => {
-    setSets((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, reps: newReps } : s)),
+  const save = () => {
+    if (isSaved.current) return;
+    const error = exerciseNameError(
+      form.title,
+      `Enter an exercise name to ${isEditing ? "save" : "add"} it`,
     );
-  };
-
-  const updateSetType = (id: number, newSetType: SetType) => {
-    setSets((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, setType: newSetType } : s)),
-    );
-  };
-
-  const copySet = (id: number) => {
-    Keyboard.dismiss();
-    setSets((prev) => {
-      const setToCopy = prev.find((s) => s.id === id);
-      if (!setToCopy) return prev;
-
-      const newSet = { ...setToCopy, id: Date.now() };
-      return [...prev, newSet];
-    });
-  };
-
-  const resetForm = () => {
-    setTitle("");
-    setTitleError(false);
-    setSets([]);
-  };
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
-  };
-
-  const handleAdd = () => {
-    if (title.trim().length < 3) {
-      setTitleError(true);
+    if (error) {
+      setNameError(error);
+      scrollRef.current?.scrollTo({ y: 0 });
       return;
     }
-
-    if (sets.length === 0) {
-      return;
-    }
-
-    const exercise: ProgramExercise = {
-      activity: title.trim().toLowerCase(),
-      sets: sets.map(({ reps, setType }) => ({
-        measure: measurement,
-        setType,
-        reps,
-      })),
-    };
-
-    onAddExercise(exercise);
-    resetForm();
+    isSaved.current = true;
+    onSave(form.exercise);
     onClose();
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      onRequestClose={handleClose}
+    <FormLayout
+      scrollRef={scrollRef}
+      header={
+        <Header
+          title={isEditing ? "Edit exercise" : "Add exercise"}
+          dayNumber={dayNumber}
+          onCancel={onClose}
+        />
+      }
+      action={
+        <Button
+          type="primary"
+          accessibilityRole="button"
+          onPress={save}
+          disabled={!canSave}
+        >
+          {isEditing ? "Save changes" : "Add exercise"}
+        </Button>
+      }
     >
+      {/* Above the sets, which its list of names hangs over. */}
+      <View className="z-10 mt-[22px]">
+        <ExerciseNameInput
+          title={form.title}
+          setTitle={changeTitle}
+          error={nameError}
+        />
+      </View>
+      <View className="mt-[20px] pb-[8px]">
+        <SectionHeading>Sets</SectionHeading>
+      </View>
+      <SetEditor form={sets} measure={form.measure} repsOnly />
+    </FormLayout>
+  );
+}
+
+/** A full-screen sheet to add an exercise to a program day, or to edit one. */
+export default function AddProgramExerciseModal({
+  visible,
+  onClose,
+  ...content
+}: AddProgramExerciseModalProps) {
+  // iOS keeps the content until the sheet has slid away.
+  const openCount = useOpenCount(visible);
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SheetModalProvider>
-          <ThemedView
-            className="flex-1"
-            lightColor={Colors.light.background}
-            darkColor={Colors.dark.background}
-            style={{ paddingTop: insets.top }}
-          >
-            <ThemedView className="px-4 pt-2 pb-4">
-              <ThemedView className="flex-row items-center justify-between mb-3">
-                <Pressable onPress={handleClose} hitSlop={8}>
-                  <ThemedText
-                    className="text-base"
-                    lightColor={Colors.light.mutedText}
-                    darkColor={Colors.dark.mutedText}
-                  >
-                    Cancel
-                  </ThemedText>
-                </Pressable>
-                <ThemedText className="text-base font-semibold">
-                  {initialExercise ? "Edit Exercise" : "Add Exercise"}
-                </ThemedText>
-                <TextPill text={`Day ${dayIndex + 1}`} />
-              </ThemedView>
-              {titleError ? (
-                <>
-                  <Text className="text-red-500 mb-2">
-                    Please enter an exercise name
-                  </Text>
-                  <ExerciseNameInput title={title} setTitle={setTitle} />
-                </>
-              ) : (
-                <ExerciseNameInput title={title} setTitle={setTitle} />
-              )}
-            </ThemedView>
-            <KeyboardAvoidingView
-              style={{ flex: 1 }}
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-              keyboardVerticalOffset={-50}
-            >
-              <ScrollView
-                className="flex-1 p-4"
-                keyboardShouldPersistTaps="handled"
-                nestedScrollEnabled
-              >
-                <ThemedView className="w-full mb-8">
-                  {sets.map((set, index) => {
-                    const displayIndex =
-                      sets
-                        .slice(0, index + 1)
-                        .filter((s) => s.setType === "normal").length - 1;
-
-                    return (
-                      <View key={set.id}>
-                        <AddSetCard
-                          id={set.id}
-                          index={displayIndex}
-                          reps={set.reps}
-                          setType={set.setType}
-                          measurement={measurement}
-                          repType={isRepsFixed ? "fixed" : "range"}
-                          repsOnly
-                          onRepsChange={updateReps}
-                          onSetTypeChange={updateSetType}
-                          onRemove={removeSet}
-                          onCopy={copySet}
-                        />
-                      </View>
-                    );
-                  })}
-
-                  <View className="flex-row items-start justify-between mt-2">
-                    <Button onPress={addSet} className="mb-12">
-                      + Enter Set
-                    </Button>
-                  </View>
-
-                  <View className="items-center justify-between mb-16">
-                    <Button type="primary" onPress={handleAdd}>
-                      {initialExercise ? "Save Changes" : "Add Exercise"}
-                    </Button>
-                  </View>
-                </ThemedView>
-              </ScrollView>
-            </KeyboardAvoidingView>
-          </ThemedView>
+          <SheetContent key={openCount} onClose={onClose} {...content} />
         </SheetModalProvider>
       </GestureHandlerRootView>
     </Modal>

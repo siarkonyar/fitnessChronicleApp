@@ -2,8 +2,13 @@ import { queryKeys } from "@/constants/QueryKeys";
 import {
   getExerciseLogByDate,
   getExerciseLogsByMonth,
+  getLatestExercisesByName,
 } from "@/lib/firebase/exercise";
-import { queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 /*
  * One definition per query, shared by the component that shows the data and
@@ -21,3 +26,36 @@ export const exerciseLogsByMonthQuery = (month: string) =>
     queryKey: queryKeys.exerciseLogs.byMonth(month),
     queryFn: () => getExerciseLogsByMonth(month),
   });
+
+/** How many previous sessions are shown, and added each time. */
+export const SESSIONS_PER_PAGE = 3;
+
+/**
+ * The latest sessions of one exercise, always one more than is shown, which
+ * tells whether there are more. The next page holds the earlier ones too, so
+ * only the last page is kept. A cursor instead would have to survive the
+ * persisted cache, and would skip logs synced together at the same time.
+ */
+export const previousSessionsQuery = (name: string) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.latestExercises.byName(name),
+    queryFn: ({ pageParam }) => getLatestExercisesByName(name, pageParam),
+    initialPageParam: SESSIONS_PER_PAGE + 1,
+    getNextPageParam: (lastPage, _pages, count) =>
+      lastPage.length < count ? undefined : count + SESSIONS_PER_PAGE,
+    maxPages: 1,
+    select: ({ pages }) => pages[pages.length - 1],
+  });
+
+/** Reloads every list that a saved or deleted log of this date can be in. */
+export function invalidateExerciseLists(
+  queryClient: QueryClient,
+  date: string,
+): void {
+  [
+    queryKeys.exerciseLogs.byDate(date),
+    queryKeys.exerciseLogs.byMonth(date.slice(0, 7)),
+    queryKeys.latestExercises.all,
+    queryKeys.labels.prevExercises,
+  ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+}
