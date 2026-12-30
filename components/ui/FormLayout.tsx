@@ -32,6 +32,8 @@ export interface FormLayoutProps {
   /** Draws the content and the button as a skeleton. */
   isLoading?: boolean;
   scrollRef?: React.Ref<ScrollViewInstance>;
+  /** The content got another height, such as while something slides open. */
+  onContentSizeChange?: () => void;
   children: React.ReactNode;
 }
 
@@ -77,6 +79,7 @@ export default function FormLayout({
   action,
   isLoading = false,
   scrollRef,
+  onContentSizeChange,
   children,
 }: FormLayoutProps) {
   const theme = useColorScheme() ?? "light";
@@ -100,6 +103,7 @@ export default function FormLayout({
         <ScrollView
           testID="form-page-scroll"
           ref={scrollRef}
+          onContentSizeChange={onContentSizeChange}
           className="flex-1"
           contentContainerClassName="grow px-[24px]"
           contentContainerStyle={{
