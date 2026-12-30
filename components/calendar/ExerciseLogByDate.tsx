@@ -5,6 +5,7 @@ import ShareDayModal, {
 import ShareWorkoutButton from "@/components/ShareWorkoutButton";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { SAMPLE_EXERCISE_LOGS } from "@/constants/skeletonSamples";
 import type { DragSignal } from "@/hooks/useDragSignal";
@@ -45,67 +46,9 @@ export default function ExerciseLogByDate({
     }
   }, [error, handleQueryError]);
 
-  let emptyDay = (
-    <ThemedView className="items-center pt-8">
-      <ThemedText className="font-semibold text-center">
-        No exercise logs found for {"\n"}
-        {formatDateAsString(selectedDate)}.{" "}
-      </ThemedText>
-    </ThemedView>
-  );
-
-  // Get today's date in yyyy-mm-dd format
   const today = getTodayString();
-
-  // Compare and switch
-  switch (true) {
-    case selectedDate === today:
-      emptyDay = (
-        <ThemedView className="px-6 rounded-xl max-w-md mx-auto">
-          <ThemedText className="font-semibold text-center">
-            You haven&apos;t started your workout yet. Ready to{" "}
-            <ThemedText className="font-bold">crush</ThemedText> it today?{"\n"}{" "}
-            <ThemedText>🚀💪</ThemedText>
-          </ThemedText>
-
-          <ThemedView className="items-center mt-4">
-            <Button
-              onPress={() => {
-                router.push("/(screens)/logExercise");
-              }}
-            >
-              Log Exercise
-            </Button>
-          </ThemedView>
-        </ThemedView>
-      );
-      break;
-    case selectedDate < today:
-      emptyDay = (
-        <ThemedView className="px-6 rounded-xl max-w-md mx-auto">
-          <ThemedText className="font-semibold text-center">
-            Seems like it was a
-            <ThemedText className="font-bold"> rest day</ThemedText>. {"\n"} The
-            perfect time to{" "}
-            <ThemedText className="font-bold">recharge </ThemedText>
-            and get ready for your next workout! <ThemedText>🛌💪</ThemedText>
-          </ThemedText>
-        </ThemedView>
-      );
-      break;
-    case selectedDate > today:
-      emptyDay = (
-        <ThemedView className="px-6 rounded-xl max-w-md mx-auto">
-          <ThemedText className="font-semibold text-center">
-            Your workout is waiting.{"\n"}
-            <ThemedText className="font-bold">Prepare</ThemedText> to make it
-            count!{"\n"}
-            <ThemedText>💪✨</ThemedText>
-          </ThemedText>
-        </ThemedView>
-      );
-      break;
-  }
+  const isToday = selectedDate === today;
+  const isFuture = selectedDate > today;
 
   return (
     <SkeletonScope loading={isLoading}>
@@ -132,7 +75,7 @@ export default function ExerciseLogByDate({
             />
           </View>
         ) : (
-          <ThemedText type="subtitle" className="my-8 text-center">
+          <ThemedText type="subtitle" className="mt-8 text-center">
             Exercise Log
           </ThemedText>
         )}
@@ -155,7 +98,24 @@ export default function ExerciseLogByDate({
               ))}
           </ThemedView>
         ) : (
-          <>{emptyDay}</>
+          <View className="items-center px-6">
+            <EmptyState
+              icon={isFuture ? "calendar" : "activity"}
+              title={isToday ? "No exercises logged yet" : "No exercises logged"}
+              description={
+                isToday
+                  ? "Log your first exercise to start today’s workout."
+                  : isFuture
+                    ? "You can log exercises when this day arrives."
+                    : "There are no workout entries for this day."
+              }
+            />
+            {isToday && (
+              <Button onPress={() => router.push("/(screens)/logExercise")}>
+                Log Exercise
+              </Button>
+            )}
+          </View>
         )}
       </ThemedView>
 
