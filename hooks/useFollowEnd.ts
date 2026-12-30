@@ -53,6 +53,14 @@ export function useFollowEnd(topRoom: number) {
     isFollowingRef.current = true;
   }, []);
 
+  /** For a tap on the open tab. The chat stays there, as after a drag. */
+  const scrollToTop = useCallback(() => {
+    isFollowingRef.current = false;
+    isFlingingRef.current = false;
+    canFlingRef.current = false;
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
+
   const handleScroll = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
       offsetRef.current = nativeEvent.contentOffset.y;
@@ -105,6 +113,7 @@ export function useFollowEnd(topRoom: number) {
 
   return {
     followEnd,
+    scrollToTop,
     scrollProps: {
       ref: scrollRef,
       onContentSizeChange: scrollToEnd,

@@ -141,3 +141,39 @@ describe("when the room above the chat changes", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+test("stays at the top after a tap on the tab, until it is told to follow", async () => {
+  const { result, scrollToEnd } = await setup();
+  const scrollTo = jest.fn();
+  const { scrollProps, scrollToTop, followEnd } = result.current;
+  scrollProps.ref.current = { scrollTo, scrollToEnd } as never;
+
+  scrollToTop();
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+
+  // The reply grows, the keyboard opens, and the scroll to the top ends.
+  scrollProps.onContentSizeChange();
+  scrollProps.onLayout();
+  scrollProps.onMomentumScrollBegin();
+  scrollProps.onMomentumScrollEnd(at(0));
+  expect(scrollToEnd).not.toHaveBeenCalled();
+
+  followEnd();
+  scrollProps.onContentSizeChange();
+  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+});
+
+test("a tap on the tab also stops a fling", async () => {
+  const { result, scrollToEnd } = await setup();
+  const { scrollProps, scrollToTop } = result.current;
+  scrollProps.ref.current = { scrollTo: jest.fn(), scrollToEnd } as never;
+  scrollProps.onScrollBeginDrag();
+  scrollProps.onScrollEndDrag(at(300));
+  scrollProps.onMomentumScrollBegin();
+
+  scrollToTop();
+  // The fling ends near the end, before the scroll to the top has begun.
+  scrollProps.onMomentumScrollEnd(at(580));
+
+  expect(scrollToEnd).not.toHaveBeenCalled();
+});
