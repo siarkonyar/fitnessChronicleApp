@@ -62,7 +62,7 @@ export default function WeightListModal({
   const handleDeleteWeight = async (id: string) => {
     if (!id) return;
     Alert.alert(
-      "Delete Label",
+      "Delete weight log",
       "Are you sure you want to delete this weight log?",
       [
         { text: "Cancel", style: "cancel" },
