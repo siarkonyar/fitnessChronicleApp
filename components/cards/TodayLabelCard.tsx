@@ -56,6 +56,7 @@ export default function TodayLabelCard() {
         selectedDate={today}
         buttonText="Assign today’s label"
         onCard
+        isCentered
       />
 
       {label && (

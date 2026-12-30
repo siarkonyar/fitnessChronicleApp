@@ -1,7 +1,7 @@
 # Centre the label button on Calendar only
 
 - Date: 2026-12-30
-- Status: Accepted
+- Status: Superseded by 2026-12-30-center-home-label-button.md
 - Related: 2026-12-30-fit-label-button-to-label.md
 
 ## Context
