@@ -1,10 +1,10 @@
+import { Button } from "@/components/Button";
 import LabelCard, { type LabelCardProps } from "@/components/cards/LabelCard";
 import LabelEditor from "@/components/cards/LabelEditor";
 import { AddRow } from "@/components/ui/AddRow";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
 import { SlideOpen } from "@/components/ui/SlideOpen";
 import { SAMPLE_LABELS } from "@/constants/skeletonSamples";
-import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import type { LabelEditing } from "@/hooks/useLabelEditing";
 import type { KeepInView } from "@/hooks/useKeepInView";
 import {
@@ -28,8 +28,10 @@ export interface LabelListProps extends Pick<
   chosenId?: string;
   /** Without it the labels can only be edited. */
   onChoose?: (label: SavedLabel) => void;
-  /** Off when "Add label" is elsewhere, such as in a sheet's footer. */
-  hasAddRow?: boolean;
+  /** How "Add label" looks. "none" when it is elsewhere, as in a footer. */
+  addControl?: "row" | "button" | "none";
+  /** Shown while there are no labels and no form for a new one. */
+  emptyState?: React.ReactNode;
   /** Scrolls to an editor that opens, from useKeepInView. */
   keepInView?: KeepInView["keep"];
   /** A new label was saved. It is the first of the list. */
@@ -91,22 +93,26 @@ function useLabels() {
     }
   }, [error, handleQueryError]);
 
-  return { labels: isLoading ? SAMPLE_LABELS : data, isLoading };
+  return {
+    labels: isLoading ? SAMPLE_LABELS : data,
+    isLoading,
+    // Labels that could not be read may well exist.
+    isEmpty: !isLoading && data !== NO_LABELS && data.length === 0,
+  };
 }
 
 /** The user's labels, each with an editor that opens in its place. */
 export default function LabelList({
   editing,
-  hasAddRow = true,
+  addControl = "row",
+  emptyState,
   keepInView,
   onAdded,
   ...rowProps
 }: LabelListProps) {
-  const isInsideSheet = useInsideBottomSheet();
-  const { labels, isLoading } = useLabels();
+  const { labels, isLoading, isEmpty } = useLabels();
   const { rows, dropRow } = useLabelRows(labels, editing.openId);
-  // A page must not bring up the keyboard, or scroll, by itself.
-  const isAddingAsked = isInsideSheet || !editing.isAutoOpened;
+  const isAddingOff = rowProps.isSaving || editing.isBusy;
 
   return (
     <SkeletonScope loading={isLoading}>
@@ -120,24 +126,35 @@ export default function LabelList({
           {...rowProps}
         />
       ))}
+      <SlideOpen open={isEmpty && !editing.isAdding}>{emptyState}</SlideOpen>
       <LabelEditor
-        // Without labels the form is there from the start, not sliding in.
+        // A form open from the start is just there, not sliding in.
         key={isLoading ? "loading" : "loaded"}
         isOpen={editing.isAdding}
-        hasAutoFocus={isAddingAsked}
-        onOpen={(view) => keepInView?.(view, { now: isAddingAsked })}
+        onOpen={(view) => keepInView?.(view, { now: true })}
         onType={editing.keepNew}
         onBusyChange={editing.setBusy}
         onDone={onAdded}
         onClose={editing.closeNew}
       />
-      <SlideOpen open={hasAddRow && !editing.isAdding}>
-        <AddRow
-          label="Add label"
-          isInset
-          disabled={rowProps.isSaving || editing.isBusy}
-          onPress={editing.openNew}
-        />
+      <SlideOpen open={addControl !== "none" && !editing.isAdding}>
+        {addControl === "button" ? (
+          <Button
+            className="my-2"
+            accessibilityRole="button"
+            disabled={isAddingOff}
+            onPress={editing.openNew}
+          >
+            Add label
+          </Button>
+        ) : (
+          <AddRow
+            label="Add label"
+            isInset
+            disabled={isAddingOff}
+            onPress={editing.openNew}
+          />
+        )}
       </SlideOpen>
     </SkeletonScope>
   );

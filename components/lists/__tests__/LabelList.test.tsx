@@ -11,7 +11,7 @@ import { createTestQueryClient, queryWrapper } from "@/hooks/__tests__/queryWrap
 import { useLabelEditing } from "@/hooks/useLabelEditing";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
-import { Alert } from "react-native";
+import { Alert, Text } from "react-native";
 
 const mockGetAllLabels = jest.fn();
 const mockAddLabel = jest.fn();
@@ -48,8 +48,10 @@ jest.mock("@expo/vector-icons/MaterialIcons", () => () => null);
 const PUSH = { id: "push", label: "💪", description: "Push" };
 const PULL = { id: "pull", label: "P", description: "Pull" };
 
-function List(props: Omit<LabelListProps, "editing">) {
-  return <LabelList {...props} editing={useLabelEditing()} />;
+type ListProps = Omit<LabelListProps, "editing"> & { opensWhenEmpty?: boolean };
+
+function List({ opensWhenEmpty, ...props }: ListProps) {
+  return <LabelList {...props} editing={useLabelEditing({ opensWhenEmpty })} />;
 }
 
 /** Time for answers to arrive and render, well within one slide. */
@@ -58,7 +60,7 @@ const pause = () =>
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
-async function show(props: Omit<LabelListProps, "editing"> = {}) {
+async function show(props: ListProps = {}) {
   const client = createTestQueryClient();
   const invalidate = jest.spyOn(client, "invalidateQueries");
   await render(<List {...props} />, { wrapper: queryWrapper(client) });
@@ -277,13 +279,39 @@ test("deletes a label only once that is confirmed", async () => {
   expect(screen.getByText("Pull")).toBeTruthy();
 });
 
-test("starts with an open form without labels, and leaves the focus alone", async () => {
+test("opens no form by itself without labels, and shows what to do", async () => {
   mockGetAllLabels.mockResolvedValue([]);
-  await show();
+  await show({ addControl: "button", emptyState: <Text>No labels yet</Text> });
+
+  expect(screen.getByText("No labels yet")).toBeTruthy();
+  expect(screen.queryByText("New label")).toBeNull();
+
+  await press("Add label");
+  expect(screen.getByText("New label")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("No labels yet")).toBeNull());
+
+  await press("Cancel");
+  expect(screen.getByText("No labels yet")).toBeTruthy();
+  await isGone("Label name");
+});
+
+test("does not say there are no labels when there are, or none could be read", async () => {
+  const emptyState = <Text>No labels yet</Text>;
+  await show({ emptyState });
+  expect(screen.queryByText("No labels yet")).toBeNull();
+  await screen.unmount();
+
+  mockGetAllLabels.mockRejectedValue(new Error("unavailable"));
+  await show({ emptyState });
+  expect(mockHandleQueryError).toHaveBeenCalled();
+  expect(screen.queryByText("No labels yet")).toBeNull();
+});
+
+test("starts with an open form without labels when asked to", async () => {
+  mockGetAllLabels.mockResolvedValue([]);
+  await show({ opensWhenEmpty: true });
 
   expect(screen.getByText("New label")).toBeTruthy();
-  expect(symbolField().props.autoFocus).toBe(false);
-  expect(nameField().props.autoFocus).toBe(false);
 
   await press("Cancel");
   await isGone("Label name");
@@ -292,7 +320,7 @@ test("starts with an open form without labels, and leaves the focus alone", asyn
 
 test("keeps what was typed without labels when the list then loads some", async () => {
   mockGetAllLabels.mockResolvedValue([]);
-  const { client } = await show();
+  const { client } = await show({ opensWhenEmpty: true });
   await type(nameField(), "Core");
 
   mockGetAllLabels.mockResolvedValue([PUSH]);
@@ -305,7 +333,7 @@ test("keeps what was typed without labels when the list then loads some", async 
 
 test("closes the form nobody used when the list then loads labels", async () => {
   mockGetAllLabels.mockResolvedValue([]);
-  const { client } = await show();
+  const { client } = await show({ opensWhenEmpty: true });
 
   mockGetAllLabels.mockResolvedValue([PUSH]);
   await act(async () => client.invalidateQueries({ queryKey: ["labels"] }));
@@ -325,15 +353,6 @@ test("keeps an open editor in view until it closes", async () => {
 
   await press("Cancel");
   expect(stop).toHaveBeenCalledTimes(1);
-});
-
-test("does not scroll to the form that is open from the start", async () => {
-  mockGetAllLabels.mockResolvedValue([]);
-  const keepInView = jest.fn(() => jest.fn());
-  await show({ keepInView });
-
-  expect(keepInView).toHaveBeenCalledTimes(1);
-  expect(keepInView).toHaveBeenCalledWith(expect.anything(), { now: false });
 });
 
 /** An answer that waits until the test gives it. */
@@ -516,7 +535,7 @@ test.each([
   mockGetAllLabels.mockResolvedValue(labels);
   await render(
     <SkeletonScope loading>
-      <List chosenId="push" onChoose={jest.fn()} />
+      <List opensWhenEmpty chosenId="push" onChoose={jest.fn()} />
     </SkeletonScope>,
     { wrapper: queryWrapper(createTestQueryClient()) },
   );

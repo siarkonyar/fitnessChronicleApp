@@ -7,8 +7,6 @@ export interface LabelEditing {
   openId: string | null;
   /** Whether the form for a new label is open. */
   isAdding: boolean;
-  /** The form is open because there are no labels, not because of a tap. */
-  isAutoOpened: boolean;
   /** The open editor is being saved or deleted, so no other may open. */
   isBusy: boolean;
   /** An editor that is no longer the busy one changes nothing by ending. */
@@ -26,21 +24,29 @@ export interface LabelEditing {
 
 interface EditingState {
   openId: string | null;
-  /** "auto" until the user opens or closes anything. */
+  /** "auto", for opensWhenEmpty, until the user opens or closes anything. */
   adding: boolean | "auto";
 }
 
 const INITIAL: EditingState = { openId: null, adding: "auto" };
 const CLOSED: EditingState = { openId: null, adding: false };
 
+interface LabelEditingOptions {
+  /** Without labels, the form for a new one is open from the start. */
+  opensWhenEmpty?: boolean;
+}
+
 /** Which editor of a label list is open: one label, the new one, or none. */
-export function useLabelEditing(): LabelEditing {
+export function useLabelEditing({
+  opensWhenEmpty = false,
+}: LabelEditingOptions = {}): LabelEditing {
   const [state, setState] = useState(INITIAL);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Only follows the cache. The list itself loads the labels, once shown.
   const { data: labels } = useQuery({ ...labelsQuery(), enabled: false });
 
-  const isAutoOpened = state.adding === "auto" && labels?.length === 0;
+  const isAutoOpened =
+    opensWhenEmpty && state.adding === "auto" && labels?.length === 0;
   const isOpenLabelThere = labels?.some((label) => label.id === state.openId);
 
   const closeIf = (isOpen: (current: EditingState) => boolean) =>
@@ -49,7 +55,6 @@ export function useLabelEditing(): LabelEditing {
   return {
     openId: isOpenLabelThere ? state.openId : null,
     isAdding: state.adding === true || isAutoOpened,
-    isAutoOpened,
     isBusy: busyId !== null,
     setBusy: (editorId, isBusy) =>
       setBusyId((current) => {

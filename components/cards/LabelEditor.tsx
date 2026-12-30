@@ -100,7 +100,7 @@ function EditorHead({ editor, isNew, onCancel }: HeadProps) {
 
 interface FieldsProps {
   editor: Editor;
-  autoFocus: "symbol" | "name" | null;
+  autoFocus: "symbol" | "name";
 }
 
 function EditorFields({ editor, autoFocus }: FieldsProps) {
@@ -157,8 +157,6 @@ export interface LabelEditorProps {
   isOpen: boolean;
   /** The label to edit. Leave it out for a new one. */
   label?: SavedLabel;
-  /** Focus the name of a label, or the symbol of a new one. */
-  hasAutoFocus?: boolean;
   /**
    * The editor opened. The view is all of it, at its full height from the
    * start. The function returned is called when it closes.
@@ -175,7 +173,6 @@ export interface LabelEditorProps {
 function EditorForm({
   isOpen,
   label,
-  hasAutoFocus = true,
   onOpen,
   onType,
   onBusyChange,
@@ -215,7 +212,7 @@ function EditorForm({
       <EditorHead editor={editor} isNew={isNew} onCancel={cancel} />
       <EditorFields
         editor={editor}
-        autoFocus={hasAutoFocus ? (isNew ? "symbol" : "name") : null}
+        autoFocus={isNew ? "symbol" : "name"}
       />
       <SaveButton editor={editor} isNew={isNew} />
     </View>

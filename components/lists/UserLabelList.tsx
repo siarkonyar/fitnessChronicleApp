@@ -4,6 +4,7 @@ import React from "react";
 import Card from "../Card";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
+import { EmptyList } from "../ui/EmptyList";
 import LabelList from "./LabelList";
 
 interface UserLabelListProps {
@@ -20,7 +21,19 @@ export default function UserLabelList({ keepInView }: UserLabelListProps) {
         <ThemedText type="label">LABELS</ThemedText>
         <ThemedText type="subtitle">Your Label Collection</ThemedText>
       </ThemedView>
-      <LabelList editing={editing} onCard keepInView={keepInView} />
+      <LabelList
+        editing={editing}
+        onCard
+        keepInView={keepInView}
+        addControl="button"
+        emptyState={
+          <EmptyList
+            icon="tag"
+            title="No labels yet"
+            hint="Add a label to organize your training days."
+          />
+        }
+      />
     </Card>
   );
 }

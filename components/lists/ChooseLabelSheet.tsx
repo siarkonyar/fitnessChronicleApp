@@ -37,7 +37,7 @@ export default function ChooseLabelSheet({
   isSaving = false,
   onChoose,
 }: ChooseLabelSheetProps) {
-  const editing = useLabelEditing();
+  const editing = useLabelEditing({ opensWhenEmpty: true });
   // Only follows the cache: the list loads the labels once the sheet opens.
   const { data: labels } = useQuery({ ...labelsQuery(), enabled: false });
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -72,7 +72,7 @@ export default function ChooseLabelSheet({
         chosenId={chosenId}
         isSaving={isSaving}
         onChoose={onChoose}
-        hasAddRow={!isPinned}
+        addControl={isPinned ? "none" : "row"}
         keepInView={keep}
         onAdded={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
       />

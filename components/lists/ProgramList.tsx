@@ -2,11 +2,9 @@ import Card from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import ProgramCard from "@/components/cards/ProgramCard";
-import { Feather } from "@/components/ui/Icons";
+import { EmptyList } from "@/components/ui/EmptyList";
 import { SkeletonScope } from "@/components/ui/SkeletonScope";
-import { Colors } from "@/constants/Colors";
 import { SAMPLE_PROGRAMS } from "@/constants/skeletonSamples";
-import { useColorScheme } from "@/hooks/useColorScheme";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
 import { programsQuery } from "@/lib/queries/program";
 import { useQuery } from "@tanstack/react-query";
@@ -16,29 +14,13 @@ import { View } from "react-native";
 import { Button } from "../Button";
 
 /** What an empty list says on a page. */
-function NoPrograms() {
-  const theme = useColorScheme() ?? "light";
-
-  return (
-    <ThemedView className="items-center py-8">
-      <Feather name="calendar" size={32} color={Colors[theme].mutedText} />
-      <ThemedText
-        className="text-center text-base font-semibold mt-4"
-        lightColor={Colors.light.mutedText}
-        darkColor={Colors.dark.mutedText}
-      >
-        No programs yet
-      </ThemedText>
-      <ThemedText
-        className="text-center mt-1"
-        lightColor={Colors.light.mutedText}
-        darkColor={Colors.dark.mutedText}
-      >
-        Create a program to start planning your training week.
-      </ThemedText>
-    </ThemedView>
-  );
-}
+const NO_PROGRAMS = (
+  <EmptyList
+    icon="calendar"
+    title="No programs yet"
+    hint="Create a program to start planning your training week."
+  />
+);
 
 export interface ProgramListProps {
   /**
@@ -61,7 +43,7 @@ export default function ProgramList({
   currentDay,
   onChoose,
   bare = false,
-  emptyState = <NoPrograms />,
+  emptyState = NO_PROGRAMS,
 }: ProgramListProps) {
   const { handleQueryError } = useServerErrorHandler();
   const { data, isLoading, error } = useQuery(programsQuery());
