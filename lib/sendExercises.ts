@@ -35,22 +35,41 @@ async function send(
   onTheirWay.add(id);
   try {
     await addExerciseLog(log, { id, loggedAt: new Date(loggedAt) });
-    await dropPendingExercise(uid, id);
+    // Left behind, it is sent again under the same id, which changes nothing.
+    await dropPendingExercise(uid, id).catch((error) => {
+      console.warn("Could not clear an exercise that is saved online:", error);
+    });
     onSent(log);
   } finally {
     onTheirWay.delete(id);
   }
 }
 
-/** Settles when the connection is lost, and can be told to stop waiting. */
-function connectionLoss(): { lost: Promise<void>; stop: () => void } {
-  let stop: () => void = () => undefined;
-  const lost = new Promise<void>((resolve) => {
-    stop = onlineManager.subscribe((isOnline) => {
-      if (!isOnline) resolve();
+/** How long to wait for an answer from Firestore. */
+const MAX_WAIT_MS = 15_000;
+
+/**
+ * Waits for a save, but not for ever: Firestore does not answer without a
+ * connection, also when the phone believes that it has one. The save goes on by
+ * itself, and the exercise stays on the phone until it is done.
+ */
+async function waitFor(sending: Promise<void>): Promise<SubmitResult> {
+  let stop = () => undefined as void;
+  const givenUp = new Promise<"pending">((resolve) => {
+    const timer = setTimeout(() => resolve("pending"), MAX_WAIT_MS);
+    const unsubscribe = onlineManager.subscribe((isOnline) => {
+      if (!isOnline) resolve("pending");
     });
+    stop = () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
   });
-  return { lost, stop };
+  try {
+    return await Promise.race([sending.then(() => "saved" as const), givenUp]);
+  } finally {
+    stop();
+  }
 }
 
 /**
@@ -71,20 +90,15 @@ export async function submitExercise(
     log,
   };
   await keepPendingExercise(uid, entry);
-  if (!onlineManager.isOnline()) return "pending";
+  // Another account may have signed in while the phone was storing it.
+  if (!onlineManager.isOnline() || !isSignedInAs(uid)) return "pending";
 
-  const { lost, stop } = connectionLoss();
   try {
-    // Firestore does not answer without a connection. It then goes on by
-    // itself once there is one again.
-    const sending = send(uid, entry, onSent).then(() => "saved" as const);
-    return await Promise.race([sending, lost.then(() => "pending" as const)]);
+    return await waitFor(send(uid, entry, onSent));
   } catch (error) {
     if (isConnectionError(error)) return "pending";
     await dropPendingExercise(uid, entry.id);
     throw error;
-  } finally {
-    stop();
   }
 }
 
@@ -98,7 +112,7 @@ export async function sendPendingExercises(
     if (!onlineManager.isOnline() || !isSignedInAs(uid)) return;
     if (onTheirWay.has(entry.id)) continue;
     try {
-      await send(uid, entry, onSent);
+      await waitFor(send(uid, entry, onSent));
     } catch (error) {
       // It stays on the phone and in sight, and is tried again later.
       console.warn("Could not send an exercise kept on the phone:", error);

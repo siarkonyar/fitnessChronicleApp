@@ -4,6 +4,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/context/AuthContext";
+import { clearStorageOfDeletedAccount } from "@/lib/pendingExercises";
 import { logEvent } from "@/lib/analytics/client";
 import {
   APPLE_PROVIDER_ID,
@@ -11,7 +12,6 @@ import {
 } from "@/lib/firebase/credentials";
 import { isSignInCancellation } from "@/lib/firebase/signInCancellation";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import * as Updates from "expo-updates";
@@ -87,7 +87,7 @@ export default function Index() {
               queryClient.clear();
 
               await deleteAccount();
-              await AsyncStorage.clear();
+              await clearStorageOfDeletedAccount(user?.uid);
 
               // Reload the app
               if (Updates.reloadAsync) {

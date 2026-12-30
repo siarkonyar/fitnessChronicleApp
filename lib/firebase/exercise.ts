@@ -5,7 +5,6 @@ import {
 } from "@/types/types";
 import { getAuth } from "@react-native-firebase/auth";
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -69,11 +68,18 @@ export const addExerciseLog = async (
   const exerciseName = exerciseLog.activity;
 
   const userRef = userDocument(userId);
+  const namesRef = exerciseNames(userId);
   const userDoc = await getDoc(userRef);
-
+  const sameName: QueryResult = await getDocs(
+    query(namesRef, where("name", "==", exerciseName), limit(1)),
+  );
   const { streakWeeks = 0, lastLoggedWeek = "" } = userDoc.data() ?? {};
 
-  await setDoc(fitnessLog(userId, id), {
+  // All or nothing. If the log were saved and the rest refused, the user would
+  // be told it failed, and would log it a second time.
+  const batch = writeBatch(getFirestore());
+
+  batch.set(fitnessLog(userId, id), {
     ...exerciseLog,
     createdAt: serverTimestamp(),
   });
@@ -81,36 +87,26 @@ export const addExerciseLog = async (
   // The week of logging counts. A log that was kept on the phone may come after
   // one of a later week, which has already moved the streak on.
   const currentWeek = getISOWeek(loggedAt);
-
   if (lastLoggedWeek < currentWeek) {
     const prevWeek = getPreviousWeek(currentWeek);
-    const newStreak = lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1;
-
-    await setDoc(
+    batch.set(
       userRef,
-      { streakWeeks: newStreak, lastLoggedWeek: currentWeek },
+      {
+        streakWeeks: lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1,
+        lastLoggedWeek: currentWeek,
+      },
       { merge: true },
     );
   }
 
-  const namesRef = exerciseNames(userId);
-
-  const snapshot: QueryResult = await getDocs(
-    query(namesRef, where("name", "==", exerciseName), limit(1)),
-  );
-
-  if (!snapshot.empty) {
-    // Already exists
-    console.log("Exercise name already exists");
-  } else {
-    // Add new exercise name
-    await addDoc(namesRef, {
+  if (sameName.empty) {
+    batch.set(doc(namesRef), {
       name: exerciseName,
       createdAt: serverTimestamp(),
     });
-    console.log("Exercise name added successfully");
   }
 
+  await batch.commit();
   return id;
 };
 
