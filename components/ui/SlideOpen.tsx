@@ -16,8 +16,11 @@ const UNMOUNT_DELAY_MS = SLIDE_MS + 80;
 const OPEN = 1;
 const CLOSED = 0;
 
-/** The standard "ease" curve. */
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+/** The standard "ease" curve, also for what turns or fades along with it. */
+export const SLIDE_TIMING = {
+  duration: SLIDE_MS,
+  easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+};
 
 export interface SlideOpenProps {
   open: boolean;
@@ -67,9 +70,7 @@ export function SlideOpen({
   const progress = useSharedValue(open && !appear ? OPEN : CLOSED);
 
   useEffect(() => {
-    progress.set(
-      withTiming(open ? OPEN : CLOSED, { duration: SLIDE_MS, easing: EASE }),
-    );
+    progress.set(withTiming(open ? OPEN : CLOSED, SLIDE_TIMING));
   }, [open, progress]);
 
   // Fully open, the panel follows its content's own height, so content that

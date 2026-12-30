@@ -11,12 +11,9 @@ import { useInsideBottomSheet } from "@/context/InsideBottomSheetContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { useLabelEditor } from "@/hooks/useLabelEditor";
 import type { SavedLabel } from "@/hooks/useLabelRows";
-import React, { useEffect, useEffectEvent, useRef, useState } from "react";
-import {
-  View,
-  type TextInputProps,
-  type ViewInstance,
-} from "react-native";
+import { useOpenView, type OpenViewHandler } from "@/hooks/useOpenView";
+import React, { useState } from "react";
+import { View, type TextInputProps } from "react-native";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -165,27 +162,13 @@ export interface LabelEditorProps {
    * The editor opened. The view is all of it, at its full height from the
    * start. The function returned is called when it closes.
    */
-  onOpen?: (view: ViewInstance) => (() => void) | undefined;
+  onOpen?: OpenViewHandler;
   onType?: () => void;
   onBusyChange: (editorId: string, isBusy: boolean) => void;
   /** Saved or deleted, before onClose. */
   onDone?: () => void;
   /** Cancelled, saved or deleted. */
   onClose: () => void;
-}
-
-/** Tells the list where the editor is, for as long as it is open. */
-function useOpenView(isOpen: boolean, onOpen: LabelEditorProps["onOpen"]) {
-  const view = useRef<ViewInstance>(null);
-  const handleOpen = useEffectEvent(() =>
-    view.current ? onOpen?.(view.current) : undefined,
-  );
-
-  useEffect(() => {
-    if (isOpen) return handleOpen();
-  }, [isOpen]);
-
-  return view;
 }
 
 function EditorForm({
