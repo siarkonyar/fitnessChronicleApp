@@ -119,7 +119,7 @@ describe("reading workouts back", () => {
     }
     await addExerciseLog(makeLog({ activity: "row" }));
 
-    const latest = await getLatestExercisesByName("deadlift");
+    const latest = await getLatestExercisesByName(["deadlift"]);
 
     expect(latest.map((log) => log.notes)).toEqual(["session 5", "session 4", "session 3", "session 2"]);
   });

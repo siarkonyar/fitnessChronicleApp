@@ -22,6 +22,7 @@ import {
   writeBatch,
 } from "@react-native-firebase/firestore";
 import { z } from "zod";
+import { isSameExerciseName } from "../exerciseNames";
 import { getISOWeek, getPreviousWeek } from "../dateUtils";
 import type { QueryResult } from "./firestoreTypes";
 
@@ -250,15 +251,26 @@ export const getAllExerciseNames = async () => {
   return names;
 };
 
-/** The newest logs of one exercise, up to maxCount of them. */
-export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
+/** Firestore's limit for the values of one "in" filter. */
+const MAX_IN_VALUES = 30;
+
+/**
+ * The newest logs of one exercise, up to maxCount of them.
+ *
+ * @param names Every form in which its name may be stored: Firestore compares
+ * capital letters, and old versions saved the name as it was typed.
+ */
+export const getLatestExercisesByName = async (
+  names: readonly string[],
+  maxCount = 4,
+) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
   const orderedSnapshot: QueryResult = await getDocs(
     query(
       fitnessLogs(userId),
-      where("activity", "==", name),
+      where("activity", "in", names.slice(0, MAX_IN_VALUES)),
       orderBy("createdAt", "desc"),
       limit(maxCount),
     ),
@@ -282,18 +294,19 @@ export const getLatestExercisesByName = async (name: string, maxCount = 4) => {
  * Forgets a remembered exercise name, so it stops being suggested.
  *
  * Deletes by the name itself, not a document id: the suggestion list only
- * knows the text. Every duplicate of that exact name goes, and past logs of
- * the exercise are left alone.
+ * knows the text. Every stored form of that name goes, whatever its capital
+ * letters, and past logs of the exercise are left alone.
  */
 export const deleteExerciseName = async (name: string) => {
   const userId = GetCurrentUserId();
   if (!userId) throw new Error("User not authenticated");
 
-  const snapshot: QueryResult = await getDocs(
-    query(exerciseNames(userId), where("name", "==", name)),
+  const snapshot: QueryResult = await getDocs(exerciseNames(userId));
+  const forms = snapshot.docs.filter((entry) =>
+    isSameExerciseName(String(entry.data().name), name),
   );
 
-  if (snapshot.empty) {
+  if (forms.length === 0) {
     throw new Error("Exercise name not found.");
   }
 
@@ -301,7 +314,7 @@ export const deleteExerciseName = async (name: string) => {
 
   const deletedNames: string[] = [];
 
-  snapshot.docs.forEach((entry) => {
+  forms.forEach((entry) => {
     batch.delete(entry.ref);
     deletedNames.push(entry.data().name as string);
   });
