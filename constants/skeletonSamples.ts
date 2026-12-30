@@ -1,4 +1,3 @@
-import type { OfflineExercise } from "@/lib/offlineStorage";
 import type { PlanSummary } from "@/lib/planSummary";
 import type {
   ExerciseLogWithIdSchema,
@@ -36,15 +35,6 @@ export const SAMPLE_EXERCISE_LOGS: z.infer<typeof ExerciseLogWithIdSchema>[] = [
     sets: [...SAMPLE_SETS],
   },
 ];
-
-export const SAMPLE_OFFLINE_EXERCISES: OfflineExercise[] =
-  SAMPLE_EXERCISE_LOGS.map(({ id, date, activity }) => ({
-    id,
-    date,
-    activity,
-    sets: [...SAMPLE_SETS],
-    timestamp: `${SAMPLE_DATE}T00:00:00.000Z`,
-  }));
 
 /** Rows of the exercise form, which keeps sets in its own shape. */
 export const SAMPLE_FORM_SETS = SAMPLE_SETS.map(({ setType, value }, id) => ({

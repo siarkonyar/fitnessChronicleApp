@@ -6,7 +6,7 @@ Reviewed on 2026-10-05 against branch `test/cover`. Scope: app data/business log
 
 The app's data-layer coverage was already broad. The main gaps were server success paths, asynchronous identity changes, multi-write failures, and sequences of subscription events. This audit added executable checks for those gaps and repaired seven production defects. The test infrastructure now matches the installed Expo SDK and preserves Firestore read-time snapshots.
 
-The suites provide a strong foundation, but a green run does **not** mean every edge case is resolved: three tests currently assert still-broken offline behavior using `test.failing`. Both data-consistency regressions discovered in this audit have since been repaired.
+The suites provide a strong foundation, but a green run does **not** mean every edge case is resolved: two tests currently assert still-broken offline behavior using `test.failing`. Both data-consistency regressions discovered in this audit have since been repaired.
 
 ## Original audit results
 
@@ -63,7 +63,6 @@ After both consistency repairs, the app unit suite passes **685 tests / 34 suite
 
 | Priority | Reproduced condition | Test | Required direction |
 | --- | --- | --- | --- |
-| Medium, previously deferred | Overlapping offline saves lose one exercise | `lib/__tests__/offlineStorage.test.ts` | Serialize read-modify-write storage operations before enabling offline mode |
 | Low, previously deferred | `firestore/unavailable` is not recognized as the offline network error | `hooks/__tests__/useServerErrorHandler.test.tsx` | Normalize the native SDK's namespaced codes |
 | Low, previously deferred | Opening the app with no signal reports an offline transition | `context/__tests__/ConnectivityContext.test.tsx` | Distinguish initial network state from entering offline mode |
 

@@ -9,14 +9,12 @@ import {
   getExerciseLogsByDateRange,
   getExerciseLogsByMonth,
   getLatestExercisesByName,
-  syncOfflineExercises,
 } from "../exercise";
 import { getISOWeek } from "../../dateUtils";
 import { kgSet, makeLog } from "./fixtures";
 import {
   FakeTimestamp,
   TEST_UID,
-  committedBatchSizes,
   listPaths,
   readDoc,
   resetFirestore,
@@ -568,71 +566,5 @@ describe("deleteExerciseName", () => {
 
     await expect(deleteExerciseName("squat")).rejects.toThrow("Exercise name not found.");
     expect(listPaths(["users", "other"])).toHaveLength(1);
-  });
-});
-
-describe("syncOfflineExercises", () => {
-  test("does nothing for an empty queue", async () => {
-    await syncOfflineExercises([]);
-
-    expect(listPaths()).toEqual([]);
-  });
-
-  test("uploads every queued log in one batch and updates the streak", async () => {
-    await syncOfflineExercises([
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "row" }),
-      makeLog({ activity: "squat", date: "2026-06-09" }),
-    ]);
-
-    expect(userLogs()).toHaveLength(3);
-    expect(readDoc(USER)).toEqual({ streakWeeks: 1, lastLoggedWeek: THIS_WEEK });
-  });
-
-  test("remembers each new name once, even when queued several times", async () => {
-    seedDoc([...USER, "exerciseNames", "existing"], { name: "row" });
-
-    await syncOfflineExercises([
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "squat" }),
-      makeLog({ activity: "row" }),
-    ]);
-
-    const names = userNames().map((path) => readDoc(path.split("/"))?.name).sort();
-    expect(names).toEqual(["row", "squat"]);
-  });
-
-  test("refuses a second sync within ten seconds of the last log", async () => {
-    seedDoc(logPath("recent"), { ...makeLog(), createdAt: new Date(NOW.getTime() - 9_999) });
-
-    await expect(syncOfflineExercises([makeLog()])).rejects.toThrow(
-      "Last offline log made less then 10 seconds ago.",
-    );
-    expect(userLogs()).toEqual(["users/test-user/fitnessLogs/recent"]);
-  });
-
-  test("allows a sync exactly ten seconds after the last log", async () => {
-    seedDoc(logPath("recent"), { ...makeLog(), createdAt: new Date(NOW.getTime() - 10_000) });
-
-    await syncOfflineExercises([makeLog()]);
-
-    expect(userLogs()).toHaveLength(2);
-  });
-
-  test("rolls back the whole queue when one queued log is invalid", async () => {
-    await expect(
-      syncOfflineExercises([makeLog(), makeLog({ notes: undefined })]),
-    ).rejects.toThrow("Unsupported field value: undefined");
-
-    expect(userLogs()).toEqual([]);
-  });
-
-  test("syncs a long queue in a single commit", async () => {
-    // Firestore dropped its 500-writes-per-commit limit in March 2023; only
-    // the 10 MiB request size still bounds one batch.
-    await syncOfflineExercises(Array.from({ length: 501 }, () => makeLog()));
-
-    expect(userLogs()).toHaveLength(501);
-    expect(committedBatchSizes()[0]).toBe(501);
   });
 });

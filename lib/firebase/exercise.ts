@@ -15,7 +15,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -340,80 +339,4 @@ export const deleteExerciseName = async (name: string) => {
     deletedNames,
     message: "Exercise name deleted successfully!",
   };
-};
-
-export const syncOfflineExercises = async (exerciseLogs: ExerciseLog[]) => {
-  const userId = GetCurrentUserId();
-  if (!userId) throw new Error("User not authenticated");
-  if (exerciseLogs.length === 0) return;
-
-  const orderedSnapshot: QueryResult = await getDocs(
-    query(fitnessLogs(userId), orderBy("createdAt", "desc"), limit(1)),
-  );
-
-  const lastExercise = readDocuments(
-    ExerciseLogWithIdSchema,
-    orderedSnapshot.docs,
-    "fitnessLogs",
-  );
-
-  if (
-    lastExercise.length > 0 &&
-    lastExercise[0].createdAt &&
-    new Date().getTime() - lastExercise[0].createdAt.getTime() < 10000
-  ) {
-    throw new Error("Last offline log made less then 10 seconds ago.");
-  }
-
-  const batch = writeBatch(getFirestore());
-  const exerciseNamesToAdd = new Set<string>();
-
-  for (const exerciseLog of exerciseLogs) {
-    batch.set(doc(fitnessLogs(userId)), {
-      ...exerciseLog,
-      createdAt: serverTimestamp(),
-    });
-
-    exerciseNamesToAdd.add(exerciseLog.activity);
-  }
-
-  await batch.commit();
-
-  const userRef = userDocument(userId);
-  const userDoc = await getDoc(userRef);
-
-  const { streakWeeks = 0, lastLoggedWeek = "" } = userDoc.data() ?? {};
-
-  const currentWeek = getISOWeek(new Date());
-
-  if (lastLoggedWeek !== currentWeek) {
-    const prevWeek = getPreviousWeek(currentWeek);
-    const newStreak = lastLoggedWeek === prevWeek ? streakWeeks + 1 : 1;
-
-    await setDoc(
-      userRef,
-      { streakWeeks: newStreak, lastLoggedWeek: currentWeek },
-      { merge: true },
-    );
-  }
-
-  // Handle exercise names
-  const namesRef = exerciseNames(userId);
-
-  const namesBatch = writeBatch(getFirestore());
-
-  for (const exerciseName of exerciseNamesToAdd) {
-    const snapshot: QueryResult = await getDocs(
-      query(namesRef, where("name", "==", exerciseName), limit(1)),
-    );
-
-    if (snapshot.empty) {
-      namesBatch.set(doc(namesRef), {
-        name: exerciseName,
-        createdAt: serverTimestamp(),
-      });
-    }
-  }
-
-  await namesBatch.commit();
 };

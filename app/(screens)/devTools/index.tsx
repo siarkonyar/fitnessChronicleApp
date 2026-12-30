@@ -64,12 +64,6 @@ const DEV_SCREENS: readonly DevScreen[] = [
     open: () => router.replace("/"),
   },
   {
-    title: "Offline Home",
-    description: "The real screen. Logs go to the offline queue.",
-    icon: "cloud-off",
-    open: () => router.push("/offline"),
-  },
-  {
     title: "Screenshot Share Bubble",
     description: "Opens Home. Needs a log today and its share button in view.",
     icon: "chat-bubble-outline",

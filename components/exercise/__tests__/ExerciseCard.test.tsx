@@ -22,7 +22,6 @@ import React from "react";
 import { Alert, type AlertButton } from "react-native";
 
 const mockDeleteLog = jest.fn();
-const mockDeleteOffline = jest.fn();
 const mockLogEvent = jest.fn();
 const mockHandleMutationError = jest.fn();
 let mockScheme: "light" | "dark" = "light";
@@ -33,9 +32,6 @@ jest.mock("@/hooks/useColorScheme", () => ({
 
 jest.mock("@/lib/firebase/exercise", () => ({
   deleteExerciseLog: (id: string) => mockDeleteLog(id),
-}));
-jest.mock("@/lib/offlineStorage", () => ({
-  deleteOfflineExercise: (id: string) => mockDeleteOffline(id),
 }));
 jest.mock("@/lib/analytics/client", () => ({
   logEvent: (...args: unknown[]) => mockLogEvent(...args),
@@ -82,7 +78,6 @@ const alertButtons = () => alert.mock.calls[0][2] as AlertButton[];
 
 beforeEach(() => {
   mockDeleteLog.mockResolvedValue(undefined);
-  mockDeleteOffline.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -268,18 +263,6 @@ test("keeps the log when the alert is cancelled", async () => {
   await act(async () => alertButtons()[0].onPress?.());
 
   expect(isPageCovered()).toBe(false);
-  expect(mockDeleteLog).not.toHaveBeenCalled();
-});
-
-test("deletes an offline log from the device and tells the list", async () => {
-  const offline = jest.fn();
-  await show({ deletable: true, offline });
-
-  await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
-  await act(async () => alertButtons()[1].onPress?.());
-
-  expect(mockDeleteOffline).toHaveBeenCalledWith("log-1");
-  expect(offline).toHaveBeenCalledTimes(1);
   expect(mockDeleteLog).not.toHaveBeenCalled();
 });
 

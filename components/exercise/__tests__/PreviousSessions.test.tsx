@@ -31,7 +31,6 @@ jest.mock("@react-native-firebase/firestore", () => ({
   Timestamp: class {},
 }));
 jest.mock("@/lib/analytics/client", () => ({ logEvent: jest.fn() }));
-jest.mock("@/lib/offlineStorage", () => ({}));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@expo/vector-icons", () => ({
   Feather: () => null,

@@ -189,8 +189,8 @@ export function useChatBox() {
         return;
       }
 
-      // Offline gets its own alert with a "Go to Offline Page" action — the banner
-      // would be a weaker duplicate. Only speak up when nothing else did.
+      // Offline gets its own alert — the banner would be a weaker duplicate.
+      // Only speak up when nothing else did.
       const wasHandled = handleMutationError(error);
       if (!wasHandled) {
         setSendError({ message: GENERIC_ERROR_MESSAGE, isQuota: false });

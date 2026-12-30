@@ -36,7 +36,6 @@ afterEach(() => {
 test.each([
   ["Onboarding", { pathname: "/(screens)/onboarding", params: { preview: "true" } }],
   ["Sign In", { pathname: "/signin", params: { preview: "true" } }],
-  ["Offline Home", "/offline"],
 ])("opens %s", async (title, href) => {
   await render(<DevTools />);
 

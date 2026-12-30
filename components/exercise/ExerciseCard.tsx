@@ -24,8 +24,6 @@ export interface ExerciseCardProps {
   onCopy?: () => void;
   editable?: boolean;
   deletable?: boolean;
-  /** Set for a log saved on the device; called after it is deleted. */
-  offline?: () => void;
 }
 
 /** One logged or planned exercise with its sets. */
@@ -35,11 +33,10 @@ export default function ExerciseCard({
   onCopy,
   editable,
   deletable,
-  offline,
 }: ExerciseCardProps) {
   const theme = useColorScheme() ?? "light";
   const isSkeleton = useIsSkeleton();
-  const handleDeletion = useExerciseDeletion(exercise, offline);
+  const handleDeletion = useExerciseDeletion(exercise);
   const palette = Colors[theme];
   const line = useHairlineColor();
   const hasButtons = Boolean(editable || deletable);

@@ -158,7 +158,6 @@ function AppSetup() {
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="(screens)" />
-          <Stack.Screen name="offline" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />
       </Stack>

@@ -186,7 +186,7 @@ AuthProvider                 ← Firebase auth state + signOut/deleteAccount
     PersistQueryClientProvider ← TanStack Query cache, persisted to AsyncStorage
       BottomSheetModalProvider ← @gorhom/bottom-sheet portal host
         ThemeProvider         ← Navigation light/dark theme inside AppSetup
-          Stack.Protected     ← Guards (tabs), (screens), offline behind isAuthenticated
+          Stack.Protected     ← Guards (tabs), (screens) behind isAuthenticated
 ```
 
 `AccountQueryProvider` waits for auth initialization and keys the query-provider subtree by Firebase UID. `lib/queryCache.ts` creates separate QueryClient instances and persisted keys for each UID (including signed-out state) and backend. Never restore an unscoped cache into a signed-in session; old in-flight requests must stay attached to their old client.
@@ -218,7 +218,6 @@ The tab bar is Expo Router's `NativeTabs`: Liquid Glass on iOS 26, the Material 
 | `(screens)/settings/` | Plan/AI usage card, profile, analytics consent, measurement and rep preferences |
 | `(screens)/deleteAccount/` | Account deletion flow |
 | `(screens)/devTools/` | Development builds only: opens the screens users see once or rarely |
-| `offline/` | Offline home screen + offline `logExercise`, queued via AsyncStorage |
 
 ### Startup splash
 
@@ -231,7 +230,7 @@ The native splash covers the app until the first screen is drawn, so startup nev
 
 Settings shows a Developer Tools row in development builds (`__DEV__`). It lists every screen that is hard to reach on demand.
 
-- **Whenever you add a screen, modal, or prompt that users see only once or only in some situations** (onboarding, a tutorial, a what's-new page, a permission or consent prompt, an error or offline screen), add a button for it to `DEV_SCREENS` in `app/(screens)/devTools/index.tsx` in the same change. Remove the button when the screen is removed.
+- **Whenever you add a screen, modal, or prompt that users see only once or only in some situations** (onboarding, a tutorial, a what's-new page, a permission or consent prompt, an error screen), add a button for it to `DEV_SCREENS` in `app/(screens)/devTools/index.tsx` in the same change. Remove the button when the screen is removed.
 - If the screen saves data, records that it was seen, or redirects, give it a preview mode: open it with `DEV_PREVIEW_PARAMS`, check `useIsDevPreview()` in the screen, and skip those effects. Show `ClosePreviewButton` if it has no way back.
 - Keep all of this behind `__DEV__`, including the route itself, because Expo Router registers every file in `app/`.
 
@@ -241,7 +240,7 @@ Client data helpers live in `lib/firebase/`; auth state is managed in `context/A
 
 | File | Subcollection | Responsibility |
 |---|---|---|
-| `exercise.ts` | `fitnessLogs`, `exerciseNames` | CRUD for exercise logs; streak tracking on add; `syncOfflineExercises()`. `addExerciseLog` writes the log, streak, and name in one batch |
+| `exercise.ts` | `fitnessLogs`, `exerciseNames` | CRUD for exercise logs; streak tracking on add. `addExerciseLog` writes the log, streak, and name in one batch |
 | `label.ts` | `labels`, `dayAssignments` | Workout day labels (e.g. Push/Pull/Legs) and date assignments |
 | `program.ts` | `programs` | Workout program templates |
 | `streaks.ts` | `users` root doc | Weekly streak read/write helpers |
@@ -313,9 +312,9 @@ Collection starts off in `firebase.json` (Android) and `app.config.js` (iOS), th
 
 ### Offline support
 
-`ConnectivityContext` monitors network state via NetInfo. `hooks/useServerErrorHandler.ts` offers navigation to `offline/` after network failures while offline; the splash's automatic offline redirect is currently commented out. Offline screens (home + `logExercise` only) persist exercises via AsyncStorage in `lib/offlineStorage.ts`. Exercises logged in the normal log page do not use that queue. `lib/sendExercises.ts` keeps each one on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
+`ConnectivityContext` monitors network state via NetInfo. There is no separate offline page: `hooks/useServerErrorHandler.ts` only shows an alert after network failures while offline. The normal log page works offline. `lib/sendExercises.ts` keeps each exercise on the phone first (`lib/pendingExercises.ts`, per account), then sends it under a fixed ID, so sending it twice saves it once. `useSendPendingExercises` in the root layout sends what is left on start, on return to the app, and on reconnect; Home and Calendar show it as not saved online yet. Signing out keeps these entries. Any code that clears AsyncStorage must keep them too (`isPendingExercisesKey`). After a log is saved, call `invalidateAfterLogging`.
 
-The separate offline screens are not connected to this: `syncOfflineExercises()` exists in `lib/firebase/exercise.ts`, but currently has no caller; automatic queue syncing on reconnect is not wired up. TanStack Query refetching on reconnect does not flush this separate queue.
+`loadPendingExercises` also moves logs that the removed offline page left under the `offlineExercises` key into this outbox. Keep that until no old installs remain. `lib/offlineStorage.ts` now holds only device preferences.
 
 ### Reuse the installed app
 
@@ -371,7 +370,7 @@ Use these shared parts for new screens instead of building their look again:
 - **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
 - **Buttons:** `IconButton` for edit, delete, cancel, save, copy and select: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
 - **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module. `package.json` keeps `@expo/ui` out of Android builds.
-- **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules. Only the offline log page still uses `AddSetCard` and `MeasurementToggle`.
+- **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules.
 
 - **Refresh and leaving:** use `useRefresh` for pull to refresh and `useConfirmLeave` for a form with unsaved input.
 - **Number fields:** pass `NUMBER_RETURN_KEY` as `returnKeyType`. A named key adds a bar on iOS that takes taps meant for the page.
