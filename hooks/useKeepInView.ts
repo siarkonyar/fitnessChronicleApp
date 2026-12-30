@@ -12,6 +12,8 @@ import {
 const REST_MS = 50;
 
 export interface KeepInViewOptions {
+  /** How much of the page's start is covered, such as by a glass header. */
+  topInset?: number;
   /** How much of the page's end is covered, such as by the tab bar. */
   bottomInset?: number;
   /** The keyboard covers the page. A sheet gets smaller instead. */
@@ -39,7 +41,7 @@ async function measureOffset(
   panel: ViewInstance,
   page: ScrollViewInstance,
   content: Pick<ViewInstance, "measureInWindow">,
-  { bottomInset = 0, isKeyboardOver = false }: KeepInViewOptions,
+  { topInset = 0, bottomInset = 0, isKeyboardOver = false }: KeepInViewOptions,
 ) {
   const [panelFrame, pageFrame, contentFrame] = await Promise.all(
     [panel, page, content].map(frameOf),
@@ -52,7 +54,8 @@ async function measureOffset(
     top: panelFrame.y - contentFrame.y,
     height: panelFrame.height,
     offset: pageFrame.y - contentFrame.y,
-    visible: pageFrame.height - Math.max(bottomInset, covered),
+    covered: topInset,
+    visible: pageFrame.height - topInset - Math.max(bottomInset, covered),
   });
 }
 

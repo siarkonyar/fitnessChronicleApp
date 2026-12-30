@@ -5,8 +5,11 @@ interface PanelInScroll {
   /** Where the panel starts in the content, and how high it is. */
   top: number;
   height: number;
-  /** How far the content is scrolled, and how much of it can be seen. */
+  /** How far the content is scrolled. */
   offset: number;
+  /** How much of the page's start is behind a header. */
+  covered?: number;
+  /** How much of the content can be seen, below that header. */
   visible: number;
 }
 
@@ -18,13 +21,17 @@ export function offsetToShow({
   top,
   height,
   offset,
+  covered = 0,
   visible,
 }: PanelInScroll): number | null {
   const start = Math.max(0, top - GAP);
   const end = top + height + GAP;
 
-  if (start < offset || end - start > visible) {
-    return start === offset ? null : start;
+  const viewStart = offset + covered;
+
+  if (start < viewStart || end - start > visible) {
+    const startOffset = Math.max(0, start - covered);
+    return startOffset === offset ? null : startOffset;
   }
-  return end > offset + visible ? end - visible : null;
+  return end > viewStart + visible ? end - covered - visible : null;
 }

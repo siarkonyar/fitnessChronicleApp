@@ -112,6 +112,40 @@ test("leaves room for what covers the end of the page without a keyboard", async
   expect(scrollTo).toHaveBeenCalledWith({ y: 228, animated: true });
 });
 
+test("treats the part behind a header as covered", async () => {
+  // 500 below the start of the page's view, once it is scrolled by 450.
+  const scrolled = 450;
+  const panel = at(PAGE_TOP + 500 - scrolled, 240);
+  const scrolledPage = {
+    current: {
+      ...page.current,
+      getInnerViewRef: () => at(PAGE_TOP - scrolled, 2000),
+    } as unknown as ScrollViewInstance,
+  };
+  const { result } = await renderHook(() =>
+    useKeepInView(scrolledPage, { topInset: 110 }),
+  );
+  result.current.keep(panel, { now: true });
+
+  await wait(400);
+
+  // The panel starts 8 below the header, not behind it.
+  expect(scrollTo).toHaveBeenCalledWith({ y: 382, animated: true });
+});
+
+test("fits a panel between a header and the keyboard", async () => {
+  jest
+    .spyOn(Keyboard, "metrics")
+    .mockReturnValue({ screenX: 0, screenY: 550, width: 390, height: 236 });
+  const { result } = await setUp({ isKeyboardOver: true, topInset: 110 });
+  result.current.keep(PANEL, { now: true });
+
+  await wait(400);
+
+  // The end of the panel, 748, comes to the keyboard's edge, 450 down the page.
+  expect(scrollTo).toHaveBeenCalledWith({ y: 298, animated: true });
+});
+
 test("scrolls once a shrinking page has come to rest", async () => {
   const { result } = await setUp();
   result.current.onLayout(layout(PAGE_HEIGHT));

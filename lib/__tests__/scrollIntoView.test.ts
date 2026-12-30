@@ -16,3 +16,21 @@ test.each([
 test("does not scroll past the start of the content", () => {
   expect(offsetToShow({ top: 4, height: 240, offset: 50, visible: 400 })).toBe(0);
 });
+
+/** A header covers the first 100 of the page, so 300 of 400 can be seen. */
+const BEHIND_A_HEADER = { covered: 100, visible: 300 };
+
+test.each([
+  ["stays put while the panel is below the header", { offset: 390 }, null],
+  ["shows a panel that is behind the header", { offset: 420 }, 392],
+  ["shows the end of a panel below the view", { offset: 0 }, 348],
+])("with a header, %s", (_name, view, expected) => {
+  expect(offsetToShow({ ...PANEL, ...BEHIND_A_HEADER, ...view })).toBe(expected);
+});
+
+test("goes no further than the start of the content below a header", () => {
+  const panel = { top: 60, height: 100 };
+
+  expect(offsetToShow({ ...panel, ...BEHIND_A_HEADER, offset: 50 })).toBe(0);
+  expect(offsetToShow({ ...panel, ...BEHIND_A_HEADER, offset: 0 })).toBeNull();
+});
