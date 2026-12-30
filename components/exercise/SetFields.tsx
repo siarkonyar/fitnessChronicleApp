@@ -3,7 +3,7 @@ import HorizontalWheelPicker from "@/components/HorizontalWheelPicker";
 import { SkeletonText } from "@/components/ui/SkeletonText";
 import { useHairlineColor } from "@/components/ui/textTints";
 import { Colors } from "@/constants/Colors";
-import { REP_RANGE_OPTIONS } from "@/constants/RepRanges";
+import { repOptionsWith } from "@/constants/RepRanges";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import type { FormSet, RepType } from "@/hooks/useExerciseSets";
 import {
@@ -12,7 +12,7 @@ import {
   SET_UNITS,
   type Measure,
 } from "@/lib/setValues";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { View } from "react-native";
 
 const VALUE_LABELS: Record<Measure, string> = {
@@ -42,6 +42,13 @@ function RepRangeField({
 }) {
   const theme = useColorScheme() ?? "light";
   const line = useHairlineColor();
+  // Reps that are no range get a place of their own, and keep it once another
+  // is picked, so the wheel does not move under the finger.
+  const [initialReps] = useState(reps);
+  const options = useMemo(
+    () => repOptionsWith([initialReps, reps]),
+    [initialReps, reps],
+  );
 
   return (
     <View
@@ -61,7 +68,7 @@ function RepRangeField({
       <HorizontalWheelPicker
         accessibilityLabel="Reps"
         size={hasValueAbove ? "medium" : "large"}
-        items={REP_RANGE_OPTIONS}
+        items={options}
         value={reps}
         onChange={onChange}
       />

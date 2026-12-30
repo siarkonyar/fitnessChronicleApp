@@ -21,3 +21,20 @@ export const REP_RANGE_OPTIONS = [
   "15-20",
   "20+",
 ] as const;
+
+/**
+ * The options for a wheel that must also show these reps, such as an exact 12
+ * that was logged with Fixed Reps on. Each goes after the options that start
+ * at or below it.
+ */
+export function repOptionsWith(reps: readonly string[]): readonly string[] {
+  return reps.reduce<readonly string[]>((options, extra) => {
+    if (extra === "" || options.includes(extra)) return options;
+    const next = options.findIndex(
+      (option) => parseInt(option, 10) > parseInt(extra, 10),
+    );
+    return next === -1
+      ? [...options, extra]
+      : [...options.slice(0, next), extra, ...options.slice(next)];
+  }, REP_RANGE_OPTIONS);
+}
