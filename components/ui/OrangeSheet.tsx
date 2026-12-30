@@ -176,7 +176,10 @@ export function OrangeSheet({
       accessible={false}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      // Not what the window does, but what the sheet does: with "adjustResize"
+      // it waits for a smaller window. An edge-to-edge window keeps its size,
+      // so the keyboard would cover the sheet.
+      android_keyboardInputMode="adjustPan"
       {...sheetProps}
       maxDynamicContentSize={maxHeight}
       backgroundStyle={flatSheetSurfaceStyle(palette.highlight)}
