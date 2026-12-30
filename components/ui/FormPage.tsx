@@ -92,7 +92,8 @@ export default function FormPage({
       style={{ backgroundColor: Colors[theme].background }}
     >
       {/* iOS scrolls to the field by itself, below. Android needs a shorter
-          page for that. */}
+          page for that. A style, not flex-1: that class sets flexGrow, which
+          the "flex: 0" for the open keyboard would not undo. */}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior="height"
