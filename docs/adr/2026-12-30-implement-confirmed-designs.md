@@ -17,13 +17,14 @@ The designs are built from shared parts, which `AGENTS.md` describes. Where a de
 - **Alerts:** "Replace your sets?" and "Delete Day" stay, though not drawn, because they protect typed work.
 - **Followed program:** tapping it only closes the sheet. Choosing it again used to reset the user to day 1.
 - **Rest day:** the label and exercises stay in the open form, so the switch can be undone. The saved shape is still `{ isRestDay: true }`.
+- **Exercise names:** every form accepts 3 to 100 characters, the limits of the read schema. A name outside them was saved, and then made loading its whole day fail.
+- **Program notes:** Home shows the coach's notes, so editing an exercise keeps them although the form does not show them. A rename drops them, because they are about the old exercise.
 - **Glass header:** the insets are set by hand, because `scrollTo` ignores the automatic ones. The height is measured, because Android 14 scales large text less.
 
 ## Alternatives considered
 
 - Automatic insets and a calculated header height: rejected for the reasons above.
 - `textTransform` for exercise names: iOS then changes the stored text, so names get title case for display only.
-- Keeping `notes` when a program exercise is edited: left as before. They are shown nowhere and could be wrong after a rename.
 
 ## Changes
 
@@ -32,6 +33,5 @@ The designs are built from shared parts, which `AGENTS.md` describes. Where a de
 
 ## Consequences
 
-- Editing a program exercise still loses the coach's notes on it.
 - Android 11 and older get an almost opaque header without blur. The blur strength on newer versions is an estimate.
 - Nothing was checked on a device or simulator yet. `docs/userflow/` still shows the old screens.
