@@ -13,6 +13,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import React, { forwardRef } from "react";
 import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomSheetBlurBackdrop from "./ui/BottomSheetBlurBackdrop";
 
 /**
@@ -66,12 +67,15 @@ const ThemedBottomSheetModal = forwardRef<
 ) {
   const theme = useColorScheme() ?? "light";
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   return (
     <BottomSheetModal
       ref={ref}
       index={index}
       snapPoints={snapPoints}
+      // A keyboard pushes the sheet up, but never under the status bar.
+      topInset={insets.top}
       maxDynamicContentSize={
         maxDynamicContentSize ?? height * SHEET_MAX_HEIGHT_RATIO
       }
