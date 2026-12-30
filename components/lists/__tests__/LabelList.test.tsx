@@ -63,7 +63,7 @@ async function show(props: Omit<LabelListProps, "editing"> = {}) {
   const invalidate = jest.spyOn(client, "invalidateQueries");
   await render(<List {...props} />, { wrapper: queryWrapper(client) });
   await pause();
-  return { invalidate };
+  return { invalidate, client };
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -80,7 +80,6 @@ beforeEach(() => {
   mockAddLabel.mockResolvedValue(undefined);
   mockEditLabel.mockImplementation((id, label) => Promise.resolve({ id, ...label }));
   mockDeleteLabel.mockImplementation((id) => Promise.resolve({ id }));
-  jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -234,6 +233,7 @@ test.each([
   ["Add label", mockAddLabel],
   ["Save label", mockEditLabel],
 ])("keeps what was typed when %s fails", async (save, request) => {
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
   request.mockRejectedValue(new Error("offline"));
   await show();
   await press(save === "Add label" ? save : "Edit Push");
@@ -288,6 +288,78 @@ test("starts with an open form without labels, and leaves the focus alone", asyn
   await press("Cancel");
   await isGone("Label name");
   expect(button("Add label")).toBeEnabled();
+});
+
+test("keeps what was typed without labels when the list then loads some", async () => {
+  mockGetAllLabels.mockResolvedValue([]);
+  const { client } = await show();
+  await type(nameField(), "Core");
+
+  mockGetAllLabels.mockResolvedValue([PUSH]);
+  await act(async () => client.invalidateQueries({ queryKey: ["labels"] }));
+  await pause();
+
+  expect(screen.getByText("Push")).toBeTruthy();
+  expect(nameField().props.value).toBe("Core");
+});
+
+test("closes the form nobody used when the list then loads labels", async () => {
+  mockGetAllLabels.mockResolvedValue([]);
+  const { client } = await show();
+
+  mockGetAllLabels.mockResolvedValue([PUSH]);
+  await act(async () => client.invalidateQueries({ queryKey: ["labels"] }));
+
+  await isGone("Label name");
+});
+
+test("keeps an open editor in view until it closes", async () => {
+  const stop = jest.fn();
+  const keepInView = jest.fn(() => stop);
+  await show({ keepInView });
+
+  await press("Edit Push");
+  expect(keepInView).toHaveBeenCalledTimes(1);
+  expect(keepInView).toHaveBeenCalledWith(expect.anything(), { now: true });
+  expect(stop).not.toHaveBeenCalled();
+
+  await press("Cancel");
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test("does not scroll to the form that is open from the start", async () => {
+  mockGetAllLabels.mockResolvedValue([]);
+  const keepInView = jest.fn(() => jest.fn());
+  await show({ keepInView });
+
+  expect(keepInView).toHaveBeenCalledTimes(1);
+  expect(keepInView).toHaveBeenCalledWith(expect.anything(), { now: false });
+});
+
+test("closes and replaces no editor while it is being saved", async () => {
+  let fail: (error: Error) => void = () => undefined;
+  mockEditLabel.mockReturnValue(
+    new Promise((_resolve, reject) => (fail = reject)),
+  );
+  jest.spyOn(console, "error").mockImplementation(() => undefined);
+  const onChoose = jest.fn();
+  await show({ onChoose });
+  await press("Edit Push");
+  await type(nameField(), "Chest");
+
+  await press("Save label");
+  await pause();
+
+  for (const name of ["Cancel", "Delete label", "Edit Pull", "Pull", "Add label"]) {
+    expect(button(name)).toBeDisabled();
+  }
+
+  await act(async () => fail(new Error("offline")));
+  await pause();
+  expect(nameField().props.value).toBe("Chest");
+  for (const name of ["Cancel", "Delete label", "Edit Pull", "Pull", "Add label"]) {
+    expect(button(name)).toBeEnabled();
+  }
 });
 
 test("offers only the add row when the labels cannot be read", async () => {

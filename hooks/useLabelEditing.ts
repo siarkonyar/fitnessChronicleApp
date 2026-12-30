@@ -9,8 +9,13 @@ export interface LabelEditing {
   isAdding: boolean;
   /** The form is open because there are no labels, not because of a tap. */
   isAutoOpened: boolean;
+  /** An editor is being saved or deleted, so it must stay as it is. */
+  isBusy: boolean;
+  setIsBusy: (isBusy: boolean) => void;
   openLabel: (id: string) => void;
   openNew: () => void;
+  /** The form for a new label is in use: labels that load leave it open. */
+  keepNew: () => void;
   /** Closes this label's editor, and leaves one opened since alone. */
   closeLabel: (id: string) => void;
   closeNew: () => void;
@@ -30,6 +35,7 @@ const CLOSED: EditingState = { openId: null, adding: false };
 /** Which editor of a label list is open: one label, the new one, or none. */
 export function useLabelEditing(): LabelEditing {
   const [state, setState] = useState(INITIAL);
+  const [isBusy, setIsBusy] = useState(false);
   // Only follows the cache. The list itself loads the labels, once shown.
   const { data: labels } = useQuery({ ...labelsQuery(), enabled: false });
 
@@ -43,10 +49,19 @@ export function useLabelEditing(): LabelEditing {
     openId: isOpenLabelThere ? state.openId : null,
     isAdding: state.adding === true || isAutoOpened,
     isAutoOpened,
+    isBusy,
+    setIsBusy,
     openLabel: (id) => setState({ openId: id, adding: false }),
     openNew: () => setState({ openId: null, adding: true }),
+    keepNew: () =>
+      setState((current) =>
+        current.adding === "auto" ? { ...current, adding: true } : current,
+      ),
     closeLabel: (id) => closeIf((current) => current.openId === id),
     closeNew: () => closeIf((current) => current.adding !== false),
-    reset: () => setState(INITIAL),
+    reset: () => {
+      setState(INITIAL);
+      setIsBusy(false);
+    },
   };
 }

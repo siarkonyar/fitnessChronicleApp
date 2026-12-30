@@ -1,3 +1,4 @@
+import type { KeepInView } from "@/hooks/useKeepInView";
 import { useLabelEditing } from "@/hooks/useLabelEditing";
 import React from "react";
 import Card from "../Card";
@@ -5,7 +6,12 @@ import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
 import LabelList from "./LabelList";
 
-export default function UserLabelList() {
+interface UserLabelListProps {
+  /** Scrolls the page to an editor that opens, from useKeepInView. */
+  keepInView: KeepInView["keep"];
+}
+
+export default function UserLabelList({ keepInView }: UserLabelListProps) {
   const editing = useLabelEditing();
 
   return (
@@ -14,7 +20,7 @@ export default function UserLabelList() {
         <ThemedText type="label">LABELS</ThemedText>
         <ThemedText type="subtitle">Your Label Collection</ThemedText>
       </ThemedView>
-      <LabelList editing={editing} onCard />
+      <LabelList editing={editing} onCard keepInView={keepInView} />
     </Card>
   );
 }

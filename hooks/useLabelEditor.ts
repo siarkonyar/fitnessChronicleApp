@@ -14,7 +14,7 @@ interface LabelValues {
 }
 
 /** Saves a new or changed label, and deletes one. */
-function useLabelMutations(id: string | undefined) {
+function useLabelMutations(id: string | undefined, onSettled: () => void) {
   const { handleMutationError } = useServerErrorHandler();
   const queryClient = useQueryClient();
 
@@ -41,6 +41,7 @@ function useLabelMutations(id: string | undefined) {
       if (id === undefined) logEvent("label_created", {});
       return refreshLabels();
     },
+    onSettled,
   });
 
   const deleteMutation = useMutation({
@@ -50,49 +51,59 @@ function useLabelMutations(id: string | undefined) {
       handleMutationError(error);
     },
     onSuccess: refreshLabels,
+    onSettled,
   });
 
   return { saveMutation, deleteMutation };
 }
 
-/**
- * The fields and actions of one label's editor.
- *
- * @param label The label to edit, or undefined for a new one.
- * @param onDone Called once the label is saved or deleted.
- */
-export function useLabelEditor(
-  label: SavedLabel | undefined,
-  onDone: () => void,
-) {
+interface LabelEditorOptions {
+  /** The label to edit, or undefined for a new one. */
+  label: SavedLabel | undefined;
+  /** Called when a field changes. */
+  onType?: () => void;
+  /** Called when saving or deleting starts, and when it ends either way. */
+  onBusyChange: (isBusy: boolean) => void;
+  /** Called once the label is saved or deleted. */
+  onDone: () => void;
+}
+
+/** The fields and actions of one label's editor. */
+export function useLabelEditor({
+  label,
+  onType,
+  onBusyChange,
+  onDone,
+}: LabelEditorOptions) {
   const [symbol, setSymbol] = useState(label?.label ?? "");
   const [name, setName] = useState(label?.description ?? "");
-  const { saveMutation, deleteMutation } = useLabelMutations(label?.id);
-  const isBusy = saveMutation.isPending || deleteMutation.isPending;
   // A second quick tap comes before the buttons are drawn as off.
   const isSending = useRef(false);
+  const { saveMutation, deleteMutation } = useLabelMutations(label?.id, () => {
+    isSending.current = false;
+    onBusyChange(false);
+  });
+  const isBusy = saveMutation.isPending || deleteMutation.isPending;
 
   const values = { label: symbol.trim(), description: name.trim() };
   const isFilled = values.label !== "" && values.description !== "";
 
-  const callbacks = {
-    onSuccess: onDone,
-    onSettled: () => {
-      isSending.current = false;
-    },
+  const start = () => {
+    isSending.current = true;
+    onBusyChange(true);
   };
 
   const save = () => {
     if (!isFilled || isSending.current) return;
-    isSending.current = true;
+    start();
     Keyboard.dismiss();
-    saveMutation.mutate(values, callbacks);
+    saveMutation.mutate(values, { onSuccess: onDone });
   };
 
   const remove = (id: string) => {
     if (isSending.current) return;
-    isSending.current = true;
-    deleteMutation.mutate(id, callbacks);
+    start();
+    deleteMutation.mutate(id, { onSuccess: onDone });
   };
 
   const confirmRemove = () => {
@@ -105,10 +116,15 @@ export function useLabelEditor(
 
   return {
     symbol,
-    typeSymbol: (text: string) =>
-      setSymbol((current) => pickSymbol(text, current)),
+    typeSymbol: (text: string) => {
+      setSymbol((current) => pickSymbol(text, current));
+      onType?.();
+    },
     name,
-    setName,
+    typeName: (text: string) => {
+      setName(text);
+      onType?.();
+    },
     canSave: isFilled && !isBusy,
     isBusy,
     save,

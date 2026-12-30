@@ -17,6 +17,8 @@ export interface LabelCardProps {
   isChosen?: boolean;
   /** The choice is being saved: no taps, and a spinner on the chosen row. */
   isSaving?: boolean;
+  /** No taps, because an editor of the list is being saved. */
+  disabled?: boolean;
   /** Sits on a card instead of the page or a sheet. */
   onCard?: boolean;
   /** Chooses the label. Without it the row is not a button. */
@@ -44,6 +46,7 @@ export default function LabelCard({
   label,
   isChosen = false,
   isSaving = false,
+  disabled = false,
   onCard = false,
   onPress,
   onEdit,
@@ -51,6 +54,7 @@ export default function LabelCard({
   const theme = useColorScheme() ?? "light";
   const isSkeleton = useIsSkeleton();
   const surface = useRowSurface(onCard);
+  const isOff = isSaving || disabled;
   const isMarked = isChosen && !isSkeleton;
 
   return (
@@ -69,7 +73,7 @@ export default function LabelCard({
             selected: isChosen,
             busy: isChosen && isSaving,
           }}
-          disabled={isSaving || isSkeleton}
+          disabled={isOff || isSkeleton}
           onPress={onPress}
           className={`${FACE_CLASS_NAME} active:opacity-70`}
         >
@@ -84,7 +88,7 @@ export default function LabelCard({
       <IconButton
         icon="edit"
         accessibilityLabel={`Edit ${label.description}`}
-        disabled={isSaving}
+        disabled={isOff}
         onPress={onEdit}
       />
     </View>
