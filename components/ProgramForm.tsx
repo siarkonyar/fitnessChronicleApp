@@ -42,19 +42,34 @@ function askToDeleteDay(onDelete: () => void) {
   ]);
 }
 
-/** Scrolls to the end once a new day has slid in. */
+/** The page has its new height once it has not changed for this long. */
+const REST_MS = 80;
+
+/** Scrolls to the end once a new day has slid in and the page is at rest. */
 function useScrollToNewDay(
   scrollRef: React.RefObject<ScrollViewInstance | null>,
 ) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dueAt = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  return () => {
+  /** Scrolls after this time, or later if it already waits longer. */
+  const scrollAfter = (delay: number) => {
+    const now = Date.now();
+    dueAt.current = Math.max(dueAt.current, now + delay);
     clearTimeout(timer.current);
-    timer.current = setTimeout(
-      () => scrollRef.current?.scrollToEnd({ animated: true }),
-      SLIDE_END_MS,
-    );
+    timer.current = setTimeout(() => {
+      dueAt.current = 0;
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, dueAt.current - now);
+  };
+
+  return {
+    scrollToNewDay: () => scrollAfter(SLIDE_END_MS),
+    /** The day may start to slide late, so its last step counts. */
+    handleContentSizeChange: () => {
+      if (dueAt.current > 0) scrollAfter(REST_MS);
+    },
   };
 }
 
@@ -102,7 +117,8 @@ export default function ProgramForm({
 }: ProgramFormProps) {
   const form = useProgramForm(initialName, initialDays);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const scrollToNewDay = useScrollToNewDay(scrollRef);
+  const { scrollToNewDay, handleContentSizeChange } =
+    useScrollToNewDay(scrollRef);
   // Two quick taps both arrive before isSaving can turn the button off.
   const isSubmitting = useRef(false);
   const [isNameMissing, setIsNameMissing] = useState(false);
@@ -138,6 +154,7 @@ export default function ProgramForm({
       title={title}
       headerRight={headerRight}
       scrollRef={scrollRef}
+      onContentSizeChange={handleContentSizeChange}
       action={
         <Button
           type="primary"
