@@ -28,13 +28,16 @@ export default function Index() {
     if (error) handleQueryError(error);
   }, [error, handleQueryError]);
 
-  // Load the form from each new version of the exercise. Done while rendering,
-  // as React recommends for state that follows changing data, rather than in
-  // an effect that first renders the form empty.
+  // The form follows new versions of the exercise until something is changed in
+  // it. Every reload is a new object, even with the same content, and must not
+  // take away what was typed or close the open set. Done while rendering, as
+  // React recommends for state that follows changing data, rather than in an
+  // effect that first renders the form empty.
   const [loadedExercise, setLoadedExercise] = useState<typeof exercise>();
   if (exercise && exercise !== loadedExercise) {
     setLoadedExercise(exercise);
-    form.load(exercise);
+    const isUntouched = !loadedExercise || !form.differsFrom(loadedExercise);
+    if (isUntouched && form.differsFrom(exercise)) form.load(exercise);
   }
 
   const { mutateAsync, isPending } = useMutation({
@@ -53,6 +56,12 @@ export default function Index() {
       });
       queryClient.invalidateQueries({
         queryKey: queryKeys.exerciseLogs.byMonth(variables.date.slice(0, 7)),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.exerciseLogs.byId(exerciseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.latestExercises.all,
       });
     },
   });

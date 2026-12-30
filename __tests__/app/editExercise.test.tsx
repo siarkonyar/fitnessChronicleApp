@@ -65,10 +65,15 @@ const loggedBench = {
   ],
 };
 
+/** Queries tell their components a moment after they get an answer. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
 async function show(client = createTestQueryClient()) {
   await render(<EditExercise />, { wrapper: queryWrapper(client) });
-  await screen.findByText("Save changes");
-  await act(async () => {});
+  await settle();
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -77,10 +82,12 @@ const isOff = () =>
 const nameField = () => screen.getByLabelText("Exercise name");
 
 beforeEach(() => {
-  mockGetExerciseLogById.mockResolvedValue(loggedBench);
+  // A new Date each time, as from the backend, so no two loads are the same.
+  mockGetExerciseLogById.mockImplementation(() =>
+    Promise.resolve({ ...loggedBench, createdAt: new Date(0) }),
+  );
   mockEditExerciseLog.mockResolvedValue({ id: "log-1" });
   mockGetLatest.mockResolvedValue([]);
-  jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -105,10 +112,38 @@ test("refills the form when the exercise reloads with new data", async () => {
     sets: [{ measure: "kg", setType: "normal", value: "90", reps: "2" }],
   });
   await act(() => client.invalidateQueries());
+  await settle();
 
   expect(await screen.findByText("90")).toBeTruthy();
   expect(screen.queryByText("80")).toBeNull();
   expect(isOff()).toBe(true);
+});
+
+test("keeps what was typed when the exercise reloads", async () => {
+  const client = createTestQueryClient();
+  await show(client);
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[0]);
+  await fireEvent.changeText(screen.getByLabelText("Weight"), "82.5");
+
+  await act(() => client.invalidateQueries());
+  await settle();
+  await act(() => client.invalidateQueries());
+  await settle();
+
+  expect(mockGetExerciseLogById).toHaveBeenCalledTimes(3);
+  expect(screen.getByLabelText("Weight").props.value).toBe("82.5");
+  expect(isOff()).toBe(false);
+});
+
+test("keeps the open set open when the same exercise reloads", async () => {
+  const client = createTestQueryClient();
+  await show(client);
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[0]);
+
+  await act(() => client.invalidateQueries());
+  await settle();
+
+  expect(screen.getByLabelText("Weight").props.value).toBe("80");
 });
 
 describe("Save changes", () => {
@@ -163,7 +198,7 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
 
   await fireEvent.press(button("Lbs"));
   await fireEvent.press(button("Save changes"));
-  await act(async () => {});
+  await settle();
 
   expect(mockEditExerciseLog).toHaveBeenCalledWith("log-1", {
     date: getTodayString(),
@@ -177,8 +212,50 @@ test("saves the changes, reports them, refreshes the lists and goes Home", async
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
     ["exerciseLogs", getTodayString()],
     ["exerciseLogs", getTodayString().slice(0, 7)],
+    ["exerciseLogs", "log-1"],
+    ["latestExercises"],
   ]);
   expect(router.push).toHaveBeenCalledWith("/(tabs)");
+});
+
+test("shows the saved figures when the log is opened again", async () => {
+  const client = createTestQueryClient();
+  // Fresh for a while, as in the app: only the save itself makes it reload.
+  const defaults = client.getDefaultOptions();
+  client.setDefaultOptions({
+    ...defaults,
+    queries: { ...defaults.queries, staleTime: Infinity },
+  });
+  await show(client);
+  mockEditExerciseLog.mockImplementation((id, log) => {
+    mockGetExerciseLogById.mockResolvedValue({ id, ...log });
+    return Promise.resolve({ id });
+  });
+
+  await fireEvent.press(screen.getAllByTestId("set-row-closed")[0]);
+  await fireEvent.changeText(screen.getByLabelText("Weight"), "82.5");
+  await fireEvent.press(button("Save changes"));
+  await settle();
+  // The page that was left stays empty while its exercise reloads.
+  expect(nameField().props.value).toBe("");
+  await screen.unmount();
+
+  await show(client);
+  expect(screen.getByText("82.5")).toBeTruthy();
+  expect(isOff()).toBe(true);
+});
+
+test("saves once for two quick taps", async () => {
+  await show();
+  await fireEvent.press(button("Lbs"));
+  const { onClick } = button("Save changes").props;
+
+  await act(async () => {
+    onClick();
+    onClick();
+  });
+
+  expect(mockEditExerciseLog).toHaveBeenCalledTimes(1);
 });
 
 test("asks for a name that was cleared", async () => {
