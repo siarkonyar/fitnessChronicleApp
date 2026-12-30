@@ -72,6 +72,31 @@ test("takes another column width", async () => {
   expect(screen.getAllByTestId("wheel-column")[0]).toHaveStyle({ width: 80 });
 });
 
+test("has a larger look for reps without a weight", async () => {
+  await render(
+    <HorizontalWheelPicker
+      items={REP_RANGE_OPTIONS}
+      value="9-10"
+      onChange={onChange}
+      size="large"
+      accessibilityLabel="Reps"
+    />,
+  );
+  const picker = screen.getByRole("adjustable", { name: "Reps" });
+  await fireEvent(picker, "layout", {
+    nativeEvent: { layout: { width: 330 } },
+  });
+
+  expect(picker.props.className).toContain("h-[60px]");
+  expect(screen.getByText("9–10").props.className).toContain("text-[26px]");
+  expect(screen.getByText("7–8").props.className).toContain("text-sm");
+  // One and a half of its neighbours, in the middle.
+  expect(screen.getByTestId("wheel-selection")).toHaveStyle({
+    width: 90,
+    left: 120,
+  });
+});
+
 test("reports the range it settles on", async () => {
   await renderWheel("9-10");
 

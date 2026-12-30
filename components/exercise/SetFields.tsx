@@ -28,20 +28,23 @@ export interface SetFieldsProps {
 
 function RepRangeField({
   reps,
-  hasRule,
+  hasValueAbove,
   onChange,
 }: {
   reps: string;
-  hasRule: boolean;
+  hasValueAbove: boolean;
   onChange: (reps: string) => void;
 }) {
   const theme = useColorScheme() ?? "light";
   const line = useHairlineColor();
 
   return (
-    <View className="px-[12px] pt-[4px] pb-[4px]">
+    // The head above ends 8 pixels under its buttons; the label sits closer.
+    <View
+      className={`px-[12px] pb-[4px] ${hasValueAbove ? "pt-[4px]" : "-mt-[4px]"}`}
+    >
       <View
-        className={hasRule ? "border-t pt-[12px]" : ""}
+        className={hasValueAbove ? "border-t pt-[12px]" : ""}
         style={{ borderTopColor: line }}
       >
         <SkeletonText
@@ -53,6 +56,7 @@ function RepRangeField({
       </View>
       <HorizontalWheelPicker
         accessibilityLabel="Reps"
+        size={hasValueAbove ? "medium" : "large"}
         items={REP_RANGE_OPTIONS}
         value={reps}
         onChange={onChange}
@@ -101,7 +105,7 @@ export default function SetFields({
       {hasReps && !hasTypedReps && (
         <RepRangeField
           reps={set.reps}
-          hasRule={hasValue}
+          hasValueAbove={hasValue}
           onChange={(reps) => onChange({ reps })}
         />
       )}

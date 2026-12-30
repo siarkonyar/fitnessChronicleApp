@@ -18,6 +18,28 @@ import {
 /** The selected value in the middle, with two neighbours on each side. */
 const VISIBLE_COLUMNS = 5;
 
+const SIZES = {
+  medium: {
+    wheel: "h-[52px]",
+    column: "h-[49px]",
+    selected: "text-xl leading-[28px] font-bold tracking-[-0.4px]",
+    neighbour: "text-base font-medium tracking-[-0.32px]",
+    /** How wide the selected value and its underline are, in columns. */
+    selectedColumns: 1,
+  },
+  large: {
+    wheel: "h-[60px]",
+    column: "h-[57px]",
+    selected: "text-[26px] leading-[32px] font-bold tracking-[-0.52px]",
+    neighbour: "text-sm leading-[20px] font-medium tracking-[-0.28px]",
+    // One and a half times the room that is left for each neighbour. Columns
+    // stay equally wide, so nothing jumps when the selection changes.
+    selectedColumns: (1.5 / 5.5) * VISIBLE_COLUMNS,
+  },
+};
+
+type WheelSize = keyof typeof SIZES;
+
 export interface HorizontalWheelPickerProps {
   items: readonly string[];
   value: string;
@@ -25,26 +47,26 @@ export interface HorizontalWheelPickerProps {
   onChange: (value: string) => void;
   /** The width of a column. By default five fit in the picker's own width. */
   itemWidth?: number;
+  /** "large" where the wheel is the only field. */
+  size?: WheelSize;
   accessibilityLabel?: string;
 }
 
 function WheelLabel({
   item,
   isSelected,
+  size,
 }: {
   item: string;
   isSelected: boolean;
+  size: WheelSize;
 }) {
   const theme = useColorScheme() ?? "light";
 
   return (
     <SkeletonText
       numberOfLines={1}
-      className={
-        isSelected
-          ? "text-xl leading-[28px] font-bold tracking-[-0.4px] tabular-nums"
-          : "text-base font-medium tracking-[-0.32px] tabular-nums"
-      }
+      className={`text-center tabular-nums ${SIZES[size][isSelected ? "selected" : "neighbour"]}`}
       style={{ color: Colors[theme][isSelected ? "text" : "mutedText"] }}
     >
       {formatReps(item)}
@@ -58,6 +80,7 @@ export default function HorizontalWheelPicker({
   value,
   onChange,
   itemWidth,
+  size = "medium",
   accessibilityLabel,
 }: HorizontalWheelPickerProps) {
   const theme = useColorScheme() ?? "light";
@@ -70,6 +93,7 @@ export default function HorizontalWheelPicker({
   const width = measuredWidth ?? window.width;
   const columnWidth = itemWidth ?? width / VISIBLE_COLUMNS;
   const sidePadding = Math.max(0, (width - columnWidth) / 2);
+  const selectedWidth = columnWidth * SIZES[size].selectedColumns;
   const selectedIndex = items.indexOf(value);
 
   // Follows the value, with a visible move only when the value itself changed.
@@ -101,7 +125,7 @@ export default function HorizontalWheelPicker({
 
   return (
     <View
-      className="h-[52px] overflow-hidden"
+      className={`overflow-hidden ${SIZES[size].wheel}`}
       style={block}
       onLayout={({ nativeEvent }) =>
         setMeasuredWidth(nativeEvent.layout.width || null)
@@ -123,8 +147,8 @@ export default function HorizontalWheelPicker({
           className="absolute bottom-0 h-[3px]"
           style={[
             {
-              left: sidePadding,
-              width: columnWidth,
+              left: (width - selectedWidth) / 2,
+              width: selectedWidth,
               backgroundColor: Colors[theme].highlight,
             },
             block,
@@ -146,10 +170,21 @@ export default function HorizontalWheelPicker({
           <View
             key={item}
             testID="wheel-column"
-            className="h-[49px] items-center justify-center"
+            className={`items-center justify-center ${SIZES[size].column}`}
             style={{ width: columnWidth }}
           >
-            <WheelLabel item={item} isSelected={index === selectedIndex} />
+            {/* May be wider than its column, and stays centred on it. */}
+            <View
+              style={{
+                width: index === selectedIndex ? selectedWidth : columnWidth,
+              }}
+            >
+              <WheelLabel
+                item={item}
+                isSelected={index === selectedIndex}
+                size={size}
+              />
+            </View>
           </View>
         ))}
       </ScrollView>

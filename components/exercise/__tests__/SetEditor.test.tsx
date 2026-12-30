@@ -220,7 +220,9 @@ test("leaves the weight out in reps-only mode", async () => {
 
   await openRow(1);
   expect(screen.queryByLabelText("Weight")).toBeNull();
-  expect(screen.getByRole("adjustable", { name: "Reps" })).toBeTruthy();
+  expect(
+    screen.getByRole("adjustable", { name: "Reps" }).props.className,
+  ).toContain("h-[60px]");
 });
 
 test("is a skeleton while loading", async () => {
