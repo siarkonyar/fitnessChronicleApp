@@ -11,7 +11,11 @@ export interface DeleteProgram {
   isDeleting: boolean;
 }
 
-/** Deletes one of the user's programs. `onDeleted` runs once it is gone. */
+/**
+ * Deletes one of the user's programs. `onDeleted` runs once it is gone, unless
+ * the component has unmounted by then: without a connection that can be long
+ * after the user left the page.
+ */
 export function useDeleteProgram(onDeleted?: () => void): DeleteProgram {
   const queryClient = useQueryClient();
   const { handleMutationError } = useServerErrorHandler();
@@ -25,7 +29,6 @@ export function useDeleteProgram(onDeleted?: () => void): DeleteProgram {
       logEvent("program_deleted", {});
 
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
-      onDeleted?.();
     },
   });
 
@@ -38,7 +41,9 @@ export function useDeleteProgram(onDeleted?: () => void): DeleteProgram {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => mutate(programId),
+          // Passed here, it is skipped after an unmount; the rest is not.
+          onPress: () =>
+            mutate(programId, { onSuccess: () => onDeleted?.() }),
         },
       ],
     );

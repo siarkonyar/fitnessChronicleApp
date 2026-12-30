@@ -27,10 +27,10 @@ async function setUp() {
   const client = createTestQueryClient();
   const invalidate = jest.spyOn(client, "invalidateQueries");
   const onDeleted = jest.fn();
-  const { result } = await renderHook(() => useDeleteProgram(onDeleted), {
+  const { result, unmount } = await renderHook(() => useDeleteProgram(onDeleted), {
     wrapper: queryWrapper(client),
   });
-  return { result, invalidate, onDeleted };
+  return { result, unmount, invalidate, onDeleted };
 }
 
 const answer = (text: string) =>
@@ -89,6 +89,26 @@ test("says while it is deleting", async () => {
 
   await act(async () => finish());
   await waitFor(() => expect(result.current.isDeleting).toBe(false));
+});
+
+test("does not call back once the screen is gone, but finishes the rest", async () => {
+  let finish: () => void = () => undefined;
+  mockDeleteProgram.mockReturnValue(
+    new Promise<void>((resolve) => (finish = resolve)),
+  );
+  const { result, unmount, invalidate, onDeleted } = await setUp();
+  await act(async () => result.current.askToDelete("ppl"));
+  await answer("Delete");
+  await waitFor(() => expect(mockDeleteProgram).toHaveBeenCalled());
+
+  await unmount();
+  await act(async () => finish());
+
+  await waitFor(() =>
+    expect(mockLogEvent).toHaveBeenCalledWith("program_deleted", {}),
+  );
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.programs.all });
+  expect(onDeleted).not.toHaveBeenCalled();
 });
 
 test("reports a failure and does not tell the caller it is gone", async () => {
