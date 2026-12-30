@@ -18,7 +18,8 @@
     "test:unit": "vitest run test/unit",
     "test:integration": "firebase emulators:exec --only auth,firestore,functions --project demo-hercule \"vitest run test/integration\"",
     "test": "npm run build && npm run test:unit && npm run test:integration",
-    "seed:plan": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 tsx scripts/seedEmulatorPlan.ts"
+    "seed:plan": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 tsx scripts/seedEmulatorPlan.ts",
+    "seed:training": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 tsx scripts/seedEmulatorTraining.ts"
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.43.0",

@@ -157,6 +157,9 @@ npm --prefix functions run test:integration
 
 # Seed a paid plan for an existing emulator Auth user while emulators are running
 npm --prefix functions run seed:plan -- <uid> pro yearly
+
+# Fill the test account (or a uid) with made-up push / pull / legs training
+npm --prefix functions run seed:training
 ```
 
 Use a native development build for React Native Firebase; Expo Go does not include these native modules. The server targets Node 22. Emulator scripts require the Firebase CLI on `PATH` and Java 21+; `scripts/emulators.sh` selects an installed macOS JDK 21+ when available.
