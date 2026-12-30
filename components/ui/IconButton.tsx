@@ -43,7 +43,7 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      className={["w-11 h-11 items-center justify-center active:opacity-70", className]
+      className={["w-[44px] h-[44px] items-center justify-center active:opacity-70", className]
         .filter(Boolean)
         .join(" ")}
       // The scope blocks touches; this also stops a hardware keyboard.

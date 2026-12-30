@@ -21,9 +21,9 @@ type ButtonType = NonNullable<ButtonProps["type"]>;
 
 /** Minimum heights, so that a caller's style can still make a button smaller. */
 const BOX_CLASS_NAMES: Record<ButtonType, string> = {
-  primary: "min-h-14 rounded-[28px] py-2",
-  default: "min-h-12 rounded-[22px] py-2",
-  danger: "min-h-12 rounded-[18px] border py-3",
+  primary: "min-h-[56px] rounded-[28px] py-[8px]",
+  default: "min-h-[48px] rounded-[22px] py-[8px]",
+  danger: "min-h-[48px] rounded-[18px] border py-[12px]",
 };
 
 const TEXT_CLASS_NAMES: Record<ButtonType, string> = {

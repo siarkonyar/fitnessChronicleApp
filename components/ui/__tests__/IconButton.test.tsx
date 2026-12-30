@@ -41,14 +41,14 @@ test("takes another label and colour", async () => {
 
 test("has a 44 point touch area and passes presses on", async () => {
   const onPress = jest.fn();
-  await render(<IconButton icon="edit" onPress={onPress} className="-mr-3" />);
+  await render(<IconButton icon="edit" onPress={onPress} className="-mr-[13px]" />);
   const button = screen.getByRole("button", { name: "Edit" });
 
   await fireEvent.press(button);
 
   expect(onPress).toHaveBeenCalledTimes(1);
-  expect(button.props.className).toEqual(expect.stringContaining("w-11 h-11"));
-  expect(button.props.className).toEqual(expect.stringContaining("-mr-3"));
+  expect(button.props.className).toEqual(expect.stringContaining("w-[44px] h-[44px]"));
+  expect(button.props.className).toEqual(expect.stringContaining("-mr-[13px]"));
 });
 
 test("ignores presses when disabled", async () => {

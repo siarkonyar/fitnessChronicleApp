@@ -297,7 +297,7 @@ export default function Settings() {
                       className="ml-2"
                     />
                   ) : (
-                    <View className="flex-row -my-1 -mr-3 ml-2">
+                    <View className="flex-row -my-[6px] -mr-[12px] ml-2">
                       <IconButton icon="cancel" onPress={handleCancelName} />
                       <IconButton icon="save" onPress={handleSaveName} />
                     </View>
@@ -309,7 +309,7 @@ export default function Settings() {
                     Name
                   </ThemedText>
                   <ThemedText
-                    className="text-base mr-1 max-w-[160px]"
+                    className="text-base max-w-[160px]"
                     lightColor={Colors.light.mutedText}
                     darkColor={Colors.dark.mutedText}
                     numberOfLines={1}
@@ -319,7 +319,7 @@ export default function Settings() {
                   <IconButton
                     icon="edit"
                     accessibilityLabel="Edit name"
-                    className="-my-1 -mr-[13px]"
+                    className="-my-[6px] -mr-[13px]"
                     onPress={handleEditName}
                   />
                 </>
@@ -402,7 +402,7 @@ export default function Settings() {
                       className="ml-2"
                     />
                   ) : (
-                    <View className="flex-row -my-1 -mr-3 ml-2">
+                    <View className="flex-row -my-[6px] -mr-[12px] ml-2">
                       <IconButton icon="cancel" onPress={handleCancelBirthday} />
                       <IconButton icon="save" onPress={handleSaveBirthday} />
                     </View>
@@ -414,7 +414,7 @@ export default function Settings() {
                     Birthday
                   </ThemedText>
                   <ThemedText
-                    className="text-base mr-1"
+                    className="text-base"
                     lightColor={Colors.light.mutedText}
                     darkColor={Colors.dark.mutedText}
                   >
@@ -425,7 +425,7 @@ export default function Settings() {
                   <IconButton
                     icon="edit"
                     accessibilityLabel="Edit birthday"
-                    className="-my-1 -mr-[13px]"
+                    className="-my-[6px] -mr-[13px]"
                     onPress={handleEditBirthday}
                   />
                 </>

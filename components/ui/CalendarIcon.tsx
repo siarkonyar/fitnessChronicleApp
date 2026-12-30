@@ -48,7 +48,7 @@ export function CalendarIcon({ top, number, on = "card" }: CalendarIconProps) {
   return (
     <View
       testID="calendar-icon"
-      className="w-[46px] h-[50px] rounded-xl overflow-hidden"
+      className="w-[46px] h-[50px] rounded-[12px] overflow-hidden"
       style={[{ backgroundColor: paper }, block]}
     >
       <View
@@ -66,7 +66,7 @@ export function CalendarIcon({ top, number, on = "card" }: CalendarIconProps) {
         </SkeletonText>
       </View>
       <SkeletonText
-        className="text-2xl leading-8 font-bold tracking-[-0.96px] text-center"
+        className="text-2xl font-bold tracking-[-0.96px] text-center"
         style={{ color: ink }}
         maxFontSizeMultiplier={1}
         numberOfLines={1}

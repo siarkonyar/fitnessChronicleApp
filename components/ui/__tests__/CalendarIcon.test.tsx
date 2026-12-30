@@ -36,6 +36,17 @@ test.each([
   expect(icon.top).toHaveStyle({ color: Colors.light.cardBackground });
 });
 
+test("is sized and rounded in real pixels", async () => {
+  mockUseColorScheme.mockReturnValue("light");
+  await render(<CalendarIcon top="DEC" number={30} />);
+
+  expect(screen.getByTestId("calendar-icon").props.className).toEqual(
+    expect.stringContaining("w-[46px] h-[50px] rounded-[12px]"),
+  );
+  // text-2xl carries its own 32px line height; leading-8 would make it 28.
+  expect(screen.getByText("30").props.className).not.toContain("leading-");
+});
+
 test("is one grey block inside a loading skeleton", async () => {
   mockUseColorScheme.mockReturnValue("light");
   await render(
