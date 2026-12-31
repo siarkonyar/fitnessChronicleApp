@@ -89,12 +89,12 @@ test("the card being built takes the place of its line", async () => {
   expect(screen.getByLabelText("Putting your program together")).toBeTruthy();
 });
 
-test("types the reply out below the days it is based on", async () => {
+test("types the reply out below the last training days", async () => {
   const view = await render(reply([READ, { step: "thinking" }]));
   await view.rerender(reply([READ, { step: "thinking" }], REPLY));
   await pass(120);
 
-  expect(screen.getByLabelText("From your workouts, 1 Dec – 27 Dec")).toBeTruthy();
+  expect(screen.getByLabelText("Your training days, Last 30 days")).toBeTruthy();
   expect(screen.getByLabelText("The coach is writing")).toBeTruthy();
   expect(screen.queryByText(REPLY, { exact: false })).toBeNull();
 

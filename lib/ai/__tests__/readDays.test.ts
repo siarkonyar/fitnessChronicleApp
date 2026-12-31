@@ -4,7 +4,7 @@ import {
   monthRange,
   monthsOf,
   readRangeOf,
-  trainingTicks,
+  stripRangeOf,
 } from "../readDays";
 
 const range = (startDate: string, endDate: string) => ({ startDate, endDate });
@@ -41,16 +41,24 @@ describe("calendarPagesOf", () => {
   });
 });
 
-describe("trainingTicks", () => {
-  test("has a tick for each day, or each week of a longer range", () => {
-    const trained = new Set(["2026-12-02"]);
+describe("stripRangeOf", () => {
+  const TODAY = "2026-12-31";
 
-    expect(trainingTicks(range("2026-12-01", "2026-12-03"), trained)).toEqual([false, true, false]);
-    expect(trainingTicks(range("2026-11-01", "2026-12-31"), trained)).toHaveLength(9);
+  test.each([
+    ["a year", range("2026-01-01", TODAY)],
+    ["a week", range("2026-12-25", TODAY)],
+    ["a range that ends after today", range("2026-12-01", "2027-01-31")],
+  ])("is the last 30 days for %s", (_, read) => {
+    const strip = stripRangeOf(read, TODAY);
+
+    expect(strip).toEqual(range("2026-12-02", TODAY));
+    expect(datesOf(strip)).toHaveLength(30);
   });
 
-  test("has none when the days were not all loaded", () => {
-    expect(trainingTicks(range("2026-01-01", "2026-12-31"), new Set())).toBeNull();
+  test("ends with an older range", () => {
+    expect(stripRangeOf(range("2026-01-01", "2026-03-31"), TODAY)).toEqual(
+      range("2026-03-02", "2026-03-31"),
+    );
   });
 });
 

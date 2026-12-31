@@ -14,7 +14,7 @@ The coach's streaming bubble did not match the redesigned app. Three designs (A,
 - Workouts and labels (B): a calendar of the read days. Trained days turn orange, then the label symbols land on them.
 - Programs (B): the user's own program cards as a moving deck.
 - Building a program (A): an orange card whose days fall into place.
-- Reply (B): plain text on the page, typed out, below a strip of the days it is based on. A program follows as a compact orange card.
+- Reply (B): plain text on the page, typed out, below a strip of the last 30 days, one bar per day. It never covers a longer period, because the user can ask about one of any length; for an older period it shows that period's last 30 days. A program follows as a compact orange card.
 - Each tool stays on screen for at least 1.6 s, or 0.5 s once the reply has started, because tools often finish before an animation can be seen.
 
 The 2026-12-27 record rejected a typewriter in place of real streaming. This one only smooths the pieces that really arrived, so that decision still stands.
