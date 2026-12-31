@@ -2,7 +2,6 @@ import { bandColor } from "@/components/cards/ProgramDayTile";
 import { ThemedText } from "@/components/ThemedText";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { MONTH_MS } from "@/hooks/usePacedSteps";
 import { useDaySymbols, useTrainedDates } from "@/hooks/useTrainingDays";
 import {
   calendarPagesOf,
@@ -30,6 +29,8 @@ const TURN_MS = 700;
 const TURN_SHARE = 0.3;
 const WAVE_MS = 1300;
 const WAVE_PAUSE_MS = 250;
+/** How long a month stays when there are several. */
+const MONTH_MS = 1500;
 const SYMBOLS_MS = 700;
 /** Six weeks, so that the chat does not move from month to month. */
 const MOST_ROWS = 6;

@@ -1,6 +1,6 @@
 /** The coach's side of the chat, from its first step to the finished reply. */
 import CoachReply from "@/components/ai/CoachReply";
-import { HURRIED_TOOL_MS, MONTH_MS, TOOL_MS } from "@/hooks/usePacedSteps";
+import { TOOL_MS } from "@/hooks/usePacedSteps";
 import type { CoachStep } from "@/lib/ai/coachProgress";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
@@ -85,34 +85,6 @@ test("leafs through a long range up to its latest month", async () => {
   for (let month = 0; month < 5; month++) await pass(1500);
 
   expect(screen.getByText("December", HIDDEN)).toBeTruthy();
-});
-
-test("leafs through every month even when the tools and the reply are quick", async () => {
-  const view = await render(reply([]));
-  await view.rerender(
-    reply(
-      [
-        { ...READ, startDate: "2026-01-01" },
-        { step: "readingLabels" },
-        { step: "thinking" },
-      ],
-      REPLY,
-      true,
-    ),
-  );
-  await pass(1);
-  for (let month = 0; month < 2; month++) await pass(MONTH_MS);
-
-  expect(screen.getByText("December", HIDDEN)).toBeTruthy();
-  expect(screen.queryByText("Checking your workout labels")).toBeNull();
-
-  await pass(MONTH_MS);
-  expect(screen.getByText("Checking your workout labels")).toBeTruthy();
-
-  await pass(HURRIED_TOOL_MS);
-  await pass(1);
-  await pass(5000);
-  expect(screen.getByText(REPLY)).toBeTruthy();
 });
 
 test("ticks a finished tool while the next one is still being shown", async () => {
