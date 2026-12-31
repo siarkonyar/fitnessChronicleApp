@@ -377,7 +377,7 @@ Use these shared parts for new screens instead of building their look again:
 - **Empty card:** `EmptyList` is the placeholder of a card whose list has nothing in it yet, above a secondary `Button` that adds the first item.
 - **Rows and tints:** `useRowSurface(onCard)` gives a row's fill: card colour on a page or sheet, paper colour on a card, where card colour would not show. `textTints.ts` has the hairline, faint fill and placeholder colours. `AddRow` ends a list that can grow.
 - **Buttons:** `IconButton` for edit, delete, cancel, save, copy and select: a bare icon, without a circle. The filled circle, `RoundedButton`, is only for Share and Send. `Button` is for a main or secondary action with text.
-- **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module. `package.json` keeps `@expo/ui` out of Android builds.
+- **Unit switch:** `UnitToggle` is the system's segmented control from `@expo/ui`, in Liquid Glass on iOS 26. Android, skeletons, and iOS builds without that module get `UnitPill`. Never import `GlassUnitSwitch` directly: it fails without the module.
 - **Sets:** `SetEditor` with `useExerciseSets` edits sets (`repsOnly` in programs). `lib/setTypes.ts` and `lib/setValues.ts` own the set types, units and number rules.
 
 - **Refresh and leaving:** use `useRefresh` for pull to refresh and `useConfirmLeave` for a form with unsaved input.
@@ -386,6 +386,17 @@ Use these shared parts for new screens instead of building their look again:
 Exercise names are stored in lower case (`toStoredName`) and shown with `toTitleCase`. Old logs may have other capital letters, so compare names with `isSameExerciseName` and query every form from `nameForms` (`lib/exerciseNames.ts`). Never use `textTransform` on an input, because iOS then changes the text it stores; `ExerciseNameInput` shows title case only while it does not have the focus.
 
 A program is deleted only from the Edit program header (`useDeleteProgram`). A day becomes a rest day through the "Rest day" pill in its label sheet. The open form keeps that day's label and exercises, and `toSavedDays` leaves them out when saving.
+
+### Home Screen widget (`widgets/`)
+
+`expo-widgets` draws one widget, `TrainingWidget`: the last ten weeks and the streak. `useTrainingWidget` in the root layout sends it the user's days whenever they change, and empties it after signing out. The widget itself never reads Firebase.
+
+- It has two layouts, `TrainingWidgetIos.tsx` (SwiftUI) and `TrainingWidgetAndroid.tsx` (Jetpack Compose). Change both together.
+- Only the body of the function marked `"widget"` reaches the widget. Declare every constant and helper inside it, and pass everything else in as props, colours included.
+- Import with relative paths in `widgets/`: the native build leaves `@/` imports empty.
+- Load the widget only through `lib/trainingWidget.ts`: importing it fails in a build without the native module.
+- On Android a row or column holds at most ten children, and only a few components and modifiers work (see the Expo docs). `plugins/android/withWidgetRefresh.js` makes Android draw it again every hour, for the change of day. An iPhone gets the next 14 days in advance.
+- Changing a layout needs only a reload of the app. Changing the widget's entry in `app.config.js` needs a native build.
 
 ### Loading states (`components/ui/SkeletonScope.tsx`)
 

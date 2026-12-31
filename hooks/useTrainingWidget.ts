@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import { useColorScheme } from "@/hooks/useColorScheme";
 import { usePendingExercises } from "@/hooks/usePendingExercises";
 import { monthsOf } from "@/lib/ai/readDays";
 import { getTodayString } from "@/lib/dateUtils";
@@ -47,6 +48,7 @@ export function useTrainingWidget(): void {
   const uid = useAuth().user?.uid;
   const today = useToday();
   const { fontScale } = useWindowDimensions();
+  const theme = useColorScheme();
   const months = widgetMonths(today);
   const pending = usePendingExercises();
 
@@ -103,7 +105,9 @@ export function useTrainingWidget(): void {
     content = JSON.stringify(props);
   }
 
+  // Android draws the widget in the theme of that moment and does not follow a
+  // later change by itself, so a new theme sends the same content again.
   useEffect(() => {
     if (content) showInWidget(JSON.parse(content));
-  }, [content, today]);
+  }, [content, today, theme]);
 }

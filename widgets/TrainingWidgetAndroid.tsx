@@ -29,13 +29,16 @@ const TrainingWidget = (
   "widget";
   const WEEKS = 10;
   const DAYS = 7;
-  const SLOT = 19;
-  const SQUARE = 16;
+  const SLOT = 21;
+  const SQUARE = 18;
 
   const colors = props.colors[environment.colorScheme ?? "light"];
   const now = environment.date ?? new Date();
   const daysSinceMonday = (now.getDay() + 6) % DAYS;
   const pad = (value: number) => String(value).padStart(2, "0");
+
+  // Three digits must fit the same column.
+  const streakSize = props.streakWeeks > 99 ? 32 : 44;
 
   const day = (week: number, weekday: number) => {
     const fromToday =
@@ -63,7 +66,7 @@ const TrainingWidget = (
       <Text
         color={colors.text}
         maxLines={1}
-        style={{ fontSize: 10 / props.fontScale, textAlign: "center" }}
+        style={{ fontSize: 11 / props.fontScale, textAlign: "center" }}
       >
         {symbol}
       </Text>
@@ -102,11 +105,11 @@ const TrainingWidget = (
       ]}
     >
       <Row verticalAlignment="center">
-        <Column modifiers={[width(84)]}>
+        <Column modifiers={[width(72)]}>
           <Text
             color={colors.trained}
             maxLines={1}
-            style={{ fontSize: 44 / props.fontScale, fontWeight: "bold" }}
+            style={{ fontSize: streakSize / props.fontScale, fontWeight: "bold" }}
           >
             {String(props.streakWeeks)}
           </Text>

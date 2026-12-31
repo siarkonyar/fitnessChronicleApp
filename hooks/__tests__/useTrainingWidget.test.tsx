@@ -9,11 +9,13 @@ import { EMPTY_WIDGET } from "@/widgets/types";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
 let mockUser: { uid: string } | null = { uid: "u1" };
+let mockTheme = "light";
 let mockPending: { log: { date: string } }[] = [];
 
 jest.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ user: mockUser }),
 }));
+jest.mock("@/hooks/useColorScheme", () => ({ useColorScheme: () => mockTheme }));
 jest.mock("@/hooks/usePendingExercises", () => ({
   usePendingExercises: () => mockPending,
 }));
@@ -51,6 +53,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockUser = { uid: "u1" };
   mockPending = [];
+  mockTheme = "light";
 });
 
 test("reads every month that the grid can reach", () => {
@@ -102,4 +105,14 @@ test("keeps what the widget shows when a request fails", async () => {
   await waitFor(() => expect(getExerciseLogsByMonth).toHaveBeenCalledTimes(3));
 
   expect(show).not.toHaveBeenCalled();
+});
+
+test("draws the widget again when the theme changes", async () => {
+  const { rerender } = await renderWidget();
+  await waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+
+  mockTheme = "dark";
+  await rerender({});
+
+  expect(show).toHaveBeenCalledTimes(2);
 });

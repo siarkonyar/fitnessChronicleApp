@@ -58,6 +58,9 @@ const TrainingWidget = (
     />
   );
 
+  // Three digits must fit the same column.
+  const streakSize = props.streakWeeks > 99 ? 32 : 44;
+
   const day = (week: number, weekday: number) => {
     const fromToday =
       weekday - daysSinceMonday - (WEEKS - 1 - week) * DAYS;
@@ -108,7 +111,7 @@ const TrainingWidget = (
       >
         <Text
           modifiers={[
-            font({ size: 44, weight: "heavy" }),
+            font({ size: streakSize, weight: "heavy" }),
             foregroundStyle(colors.trained),
           ]}
         >
