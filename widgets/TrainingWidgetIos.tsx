@@ -47,17 +47,6 @@ const TrainingWidget = (
   const daysSinceMonday = (now.getDay() + 6) % DAYS;
   const pad = (value: number) => String(value).padStart(2, "0");
 
-  const square = (side: number, fill: string, strength = 1) => (
-    <RoundedRectangle
-      cornerRadius={4}
-      modifiers={[
-        foregroundStyle(fill),
-        frame({ width: side, height: side }),
-        opacity(strength),
-      ]}
-    />
-  );
-
   // Three digits must fit the same column.
   const streakSize = props.streakWeeks > 99 ? 32 : 44;
 
@@ -72,20 +61,20 @@ const TrainingWidget = (
     const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const symbol = props.symbols[key];
     const isTrained = props.trainedDates.includes(key);
-    const isToday = fromToday === 0;
     const strength = !isTinted ? 1 : isTrained ? 0.6 : 0.2;
 
     return (
       <ZStack key={key} modifiers={[frame({ width: SLOT, height: SLOT })]}>
-        {isToday && !isTinted ? square(SLOT, colors.trained) : null}
-        {isToday && !isTinted ? square(SLOT - 3, colors.background) : null}
-        {fromToday <= 0
-          ? square(
-              isToday && !isTinted ? SQUARE - 3 : SQUARE,
-              isTrained ? colors.trained : colors.untrained,
-              strength,
-            )
-          : null}
+        {fromToday <= 0 ? (
+          <RoundedRectangle
+            cornerRadius={4}
+            modifiers={[
+              foregroundStyle(isTrained ? colors.trained : colors.untrained),
+              frame({ width: SQUARE, height: SQUARE }),
+              opacity(strength),
+            ]}
+          />
+        ) : null}
         {symbol && fromToday <= 0 ? (
           <Text
             modifiers={[font({ size: 10 }), foregroundStyle(colors.text)]}

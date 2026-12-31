@@ -99,6 +99,13 @@ describe.each([
     expect(onlyLabel).toContain("🦵");
   });
 
+  test("draws today like any other day", () => {
+    const withoutKey = (date: string) => ({ ...dayOf(draw(), date), key: "" });
+
+    // Neither has an exercise or a label.
+    expect(withoutKey("2026-12-31")).toEqual(withoutKey("2026-12-27"));
+  });
+
   test("leaves the coming days empty", () => {
     const text = JSON.stringify(dayOf(draw(), "2027-01-01"));
 

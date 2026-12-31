@@ -11,7 +11,7 @@ The user asked for a Home Screen widget like GitHub's activity card, with label 
 ## Decision
 
 - `expo-widgets` draws it on both platforms from TypeScript, without native code of our own.
-- The user chose the layout with the streak beside the grid. A day with an exercise has the `highlight` colour, any other day the muted `skeleton` colour, and the label is drawn on top of the square.
+- The user chose the layout with the streak beside the grid. A day with an exercise has the `highlight` colour, any other day the muted `skeleton` colour, and the label is drawn on top of the square. Today has no mark of its own: the user asked for it to look like the others.
 - Ten weeks are shown, because Android allows ten children in a row. Weeks start on Monday, as the streak's do, although the calendar page starts them on Sunday.
 - The app sends the data and the widget only draws it. Months before this one are read once a day, to limit Firestore reads.
 - Android draws the widget again every hour, so that it moves to the new day without the app.

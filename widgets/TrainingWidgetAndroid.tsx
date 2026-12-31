@@ -19,8 +19,7 @@ import { createWidget, type WidgetEnvironment } from "expo-widgets";
  *
  * Keep the dates and the colours of a day the same as in TrainingWidgetIos.
  * Everything it uses must be declared inside it: only its body reaches the
- * widget. Android has no borders here, so today's ring is a larger square
- * behind the day.
+ * widget.
  */
 const TrainingWidget = (
   props: TrainingWidgetProps,
@@ -54,14 +53,6 @@ const TrainingWidget = (
       ? colors.trained
       : colors.untrained;
 
-    const square = (side: number, fill: string, children?: React.ReactNode) => (
-      <Box
-        contentAlignment="center"
-        modifiers={[size(side, side), background(fill), cornerRadius(4)]}
-      >
-        {children}
-      </Box>
-    );
     const content = symbol ? (
       <Text
         color={colors.text}
@@ -78,19 +69,14 @@ const TrainingWidget = (
         contentAlignment="center"
         modifiers={[size(SLOT, SLOT)]}
       >
-        {fromToday > 0
-          ? null
-          : fromToday === 0
-            ? square(
-                SLOT,
-                colors.trained,
-                square(
-                  SLOT - 3,
-                  colors.background,
-                  square(SQUARE - 3, color, content),
-                ),
-              )
-            : square(SQUARE, color, content)}
+        {fromToday > 0 ? null : (
+          <Box
+            contentAlignment="center"
+            modifiers={[size(SQUARE, SQUARE), background(color), cornerRadius(4)]}
+          >
+            {content}
+          </Box>
+        )}
       </Box>
     );
   };
