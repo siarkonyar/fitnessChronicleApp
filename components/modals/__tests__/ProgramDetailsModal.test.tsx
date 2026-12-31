@@ -71,7 +71,6 @@ const day = (
 });
 
 const program: Program = {
-  id: "ppl",
   name: "Push Pull Legs",
   days: [
     day("Push", "bench press"),

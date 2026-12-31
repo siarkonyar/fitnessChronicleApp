@@ -53,7 +53,7 @@ jest.mock("react-native-calendars", () => ({ Calendar: () => null }));
 jest.mock("@/components/ai/ChatBubble", () => () => null);
 jest.mock("@/components/ai/ChatComposer", () => () => null);
 jest.mock("@/components/ai/CoachDisclaimer", () => () => null);
-jest.mock("@/components/ai/CoachProgressBubble", () => () => null);
+jest.mock("@/components/ai/CoachReply", () => () => null);
 jest.mock("@/components/ai/ProgramProposalCard", () => () => null);
 jest.mock("@/components/ai/SuggestionPills", () => () => null);
 

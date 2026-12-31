@@ -35,6 +35,7 @@ afterEach(() => {
 
 test.each([
   ["Onboarding", { pathname: "/(screens)/onboarding", params: { preview: "true" } }],
+  ["Coach Animations", "/(screens)/devTools/coach"],
   ["Sign In", { pathname: "/signin", params: { preview: "true" } }],
 ])("opens %s", async (title, href) => {
   await render(<DevTools />);
