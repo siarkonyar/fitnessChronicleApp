@@ -66,7 +66,7 @@ export default function CoachReply({
       </SlideOpen>
       {isWriting && range && (
         <SlideOpen open appear>
-          <ReadDaysStrip range={range} />
+          <ReadDaysStrip range={range} showsDates={!isDone} />
         </SlideOpen>
       )}
       {isWriting && (

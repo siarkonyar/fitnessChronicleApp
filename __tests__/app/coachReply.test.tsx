@@ -2,7 +2,7 @@
 import CoachReply from "@/components/ai/CoachReply";
 import { TOOL_MS } from "@/hooks/usePacedSteps";
 import type { CoachStep } from "@/lib/ai/coachProgress";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { Text } from "react-native";
 
@@ -94,7 +94,7 @@ test("types the reply out below the last training days", async () => {
   await view.rerender(reply([READ, { step: "thinking" }], REPLY));
   await pass(120);
 
-  expect(screen.getByLabelText("Your training days, Last 30 days")).toBeTruthy();
+  expect(screen.getByLabelText("Your training days, 1 Dec – 27 Dec")).toBeTruthy();
   expect(screen.getByLabelText("The coach is writing")).toBeTruthy();
   expect(screen.queryByText(REPLY, { exact: false })).toBeNull();
 
@@ -104,6 +104,26 @@ test("types the reply out below the last training days", async () => {
   // More may come, so it cannot be reported yet.
   expect(screen.queryByLabelText("Report this answer")).toBeNull();
   expect(screen.queryByText("program")).toBeNull();
+});
+
+test("fills the row with bars and drops the dates once the reply is finished", async () => {
+  const layout = (width: number) =>
+    fireEvent(screen.getByTestId("training-bars"), "layout", {
+      nativeEvent: { layout: { width } },
+    });
+  const view = await render(reply([READ, { step: "thinking" }]));
+  await view.rerender(reply([READ, { step: "thinking" }], REPLY, true));
+  await pass(120);
+  await layout(277);
+
+  expect(screen.getByText("1 Dec – 27 Dec")).toBeTruthy();
+  expect(screen.getByTestId("training-bars").children).toHaveLength(28);
+
+  await pass(5000);
+  await layout(377);
+
+  expect(screen.queryByText("1 Dec – 27 Dec")).toBeNull();
+  expect(screen.getByTestId("training-bars").children).toHaveLength(38);
 });
 
 test("shows the program and the report button once a finished reply is typed", async () => {

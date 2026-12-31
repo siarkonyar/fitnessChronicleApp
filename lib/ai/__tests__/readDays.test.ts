@@ -48,16 +48,16 @@ describe("stripRangeOf", () => {
     ["a year", range("2026-01-01", TODAY)],
     ["a week", range("2026-12-25", TODAY)],
     ["a range that ends after today", range("2026-12-01", "2027-01-31")],
-  ])("is the last 30 days for %s", (_, read) => {
+  ])("is the last 60 days for %s", (_, read) => {
     const strip = stripRangeOf(read, TODAY);
 
-    expect(strip).toEqual(range("2026-12-02", TODAY));
-    expect(datesOf(strip)).toHaveLength(30);
+    expect(strip).toEqual(range("2026-11-02", TODAY));
+    expect(datesOf(strip)).toHaveLength(60);
   });
 
   test("ends with an older range", () => {
     expect(stripRangeOf(range("2026-01-01", "2026-03-31"), TODAY)).toEqual(
-      range("2026-03-02", "2026-03-31"),
+      range("2026-01-31", "2026-03-31"),
     );
   });
 });

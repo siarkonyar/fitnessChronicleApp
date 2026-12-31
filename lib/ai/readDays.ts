@@ -19,7 +19,8 @@ const DAYS_PER_WEEK = 7;
 const MAX_DAYS_ON_ONE_PAGE = 35;
 /** Longer periods would read a lot of logs only to draw them. */
 export const MAX_MONTHS_SHOWN = 3;
-export const STRIP_DAYS = 30;
+/** Three months are loaded, and any 60 days lie within them. */
+export const MAX_STRIP_DAYS = 60;
 
 const toDate = (date: string) => new Date(`${date}T12:00:00`);
 const toDateString = (date: Date) => date.toLocaleDateString("en-CA");
@@ -87,12 +88,12 @@ export const calendarPagesOf = (range: DateRange): CalendarPage[] => {
 };
 
 /**
- * The days shown above a reply: always the last 30 of the range, however short
- * or long it is. A range that goes on after today ends today.
+ * The days that the bars above a reply can show: the ones up to the end of the
+ * range, however short or long it is. A range that goes on after today ends today.
  */
 export const stripRangeOf = ({ endDate }: DateRange, today: string): DateRange => {
   const lastDate = endDate > today ? today : endDate;
-  return { startDate: addDays(lastDate, 1 - STRIP_DAYS), endDate: lastDate };
+  return { startDate: addDays(lastDate, 1 - MAX_STRIP_DAYS), endDate: lastDate };
 };
 
 /** The dates the coach last read workouts for, if it did and sent them. */

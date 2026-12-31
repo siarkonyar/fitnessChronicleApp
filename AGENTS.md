@@ -277,7 +277,7 @@ Replies stream. While a turn runs, the server sends `status` chunks (the step it
 - When you add a coach tool, report its step inside the tool with `reportStep`, after its input is validated and before its work starts, and add the step to `CoachChunkSchema` in `functions/src/types.ts`, and `lib/ai/coachProgress.ts`. The app ignores steps it does not know.
 - Every tool has an animation in `components/ai/scenes/`, drawn with the user's own days and programs. Add one for a new tool to `SCENES` in `CoachSteps.tsx`, and give it something to show for an account without data. `thinking` has only its line.
 - `CoachReply` draws a turn from its first step to the finished reply; keep it mounted under one key, or the reply is typed again. `usePacedSteps` keeps each tool on screen long enough to be seen, and `useTypewriter` smooths the text that has arrived. Both only delay what is shown.
-- A finished reply keeps its `steps` in `messages` for the strip of training days, which always covers 30 days. Never send them back as history.
+- A finished reply keeps its `steps` in `messages` for the strip of training days, which shows as many days as fit in one row. Never send them back as history.
 - Judge changes in Developer Tools > Coach Animations, which plays both kinds of turn without AI.
 - Keep the `text/event-stream` content type that `chatWithCoach` sets. Without it, iOS holds back the first 512 bytes, which hides all progress until the reply is finished. The JS SDK, Android, and the tests do not show this.
 - Keep `COACH_TIMEOUT_MS`: the native SDKs never report a stream that ends without a result.
