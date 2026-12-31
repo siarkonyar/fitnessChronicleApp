@@ -8,6 +8,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { useSendPendingExercises } from "@/hooks/usePendingExercises";
 import { useScreenTracking } from "@/hooks/useScreenTracking";
 import { useSplashHandoff } from "@/hooks/useSplashHandoff";
+import { useTrainingWidget } from "@/hooks/useTrainingWidget";
 import { SheetModalProvider } from "@/context/SheetBlurTargetContext";
 import NetInfo from "@react-native-community/netinfo";
 import { getApp } from "@react-native-firebase/app";
@@ -146,6 +147,7 @@ function AppSetup() {
   useScreenTracking();
   useSendPendingExercises();
   useSplashHandoff();
+  useTrainingWidget();
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>

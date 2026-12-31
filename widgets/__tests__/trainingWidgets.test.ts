@@ -1,0 +1,128 @@
+/**
+ * The build turns each widget into the text of a function, which runs without
+ * any import. These tests run that text the same way, for both phones.
+ */
+import { EMPTY_WIDGET, WIDGET_WEEKS, type TrainingWidgetProps } from "../types";
+
+interface Node {
+  type: string;
+  key?: string;
+  props: { children?: unknown; modifiers?: unknown[]; [name: string]: unknown };
+}
+type Layout = (props: TrainingWidgetProps, environment: object) => Node;
+
+const mockLayouts: string[] = [];
+jest.mock("expo-widgets", () => ({
+  createWidget: (_name: string, layout: string) => mockLayouts.push(layout),
+}));
+jest.mock("@expo/ui/swift-ui", () => ({}));
+jest.mock("@expo/ui/swift-ui/modifiers", () => ({}));
+jest.mock("@expo/ui/jetpack-compose", () => ({}));
+jest.mock("@expo/ui/jetpack-compose/modifiers", () => ({}));
+
+const COMPONENTS = [
+  "Box", "Column", "Row", "Text", "HStack", "VStack", "ZStack", "RoundedRectangle",
+];
+const MODIFIERS = [
+  "background", "cornerRadius", "fillMaxSize", "openURL", "size", "width",
+  "containerBackground", "font", "foregroundStyle", "frame", "opacity", "widgetURL",
+];
+
+const compile = (layout: string): Layout => {
+  const jsx = (type: string, props: object, key?: string) => ({ type, props, key });
+  const names = ["_jsx", "_jsxs", ...COMPONENTS, ...MODIFIERS];
+  const values = [
+    jsx,
+    jsx,
+    ...COMPONENTS,
+    ...MODIFIERS.map((name) => (...args: unknown[]) => [name, ...args]),
+  ];
+  return new Function(...names, `return (${layout})`)(...values);
+};
+
+const nodesIn = (value: unknown): Node[] => {
+  if (Array.isArray(value)) return value.flatMap(nodesIn);
+  if (!value || typeof value !== "object") return [];
+  const node = value as Node;
+  return [node, ...nodesIn(node.props.children)];
+};
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+require("../TrainingWidgetIos");
+require("../TrainingWidgetAndroid");
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+// A Thursday.
+const NOW = new Date(2026, 11, 31, 18);
+const PROPS: TrainingWidgetProps = {
+  ...EMPTY_WIDGET,
+  trainedDates: ["2026-12-28", "2026-12-29"],
+  symbols: { "2026-12-29": "💪", "2026-12-30": "🦵" },
+  streakWeeks: 6,
+};
+
+describe.each([
+  ["iPhone", 0],
+  ["Android", 1],
+])("the widget on %s", (_phone, index) => {
+  const draw = (props = PROPS, environment: object = {}) =>
+    nodesIn(
+      compile(mockLayouts[index])(props, {
+        date: NOW,
+        colorScheme: "light",
+        ...environment,
+      }),
+    );
+  const dayOf = (nodes: Node[], date: string) =>
+    nodes.find(({ key }) => key === date)!;
+  const { trained, untrained } = EMPTY_WIDGET.colors.light;
+
+  test("ends with this week and starts on a Monday", () => {
+    const days = draw().filter(({ key }) => /^\d{4}-/.test(String(key)));
+
+    expect(days).toHaveLength(WIDGET_WEEKS * 7);
+    expect(days[0].key).toBe("2026-10-26");
+    expect(days.at(-1)!.key).toBe("2027-01-03");
+  });
+
+  test("colours a trained day and mutes the others, with the label on top", () => {
+    const nodes = draw();
+    const plain = JSON.stringify(dayOf(nodes, "2026-12-28"));
+    const labelled = JSON.stringify(dayOf(nodes, "2026-12-29"));
+    const onlyLabel = JSON.stringify(dayOf(nodes, "2026-12-30"));
+
+    expect(plain).toContain(trained);
+    expect(labelled).toContain(trained);
+    expect(labelled).toContain("💪");
+    expect(onlyLabel).toContain(untrained);
+    expect(onlyLabel).not.toContain(trained);
+    expect(onlyLabel).toContain("🦵");
+  });
+
+  test("leaves the coming days empty", () => {
+    const text = JSON.stringify(dayOf(draw(), "2027-01-01"));
+
+    expect(text).not.toContain(trained);
+    expect(text).not.toContain(untrained);
+  });
+
+  test("keeps ten children at most in a row, the limit on Android", () => {
+    for (const { props } of draw()) {
+      expect([props.children].flat(2).length).toBeLessThanOrEqual(10);
+    }
+  });
+
+  test("writes the streak", () => {
+    const texts = (props: TrainingWidgetProps) =>
+      draw(props).map(({ props: { children } }) => children);
+
+    expect(texts(PROPS)).toEqual(expect.arrayContaining(["6", "weeks\nin a row"]));
+    expect(texts({ ...PROPS, streakWeeks: 1 })).toContain("week\nin a row");
+  });
+
+  test("uses the dark colours", () => {
+    expect(JSON.stringify(draw(PROPS, { colorScheme: "dark" }))).toContain(
+      EMPTY_WIDGET.colors.dark.untrained,
+    );
+  });
+});

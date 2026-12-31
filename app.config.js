@@ -96,7 +96,35 @@ export default {
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      // Before expo-widgets, because it changes a file that expo-widgets writes.
+      "./plugins/android/withWidgetRefresh",
+      [
+        "expo-widgets",
+        {
+          enableAndroid: true,
+          widgets: [
+            {
+              name: "TrainingWidget",
+              displayName: "Training days",
+              description: "Your last ten weeks and your streak.",
+              ios: {
+                supportedFamilies: ["systemMedium"],
+                // The grid needs the full height of the smallest iPhones.
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/TrainingWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 300,
+                minHeight: 145,
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                initialLayout: "./widgets/TrainingWidgetAndroid.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     experiments: {
       typedRoutes: true
