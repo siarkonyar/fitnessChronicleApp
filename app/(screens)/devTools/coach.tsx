@@ -10,7 +10,7 @@ import {
   type CoachChunk,
   type CoachProgress,
 } from "@/lib/ai/coachProgress";
-import { monthRange, type DateRange } from "@/lib/ai/readDays";
+import type { DateRange } from "@/lib/ai/readDays";
 import { getTodayString } from "@/lib/dateUtils";
 import type { ProgramSchema } from "@/types/types";
 import React, { useEffect, useRef, useState } from "react";
@@ -38,11 +38,16 @@ const stream = (startMs: number, reply: string) =>
   );
 
 const REPLY =
-  "You trained most often on push days this month, and your bench press went up for sets of eight.\n\nYour legs are behind. Move leg day to Monday, so that it is not skipped at the end of the week.";
+  "You trained most often on push days this year, and your bench press went up for sets of eight.\n\nYour legs are behind. Move leg day to Monday, so that it is not skipped at the end of the week.";
 const OFFER = "Here is a plan built around the lifts you already log.";
 
 const YEAR_REPLY =
   "You kept a steady rhythm this year, and most of your days follow push, pull and legs.\n\nYour push days grew the most, while your legs stood still. This plan trains them twice a week, with a rest day in between.";
+
+const thisYear = (today: string): DateRange => ({
+  startDate: `${today.slice(0, 4)}-01-01`,
+  endDate: today,
+});
 
 /** From the first of this month a year ago. */
 const lastYear = (today: string): DateRange => ({
@@ -98,16 +103,18 @@ const scripts = (today: string): readonly Script[] => [
   },
   {
     title: "Question",
-    question: "How did my training go this month?",
+    question: "How did my training go this year?",
     chunks: [
       [500, status("thinking")],
-      [1800, { ...status("readingWorkouts"), ...monthRange(today) }],
-      [2100, status("readingLabels")],
-      [2200, status("readingPrograms")],
-      [2500, status("thinking")],
-      ...stream(8200, REPLY),
+      [1800, { ...status("readingWorkouts"), ...thisYear(today) }],
+      // Long enough to leaf through to the latest month.
+      [6600, status("thinking")],
+      [6600, status("readingLabels")],
+      [6700, status("readingPrograms")],
+      [6900, status("thinking")],
+      ...stream(11200, REPLY),
     ],
-    finishMs: 10500,
+    finishMs: 13500,
   },
   {
     title: "Program",
