@@ -18,7 +18,7 @@ export interface ProgramDayTileProps {
 }
 
 /** On the grey tile of the dark theme this is a lighter grey. */
-const bandColor = (theme: "light" | "dark") =>
+export const bandColor = (theme: "light" | "dark") =>
   theme === "dark" ? `${Colors.dark.text}29` : Colors.light.text;
 
 /**

@@ -2,13 +2,13 @@ import ProgramDayPanel from "@/components/cards/ProgramDayPanel";
 import { HeadPill } from "@/components/ui/HeadPill";
 import { OrangeSheet } from "@/components/ui/OrangeSheet";
 import { useKeepInView, type KeepInView } from "@/hooks/useKeepInView";
-import type { ProgramWithIdSchema } from "@/types/types";
+import type { ProgramSchema } from "@/types/types";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import React, { useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
 import type { z } from "zod";
 
-type Program = z.infer<typeof ProgramWithIdSchema>;
+type Program = z.infer<typeof ProgramSchema>;
 
 /**
  * A current day with more days than this above it is scrolled to when the
@@ -54,7 +54,8 @@ export interface ProgramDetailsModalProps {
   program: Program;
   /** The index of the day the user is on, if they follow this program. */
   currentDay?: number;
-  onEdit: () => void;
+  /** Without it there is no Edit button, as for a program not saved yet. */
+  onEdit?: () => void;
 }
 
 /** What is in a program: each day with its exercises, sets and reps. */
@@ -73,7 +74,7 @@ export default function ProgramDetailsModal({
     <OrangeSheet
       ref={ref}
       title={program.name}
-      headRight={<HeadPill onPress={onEdit}>Edit</HeadPill>}
+      headRight={onEdit && <HeadPill onPress={onEdit}>Edit</HeadPill>}
       scrollRef={scrollRef}
       onPanelLayout={onLayout}
       onChange={onSheetChange}

@@ -1,4 +1,4 @@
-import ProgramDayTile from "@/components/cards/ProgramDayTile";
+import { ProgramDayTiles } from "@/components/cards/ProgramDayTiles";
 import ProgramDetailsModal from "@/components/modals/ProgramDetailsModal";
 import { IconButton } from "@/components/ui/IconButton";
 import { darkHeadColor } from "@/components/ui/rowSurface";
@@ -15,9 +15,6 @@ import { Pressable, View } from "react-native";
 import type { z } from "zod";
 
 type Program = z.infer<typeof ProgramWithIdSchema>;
-
-const DAYS_PER_ROW = 7;
-const COLUMNS = Array.from({ length: DAYS_PER_ROW }, (_, column) => column);
 
 const FACE_CLASS_NAME = "flex-1 min-h-[44px] flex-row items-center pl-[4px]";
 const INNER_CLASS_NAME = "px-[12px] py-[14px] rounded-[26px]";
@@ -83,71 +80,6 @@ function Head({ name, isActive, onChoose, onEdit }: HeadProps) {
   );
 }
 
-/** Half the gap between two tiles, so that their touch areas meet. */
-const TILE_HIT_SLOP = 3;
-
-interface DayTilesProps {
-  days: Program["days"];
-  currentDay?: number;
-  /** Makes each day a button of its own. */
-  onChooseDay?: (index: number) => void;
-}
-
-/** The days in rows of seven columns, which are equally wide in every row. */
-function DayTiles({ days, currentDay, onChooseDay }: DayTilesProps) {
-  const isSkeleton = useIsSkeleton();
-  const rowStarts = days
-    .map((_, index) => index)
-    .filter((index) => index % DAYS_PER_ROW === 0);
-
-  return (
-    <View className="gap-[6px]">
-      {rowStarts.map((start) => (
-        <View
-          key={start}
-          testID="program-day-row"
-          className="flex-row gap-[6px]"
-        >
-          {COLUMNS.map((column) => {
-            const index = start + column;
-            if (index >= days.length) {
-              return <View key={column} className="flex-1" />;
-            }
-
-            const day = days[index];
-            const isCurrent = index === currentDay;
-            const tile = (
-              <ProgramDayTile
-                number={index + 1}
-                day={day}
-                isCurrent={isCurrent}
-              />
-            );
-            return onChooseDay ? (
-              <Pressable
-                key={column}
-                accessibilityRole="button"
-                accessibilityLabel={describeProgramDay(day, index, isCurrent)}
-                accessibilityState={{ selected: isCurrent }}
-                disabled={isSkeleton}
-                hitSlop={TILE_HIT_SLOP}
-                onPress={() => onChooseDay(index)}
-                className="flex-1 active:opacity-70"
-              >
-                {tile}
-              </Pressable>
-            ) : (
-              <View key={column} className="flex-1">
-                {tile}
-              </View>
-            );
-          })}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export interface ProgramCardProps {
   program: Program;
   /** The user follows this program. */
@@ -203,7 +135,7 @@ export default function ProgramCard({
       />
       {program.days.length > 0 && onChooseDay ? (
         <View className={INNER_CLASS_NAME} style={surface}>
-          <DayTiles
+          <ProgramDayTiles
             days={program.days}
             currentDay={shownDay}
             onChooseDay={onChooseDay}
@@ -227,7 +159,7 @@ export default function ProgramCard({
             className={`${INNER_CLASS_NAME} active:opacity-70`}
             style={surface}
           >
-            <DayTiles days={program.days} currentDay={shownDay} />
+            <ProgramDayTiles days={program.days} currentDay={shownDay} />
           </Pressable>
           <ProgramDetailsModal
             ref={detailsRef}
