@@ -15,7 +15,7 @@ The coach's streaming bubble did not match the redesigned app. Three designs (A,
 - Programs (B): the user's own program cards as a moving deck.
 - Building a program (A): an orange card whose days fall into place.
 - Reply (B): plain text on the page, typed out, below one row of bars, one per day up to the end of the search. The searched dates stand beside it only until the reply is finished; then the bars fill the row. How many fit decides how many days it shows, because the user can ask about a period of any length. A program follows as a compact orange card.
-- Each tool stays on screen for at least 1.6 s, or 0.5 s once the reply has started, because tools often finish before an animation can be seen.
+- Each tool stays on screen for at least 1.6 s, or 1 s once the reply has started, and a calendar of several months for 1.5 s per month, because tools often finish before an animation can be seen.
 
 The 2026-12-27 record rejected a typewriter in place of real streaming. This one only smooths the pieces that really arrived, so that decision still stands.
 

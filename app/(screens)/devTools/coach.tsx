@@ -107,11 +107,10 @@ const scripts = (today: string): readonly Script[] => [
     chunks: [
       [500, status("thinking")],
       [1800, { ...status("readingWorkouts"), ...thisYear(today) }],
-      // Long enough to leaf through to the latest month.
-      [6600, status("thinking")],
-      [6600, status("readingLabels")],
-      [6700, status("readingPrograms")],
-      [6900, status("thinking")],
+      // As quick as the real tools: the app itself gives each its time.
+      [1900, status("readingLabels")],
+      [2000, status("readingPrograms")],
+      [2300, status("thinking")],
       ...stream(11200, REPLY),
     ],
     finishMs: 13500,
