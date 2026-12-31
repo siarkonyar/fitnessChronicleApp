@@ -10,7 +10,7 @@ import {
   type CoachChunk,
   type CoachProgress,
 } from "@/lib/ai/coachProgress";
-import { monthRange } from "@/lib/ai/readDays";
+import { monthRange, type DateRange } from "@/lib/ai/readDays";
 import { getTodayString } from "@/lib/dateUtils";
 import type { ProgramSchema } from "@/types/types";
 import React, { useEffect, useRef, useState } from "react";
@@ -41,6 +41,15 @@ const REPLY =
   "You trained most often on push days this month, and your bench press went up for sets of eight.\n\nYour legs are behind. Move leg day to Monday, so that it is not skipped at the end of the week.";
 const OFFER = "Here is a plan built around the lifts you already log.";
 
+const YEAR_REPLY =
+  "You kept a steady rhythm this year, and most of your days follow push, pull and legs.\n\nYour push days grew the most, while your legs stood still. This plan trains them twice a week, with a rest day in between.";
+
+/** From the first of this month a year ago. */
+const lastYear = (today: string): DateRange => ({
+  startDate: `${Number(today.slice(0, 4)) - 1}${today.slice(4, 8)}01`,
+  endDate: today,
+});
+
 const lift = (activity: string) => ({
   activity,
   sets: Array.from({ length: 3 }, () => ({
@@ -67,6 +76,26 @@ const PROGRAM: Program = {
 };
 
 const scripts = (today: string): readonly Script[] => [
+  // The first one plays as soon as the screen opens. It uses every tool, and
+  // gives each the time to show all of its animation.
+  {
+    title: "Demo",
+    question: "Go through my whole year and build me a better program",
+    chunks: [
+      [400, status("thinking")],
+      [1600, { ...status("readingWorkouts"), ...lastYear(today) }],
+      [6400, status("thinking")],
+      [6400, status("readingLabels")],
+      [8600, status("thinking")],
+      [8600, status("readingPrograms")],
+      [11900, status("thinking")],
+      [13000, status("buildingProgram")],
+      [16500, status("thinking")],
+      ...stream(17500, YEAR_REPLY),
+    ],
+    finishMs: 19800,
+    program: PROGRAM,
+  },
   {
     title: "Question",
     question: "How did my training go this month?",

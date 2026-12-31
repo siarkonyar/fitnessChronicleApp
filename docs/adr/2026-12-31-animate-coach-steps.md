@@ -11,7 +11,7 @@ The coach's streaming bubble did not match the redesigned app. Three designs (A,
 ## Decision
 
 - Thinking and other steps that are not tools: the spinner with its text, as before. A finished step gets a small muted tick and muted text.
-- Workouts and labels (B): a calendar of the read days. Trained days turn orange, then the label symbols land on them.
+- Workouts and labels (B): a calendar of the read days. Trained days turn orange, then the label symbols land on them. A longer period is leafed through, its last three months only, and stops at the latest.
 - Programs (B): the user's own program cards as a moving deck.
 - Building a program (A): an orange card whose days fall into place.
 - Reply (B): plain text on the page, typed out, below one row of bars, one per day up to the end of the search. The searched dates stand beside it only until the reply is finished; then the bars fill the row. How many fit decides how many days it shows, because the user can ask about a period of any length. A program follows as a compact orange card.

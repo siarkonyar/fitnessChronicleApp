@@ -74,7 +74,7 @@ const DEV_SCREENS: readonly DevScreen[] = [
   },
   {
     title: "Coach Animations",
-    description: "Plays a made-up answer. No AI, saves nothing.",
+    description: "Plays a demo with every tool. No AI, saves nothing.",
     icon: "auto-awesome",
     open: () => router.push("/(screens)/devTools/coach"),
   },

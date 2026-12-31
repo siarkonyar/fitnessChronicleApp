@@ -207,14 +207,19 @@ export interface CalendarSceneProps {
   hasSymbols?: boolean;
 }
 
-/** The coach reads the user's calendar. Several months are leafed through. */
+/**
+ * The coach reads the user's calendar. Several months are leafed
+ * through up to the latest, which then stays.
+ */
 export function CalendarScene({ range, hasSymbols = false }: CalendarSceneProps) {
   const isReduced = useReducedMotion();
   const trainedDates = useTrainedDates(range);
   const daySymbols = useDaySymbols(range);
   const pages = calendarPagesOf(range);
   const [turned, setTurned] = useState(0);
-  const isLeafing = pages.length > 1 && !isReduced;
+  const last = pages.length - 1;
+  const shown = isReduced ? last : Math.min(turned, last);
+  const isLeafing = shown < last;
 
   useEffect(() => {
     if (!isLeafing) return;
@@ -222,7 +227,7 @@ export function CalendarScene({ range, hasSymbols = false }: CalendarSceneProps)
     return () => clearInterval(timer);
   }, [isLeafing]);
 
-  const page = pages[turned % pages.length];
+  const page = pages[shown];
   if (!page) return null;
 
   return (

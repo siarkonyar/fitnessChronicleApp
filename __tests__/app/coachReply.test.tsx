@@ -70,6 +70,23 @@ test("keeps a tool on screen long enough to be seen", async () => {
   expect(screen.getByTestId("programs-scene", HIDDEN)).toBeTruthy();
 });
 
+test("leaves out a pause between two tools that is over already", async () => {
+  const view = await render(reply([READ]));
+  await view.rerender(reply([READ, { step: "thinking" }, { step: "readingPrograms" }]));
+  await pass(TOOL_MS);
+
+  expect(screen.getByLabelText("Looking at your programs")).toBeTruthy();
+});
+
+test("leafs through a long range up to its latest month", async () => {
+  await render(reply([{ ...READ, startDate: "2026-01-01" }]));
+  expect(screen.getByText("October", HIDDEN)).toBeTruthy();
+
+  for (let month = 0; month < 5; month++) await pass(1500);
+
+  expect(screen.getByText("December", HIDDEN)).toBeTruthy();
+});
+
 test("ticks a finished tool while the next one is still being shown", async () => {
   const view = await render(reply([]));
   await view.rerender(
