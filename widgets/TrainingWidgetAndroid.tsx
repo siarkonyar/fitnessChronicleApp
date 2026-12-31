@@ -9,6 +9,7 @@ import {
   cornerRadius,
   fillMaxSize,
   openURL,
+  padding,
   size,
   width,
 } from "@expo/ui/jetpack-compose/modifiers";
@@ -31,7 +32,7 @@ const TrainingWidget = (
   "widget";
   const WEEKS = 10;
   const DAYS = 7;
-  const EDGE = 14;
+  const EDGE = 6;
   const STREAK_WIDTH = 72;
 
   // The grid takes all the room that the edges and the streak leave. Without a
@@ -49,7 +50,7 @@ const TrainingWidget = (
       ),
     ),
   );
-  const side = Math.round(slot * 0.87);
+  const side = Math.max(1, slot - 3);
   const gap = Math.max(
     0,
     fullWidth - 2 * EDGE - STREAK_WIDTH - WEEKS * slot,
@@ -115,7 +116,7 @@ const TrainingWidget = (
       ]}
     >
       <Row verticalAlignment="center">
-        <Column modifiers={[width(STREAK_WIDTH)]}>
+        <Column modifiers={[width(STREAK_WIDTH), padding(8, 0, 0, 0)]}>
           <Text
             color={colors.trained}
             maxLines={1}

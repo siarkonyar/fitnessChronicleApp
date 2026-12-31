@@ -98,14 +98,17 @@ const TrainingWidget = (
     <HStack
       spacing={0}
       modifiers={[
-        padding({ all: 12 }),
+        padding({ all: 6 }),
         containerBackground(colors.background, "widget"),
         widgetURL("fitnesschronicle://calendar"),
       ]}
     >
       <VStack
         alignment="leading"
-        modifiers={[frame({ width: 76, alignment: "leading" })]}
+        modifiers={[
+          padding({ leading: 8 }),
+          frame({ width: 76, alignment: "leading" }),
+        ]}
       >
         <Text
           modifiers={[

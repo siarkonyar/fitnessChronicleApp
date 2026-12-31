@@ -146,7 +146,7 @@ test.each([
   );
   const slot = nodes.find(({ key }) => key === "2026-12-28")!;
   const [, side] = slot.props.modifiers![0] as [string, number];
-  const roomLeft = [width - 28 - 72 - side * WIDGET_WEEKS, height - 28 - side * 7];
+  const roomLeft = [width - 12 - 72 - side * WIDGET_WEEKS, height - 12 - side * 7];
 
   expect(Math.min(...roomLeft)).toBeGreaterThanOrEqual(0);
   // One more dp would not fit in both directions.
