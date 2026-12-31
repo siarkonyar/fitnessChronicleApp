@@ -62,6 +62,7 @@ export const applyCoachChunk = (
 };
 
 export interface StepRow {
+  step: CoachStep["step"];
   label: string;
   isRunning: boolean;
 }
@@ -73,16 +74,21 @@ export interface StepRow {
  * everything after the last "thinking" is still running, however many tools
  * run at once. Later "thinking" steps are shown only while they run, since a
  * list of finished ones would say nothing.
+ *
+ * The screen may still be at an earlier step than the server. `known` is then
+ * everything the server has reported, so that a finished tool gets its tick.
  */
 export const toStepRows = (
   steps: readonly CoachStep[],
   today: string,
+  known: readonly CoachStep[] = steps,
 ): StepRow[] => {
-  const lastThinking = steps.map(({ step }) => step).lastIndexOf("thinking");
+  const lastThinking = known.map(({ step }) => step).lastIndexOf("thinking");
   const isLast = (index: number) => index === steps.length - 1;
 
   return steps
     .map((step, index) => ({
+      step: step.step,
       label:
         step.step === "thinking" && index > 0
           ? "Working out your answer"
@@ -91,7 +97,7 @@ export const toStepRows = (
       isHidden: step.step === "thinking" && index > 0 && !isLast(index),
     }))
     .filter(({ isHidden }) => !isHidden)
-    .map(({ label, isRunning }) => ({ label, isRunning }));
+    .map(({ step, label, isRunning }) => ({ step, label, isRunning }));
 };
 
 const formatDay = (date: string, withYear: boolean): string =>
@@ -101,7 +107,8 @@ const formatDay = (date: string, withYear: boolean): string =>
     ...(withYear && { year: "numeric" }),
   });
 
-const describeRange = (
+/** "1 Dec – 31 Dec", with the years when they are not both this one. */
+export const describeRange = (
   startDate: string,
   endDate: string,
   today: string,

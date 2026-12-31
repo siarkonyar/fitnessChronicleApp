@@ -1,12 +1,14 @@
-import Card from "@/components/Card";
-import ProgramDayCard from "@/components/cards/ProgramDayCard";
+import { Button } from "@/components/Button";
+import { ProgramDayTiles } from "@/components/cards/ProgramDayTiles";
+import ProgramDetailsModal from "@/components/modals/ProgramDetailsModal";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
-import { TintedButton } from "@/components/TintedButton";
 import { Colors } from "@/constants/Colors";
 import { useColorScheme } from "@/hooks/useColorScheme";
+import { describeProgramDay } from "@/lib/programDays";
 import { ProgramSchema } from "@/types/types";
-import React from "react";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import React, { useRef } from "react";
+import { Pressable, View } from "react-native";
 import { z } from "zod";
 
 type Program = z.infer<typeof ProgramSchema>;
@@ -19,6 +21,13 @@ interface ProgramProposalCardProps {
   isAccepted: boolean;
 }
 
+/** Both buttons in the row are as high as a primary one. */
+const BUTTON_STYLE = { minHeight: 52, borderRadius: 26 };
+
+/**
+ * A program the coach suggests, drawn like a program card. A tap on its days
+ * opens the program sheet, so the buttons stay in view here.
+ */
 export default function ProgramProposalCard({
   program,
   onAccept,
@@ -28,63 +37,64 @@ export default function ProgramProposalCard({
 }: ProgramProposalCardProps) {
   const theme = useColorScheme() ?? "light";
   const palette = Colors[theme];
-
-  const dayCount = program.days.length;
-  const trainingDayCount = program.days.filter((day) => !day.isRestDay).length;
+  const detailsRef = useRef<BottomSheetModal>(null);
 
   return (
-    <Card>
-      <ThemedView className="mb-4">
-        <ThemedText
-          className="text-xs font-bold tracking-widest"
-          style={{ color: palette.highlight }}
-        >
-          PROPOSED PROGRAM
-        </ThemedText>
-        <ThemedText className="text-xl font-bold" numberOfLines={2}>
-          {program.name}
-        </ThemedText>
-        <ThemedText className="text-sm" style={{ color: palette.mutedText }}>
-          {dayCount} {dayCount === 1 ? "day" : "days"} · {trainingDayCount}{" "}
-          training
-        </ThemedText>
-      </ThemedView>
-
-      {program.days.map((day, index) => (
-        <ProgramDayCard key={index} index={index} day={day} />
-      ))}
-
-      <ThemedView
-        className="flex-row gap-3 pt-4 border-t"
-        style={{ borderTopColor: palette.separator }}
+    <View
+      testID="program-proposal"
+      className="px-[2px] pb-[2px] rounded-[28px]"
+      style={{ backgroundColor: palette.highlight }}
+    >
+      <ThemedText
+        accessibilityRole="header"
+        className="px-[16px] py-[14px] text-[22px] leading-[28px] font-bold tracking-[-0.66px]"
+        style={{ color: Colors.light.cardBackground }}
       >
-        {isAccepted ? null : (
-          <ThemedView className="flex-1">
-            <TintedButton onPress={onRegenerate} disabled={isDisabled}>
-              Regenerate
-            </TintedButton>
-          </ThemedView>
-        )}
-        <ThemedView className="flex-1">
-          <TintedButton
-            onPress={onAccept}
-            disabled={isDisabled}
-            style={
-              isAccepted
-                ? undefined
-                : {
-                    backgroundColor: palette.highlight,
-                    borderColor: palette.highlight,
-                  }
-            }
-            textStyle={{
-              color: isAccepted ? palette.success : palette.background,
-            }}
-          >
-            {isAccepted ? "Saved" : "Accept"}
-          </TintedButton>
-        </ThemedView>
-      </ThemedView>
-    </Card>
+        {program.name}
+      </ThemedText>
+      <View
+        className="gap-[14px] px-[12px] py-[14px] rounded-[26px]"
+        style={{ backgroundColor: palette.cardBackground }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${program.name} details`}
+          accessibilityValue={{
+            text: program.days
+              .map((day, index) => describeProgramDay(day, index, false))
+              .join(". "),
+          }}
+          onPress={() => detailsRef.current?.present()}
+          className="active:opacity-70"
+        >
+          <ProgramDayTiles days={program.days} />
+        </Pressable>
+        <View className="flex-row gap-[8px]">
+          {!isAccepted && (
+            <View className="flex-1">
+              <Button
+                onPress={onRegenerate}
+                disabled={isDisabled}
+                style={BUTTON_STYLE}
+              >
+                Regenerate
+              </Button>
+            </View>
+          )}
+          <View className="flex-1">
+            <Button
+              type="primary"
+              onPress={onAccept}
+              disabled={isDisabled}
+              style={BUTTON_STYLE}
+              textStyle={isAccepted ? { color: palette.success } : undefined}
+            >
+              {isAccepted ? "Saved" : "Accept"}
+            </Button>
+          </View>
+        </View>
+      </View>
+      <ProgramDetailsModal ref={detailsRef} program={program} />
+    </View>
   );
 }

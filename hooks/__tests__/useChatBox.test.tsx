@@ -238,7 +238,11 @@ describe("while the reply is written", () => {
     await act(async () => settle.resolve(reply("Your month was good")));
     await waitFor(() => expect(result.current.isSending).toBe(false));
     expect(result.current.progress).toBeNull();
-    expect(result.current.messages[1]).toEqual({ role: "model", text: "Your month was good" });
+    expect(result.current.messages[1]).toEqual({
+      role: "model",
+      text: "Your month was good",
+      steps: [{ step: "thinking" }],
+    });
   });
 
   test("ignores a second send before the first is answered, then sends again", async () => {

@@ -2,7 +2,7 @@ import ChatBubble from "@/components/ai/ChatBubble";
 import ChatComposer from "@/components/ai/ChatComposer";
 import CoachHeader from "@/components/ai/CoachHeader";
 import CoachDisclaimer from "@/components/ai/CoachDisclaimer";
-import CoachProgressBubble from "@/components/ai/CoachProgressBubble";
+import CoachReply from "@/components/ai/CoachReply";
 import ProgramProposalCard from "@/components/ai/ProgramProposalCard";
 import SuggestionPills from "@/components/ai/SuggestionPills";
 import { ThemedText } from "@/components/ThemedText";
@@ -13,6 +13,7 @@ import { useChatContext } from "@/context/ChatContext";
 import { useFollowEnd } from "@/hooks/useFollowEnd";
 import { useGlassHeader } from "@/hooks/useGlassHeader";
 import { useServerErrorHandler } from "@/hooks/useServerErrorHandler";
+import type { CoachStep } from "@/lib/ai/coachProgress";
 import { logEvent } from "@/lib/analytics/client";
 import { addLabel, getAllLabels } from "@/lib/firebase/label";
 import { addProgram } from "@/lib/firebase/program";
@@ -29,6 +30,8 @@ const TOP_GAP = 20;
 const BOTTOM_GAP = 16;
 
 type Program = z.infer<typeof ProgramSchema>;
+
+const NO_STEPS: readonly CoachStep[] = [];
 
 export default function AIScreen() {
   const [draft, setDraft] = useState("");
@@ -149,6 +152,10 @@ export default function AIScreen() {
     setDraft("");
   };
 
+  const turns: typeof messages = progress
+    ? [...messages, { role: "model", ...progress }]
+    : messages;
+
   return (
     <GlassPage header={<CoachHeader />} onHeaderHeight={header.onHeightChange}>
       <ScrollView
@@ -178,21 +185,25 @@ export default function AIScreen() {
             />
           </View>
         ) : (
-          messages.map((message, index) => {
-            const program = message.program;
+          turns.map((turn, index) => {
+            // The running turn has the key its reply gets, so that the same
+            // component goes on from the steps to the finished reply.
+            if (turn.role === "user") {
+              return <ChatBubble key={index} text={turn.text} />;
+            }
+
+            const { program } = turn;
             const isAccepted = acceptedIndices.has(index);
 
             return (
-              <React.Fragment key={index}>
-                <ChatBubble
-                  message={message}
-                  precedingUserText={
-                    message.role === "model"
-                      ? messages[index - 1]?.text
-                      : undefined
-                  }
-                />
-                {program ? (
+              <CoachReply
+                key={index}
+                steps={turn.steps ?? NO_STEPS}
+                text={turn.text}
+                isFinished={index < messages.length}
+                precedingUserText={messages[index - 1]?.text}
+              >
+                {program && (
                   <ProgramProposalCard
                     program={program}
                     onAccept={() => handleAccept(index, program)}
@@ -214,13 +225,11 @@ export default function AIScreen() {
                     }
                     isAccepted={isAccepted}
                   />
-                ) : null}
-              </React.Fragment>
+                )}
+              </CoachReply>
             );
           })
         )}
-
-        {progress ? <CoachProgressBubble progress={progress} /> : null}
       </ScrollView>
 
       <CoachDisclaimer />

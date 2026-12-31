@@ -5,6 +5,7 @@ import {
   applyCoachChunk,
   EMPTY_PROGRESS,
   type CoachProgress,
+  type CoachStep,
 } from "@/lib/ai/coachProgress";
 import { callCoach, type CoachHistoryMessage } from "@/lib/ai/coachServer";
 import { getTodayString } from "@/lib/dateUtils";
@@ -17,7 +18,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useServerErrorHandler } from "./useServerErrorHandler";
 
-type ChatMessage = z.infer<typeof ChatMessageSchema>;
+/** A reply also remembers what the coach did for it. Never sent back. */
+type ChatMessage = z.infer<typeof ChatMessageSchema> & {
+  steps?: readonly CoachStep[];
+};
 
 type ChatError = {
   message: string;
@@ -69,6 +73,8 @@ export function useChatBox() {
   // Kept apart from `messages`: a half-written reply must never be sent back
   // to the coach as history or offered for reporting. Null when not sending.
   const [progress, setProgress] = useState<CoachProgress | null>(null);
+  /** The steps of the running turn, for the reply that ends it. */
+  const stepsRef = useRef<readonly CoachStep[]>([]);
   const { handleMutationError, handleQueryError } = useServerErrorHandler();
   const queryClient = useQueryClient();
 
@@ -129,14 +135,20 @@ export function useChatBox() {
           prefs: { repType: isRepsFixed ? "fixed" : "range", measure },
           conversationId: conversationId(),
         },
-        (chunk) =>
-          setProgress((prev) => applyCoachChunk(prev ?? EMPTY_PROGRESS, chunk)),
+        (chunk) => {
+          if (chunk.type === "status") {
+            const { type: _type, ...step } = chunk;
+            stepsRef.current = [...stepsRef.current, step];
+          }
+          setProgress((prev) => applyCoachChunk(prev ?? EMPTY_PROGRESS, chunk));
+        },
       );
     },
     onMutate: ({ text, source, history }: SendMessageVariables) => {
       setMessages((prev) => [...prev, { role: "user", text }]);
       setSendError(null);
       setProgress(EMPTY_PROGRESS);
+      stepsRef.current = [];
 
       const sentAt = Date.now();
       sentAtRef.current = sentAt;
@@ -154,9 +166,15 @@ export function useChatBox() {
       // Cleared in the same update that adds the full reply, so the preview
       // and the message are never on screen together.
       setProgress(null);
+      const steps = stepsRef.current;
       setMessages((prev) => [
         ...prev,
-        { role: "model", text: reply, ...(program && { program }) },
+        {
+          role: "model",
+          text: reply,
+          ...(program && { program }),
+          ...(steps.length > 0 && { steps }),
+        },
       ]);
       // Written into the cache, not into local state, so the persisted copy
       // matches what's on screen — otherwise the next open rehydrates the old
