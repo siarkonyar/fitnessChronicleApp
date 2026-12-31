@@ -21,11 +21,12 @@ jest.mock("@expo/ui/jetpack-compose", () => ({}));
 jest.mock("@expo/ui/jetpack-compose/modifiers", () => ({}));
 
 const COMPONENTS = [
-  "Box", "Column", "Row", "Text", "HStack", "VStack", "ZStack", "RoundedRectangle",
+  "Box", "Column", "Row", "Text", "HStack", "VStack", "ZStack", "RoundedRectangle", "Spacer",
 ];
 const MODIFIERS = [
   "background", "cornerRadius", "fillMaxSize", "openURL", "size", "width",
   "containerBackground", "font", "foregroundStyle", "frame", "opacity", "widgetURL",
+  "aspectRatio", "layoutPriority", "padding",
 ];
 
 const compile = (layout: string): Layout => {
@@ -132,4 +133,22 @@ describe.each([
       EMPTY_WIDGET.colors.dark.untrained,
     );
   });
+});
+
+test.each([
+  [373, 210],
+  [290, 150],
+  [373, 100],
+  [600, 400],
+])("fills an Android widget of %i by %i without leaving it", (width, height) => {
+  const nodes = nodesIn(
+    compile(mockLayouts[1])(PROPS, { date: NOW, widgetSize: { width, height } }),
+  );
+  const slot = nodes.find(({ key }) => key === "2026-12-28")!;
+  const [, side] = slot.props.modifiers![0] as [string, number];
+  const roomLeft = [width - 28 - 72 - side * WIDGET_WEEKS, height - 28 - side * 7];
+
+  expect(Math.min(...roomLeft)).toBeGreaterThanOrEqual(0);
+  // One more dp would not fit in both directions.
+  expect(roomLeft[0] < WIDGET_WEEKS || roomLeft[1] < 7).toBe(true);
 });

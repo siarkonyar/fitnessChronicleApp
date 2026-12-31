@@ -6,16 +6,20 @@ import {
 import {
   HStack,
   RoundedRectangle,
+  Spacer,
   Text,
   VStack,
   ZStack,
 } from "@expo/ui/swift-ui";
 import {
+  aspectRatio,
   containerBackground,
   font,
   foregroundStyle,
   frame,
+  layoutPriority,
   opacity,
+  padding,
   widgetURL,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
@@ -34,8 +38,6 @@ const TrainingWidget = (
   "widget";
   const WEEKS = 10;
   const DAYS = 7;
-  const SLOT = 18;
-  const SQUARE = 15;
 
   const colors = props.colors[environment.colorScheme ?? "light"];
   // A tinted Home Screen paints every colour the same, so there the squares
@@ -64,20 +66,26 @@ const TrainingWidget = (
     const strength = !isTinted ? 1 : isTrained ? 0.6 : 0.2;
 
     return (
-      <ZStack key={key} modifiers={[frame({ width: SLOT, height: SLOT })]}>
-        {fromToday <= 0 ? (
-          <RoundedRectangle
-            cornerRadius={4}
-            modifiers={[
-              foregroundStyle(isTrained ? colors.trained : colors.untrained),
-              frame({ width: SQUARE, height: SQUARE }),
-              opacity(strength),
-            ]}
-          />
-        ) : null}
+      <ZStack key={key}>
+        {/* A shape takes all the room it gets, so the squares fill the grid.
+            The coming days keep theirs, invisible. */}
+        <RoundedRectangle
+          cornerRadius={4}
+          modifiers={[
+            foregroundStyle(
+              fromToday > 0
+                ? colors.background
+                : isTrained
+                  ? colors.trained
+                  : colors.untrained,
+            ),
+            padding({ all: 1.5 }),
+            opacity(fromToday > 0 ? 0 : strength),
+          ]}
+        />
         {symbol && fromToday <= 0 ? (
           <Text
-            modifiers={[font({ size: 10 }), foregroundStyle(colors.text)]}
+            modifiers={[font({ size: 11 }), foregroundStyle(colors.text)]}
           >
             {symbol}
           </Text>
@@ -88,8 +96,9 @@ const TrainingWidget = (
 
   return (
     <HStack
-      spacing={8}
+      spacing={0}
       modifiers={[
+        padding({ all: 12 }),
         containerBackground(colors.background, "widget"),
         widgetURL("fitnesschronicle://calendar"),
       ]}
@@ -110,7 +119,14 @@ const TrainingWidget = (
           {props.streakWeeks === 1 ? "week\nin a row" : "weeks\nin a row"}
         </Text>
       </VStack>
-      <HStack spacing={0}>
+      <Spacer minLength={0} />
+      <HStack
+        spacing={0}
+        modifiers={[
+          aspectRatio({ ratio: WEEKS / DAYS, contentMode: "fit" }),
+          layoutPriority(1),
+        ]}
+      >
         {Array.from({ length: WEEKS }, (_, week) => (
           <VStack key={week} spacing={0}>
             {Array.from({ length: DAYS }, (_day, weekday) =>

@@ -396,6 +396,7 @@ A program is deleted only from the Edit program header (`useDeleteProgram`). A d
 - Import with relative paths in `widgets/`: the native build leaves `@/` imports empty.
 - Load the widget only through `lib/trainingWidget.ts`: importing it fails in a build without the native module.
 - On Android a row or column holds at most ten children, and only a few components and modifiers work (see the Expo docs). `plugins/android/withWidgetRefresh.js` makes Android draw it again every hour, for the change of day. An iPhone gets the next 14 days in advance.
+- The grid fills the widget. `plugins/android/withWidgetSize.js` patches `expo-widgets` during prebuild so that Android passes on `environment.widgetSize`; remove it once the package does that itself. On iOS the squares stretch by themselves.
 - Changing a layout needs only a reload of the app. Changing the widget's entry in `app.config.js` needs a native build.
 
 ### Loading states (`components/ui/SkeletonScope.tsx`)

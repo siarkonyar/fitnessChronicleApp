@@ -99,6 +99,7 @@ export default {
       "expo-web-browser",
       // Before expo-widgets, because it changes a file that expo-widgets writes.
       "./plugins/android/withWidgetRefresh",
+      "./plugins/android/withWidgetSize",
       [
         "expo-widgets",
         {

@@ -3,7 +3,7 @@ import {
   TRAINING_WIDGET_NAME,
   type TrainingWidgetProps,
 } from "./types";
-import { Box, Column, Row, Text } from "@expo/ui/jetpack-compose";
+import { Box, Column, Row, Spacer, Text } from "@expo/ui/jetpack-compose";
 import {
   background,
   cornerRadius,
@@ -23,13 +23,37 @@ import { createWidget, type WidgetEnvironment } from "expo-widgets";
  */
 const TrainingWidget = (
   props: TrainingWidgetProps,
-  environment: WidgetEnvironment,
+  // In dp, from plugins/android/withWidgetSize.js.
+  environment: WidgetEnvironment & {
+    widgetSize?: { width: number; height: number };
+  },
 ) => {
   "widget";
   const WEEKS = 10;
   const DAYS = 7;
-  const SLOT = 21;
-  const SQUARE = 18;
+  const EDGE = 14;
+  const STREAK_WIDTH = 72;
+
+  // The grid takes all the room that the edges and the streak leave. Without a
+  // size it falls back to one that fits every phone.
+  const { width: fullWidth, height: fullHeight } = environment.widgetSize ?? {
+    width: 310,
+    height: 175,
+  };
+  const slot = Math.max(
+    1,
+    Math.floor(
+      Math.min(
+        (fullWidth - 2 * EDGE - STREAK_WIDTH) / WEEKS,
+        (fullHeight - 2 * EDGE) / DAYS,
+      ),
+    ),
+  );
+  const side = Math.round(slot * 0.87);
+  const gap = Math.max(
+    0,
+    fullWidth - 2 * EDGE - STREAK_WIDTH - WEEKS * slot,
+  );
 
   const colors = props.colors[environment.colorScheme ?? "light"];
   const now = environment.date ?? new Date();
@@ -57,7 +81,7 @@ const TrainingWidget = (
       <Text
         color={colors.text}
         maxLines={1}
-        style={{ fontSize: 11 / props.fontScale, textAlign: "center" }}
+        style={{ fontSize: (side * 0.62) / props.fontScale, textAlign: "center" }}
       >
         {symbol}
       </Text>
@@ -67,12 +91,12 @@ const TrainingWidget = (
       <Box
         key={key}
         contentAlignment="center"
-        modifiers={[size(SLOT, SLOT)]}
+        modifiers={[size(slot, slot)]}
       >
         {fromToday > 0 ? null : (
           <Box
             contentAlignment="center"
-            modifiers={[size(SQUARE, SQUARE), background(color), cornerRadius(4)]}
+            modifiers={[size(side, side), background(color), cornerRadius(4)]}
           >
             {content}
           </Box>
@@ -91,7 +115,7 @@ const TrainingWidget = (
       ]}
     >
       <Row verticalAlignment="center">
-        <Column modifiers={[width(72)]}>
+        <Column modifiers={[width(STREAK_WIDTH)]}>
           <Text
             color={colors.trained}
             maxLines={1}
@@ -106,6 +130,7 @@ const TrainingWidget = (
             {props.streakWeeks === 1 ? "week\nin a row" : "weeks\nin a row"}
           </Text>
         </Column>
+        <Spacer modifiers={[width(gap)]} />
         <Row>
           {Array.from({ length: WEEKS }, (_, week) => (
             <Column key={week}>
