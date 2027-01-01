@@ -1,5 +1,5 @@
 import {
-  EMPTY_TRAINING_WIDGET,
+  EMPTY_WIDGET,
   TRAINING_WIDGET_NAME,
   type TrainingWidgetProps,
 } from "./types";
@@ -129,4 +129,4 @@ const TrainingWidget = (
   );
 };
 
-export default createWidget(TRAINING_WIDGET_NAME, TrainingWidget, EMPTY_TRAINING_WIDGET);
+export default createWidget(TRAINING_WIDGET_NAME, TrainingWidget, EMPTY_WIDGET);

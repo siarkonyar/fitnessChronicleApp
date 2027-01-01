@@ -1,7 +1,7 @@
 # Give the streak its own Home Screen widget
 
 - Date: 2027-01-01
-- Status: Accepted
+- Status: Superseded by 2027-01-01-remove-streak-widget.md
 - Related: issue #93; replaces the layout in 2026-12-31-training-days-widget.md, whose other decisions still hold
 
 ## Context

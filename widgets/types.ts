@@ -15,29 +15,18 @@ export interface TrainingWidgetColors {
   untrained: string;
 }
 
-interface SharedWidgetProps {
-  /** Text size of the phone. Text must fit its place at any size. */
-  fontScale: number;
-  colors: { light: TrainingWidgetColors; dark: TrainingWidgetColors };
-}
-
-export interface StreakWidgetProps extends SharedWidgetProps {
-  streakWeeks: number;
-}
-
-export interface TrainingWidgetProps extends SharedWidgetProps {
+export interface TrainingWidgetProps {
   /** Days with an exercise, as YYYY-MM-DD. */
   trainedDates: string[];
   /** The emoji or letter of the label on each labelled day, by date. */
   symbols: Record<string, string>;
+  /** Text size of the phone. Symbols must fit their square at any size. */
+  fontScale: number;
+  colors: { light: TrainingWidgetColors; dark: TrainingWidgetColors };
 }
 
-/** What the app sends to all its widgets. */
-export type WidgetData = TrainingWidgetProps & StreakWidgetProps;
-
-/** Must match the names in app.config.js. */
+/** Must match the name in app.config.js. */
 export const TRAINING_WIDGET_NAME = "TrainingWidget";
-export const STREAK_WIDGET_NAME = "StreakWidget";
 
 /**
  * The most weeks the grid shows, this one included. Both layouts write this
@@ -55,25 +44,13 @@ const colorsOf = (
   untrained: Colors[theme].skeleton,
 });
 
-const SHARED: SharedWidgetProps = {
+/** What the widget shows before the first data, and after signing out. */
+export const EMPTY_WIDGET: TrainingWidgetProps = {
+  trainedDates: [],
+  symbols: {},
   fontScale: 1,
   colors: {
     light: colorsOf("light", Colors.light.background),
     dark: colorsOf("dark", Colors.dark.cardBackground),
   },
-};
-
-/** What the widgets show before the first data, and after signing out. */
-export const EMPTY_TRAINING_WIDGET: TrainingWidgetProps = {
-  ...SHARED,
-  trainedDates: [],
-  symbols: {},
-};
-export const EMPTY_STREAK_WIDGET: StreakWidgetProps = {
-  ...SHARED,
-  streakWeeks: 0,
-};
-export const EMPTY_WIDGETS: WidgetData = {
-  ...EMPTY_TRAINING_WIDGET,
-  ...EMPTY_STREAK_WIDGET,
 };

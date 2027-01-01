@@ -387,15 +387,15 @@ Exercise names are stored in lower case (`toStoredName`) and shown with `toTitle
 
 A program is deleted only from the Edit program header (`useDeleteProgram`). A day becomes a rest day through the "Rest day" pill in its label sheet. The open form keeps that day's label and exercises, and `toSavedDays` leaves them out when saving.
 
-### Home Screen widgets (`widgets/`)
+### Home Screen widget (`widgets/`)
 
-`expo-widgets` draws two widgets: `TrainingWidget`, a grid of the last weeks, and `StreakWidget`, the streak alone. `useTrainingWidget` in the root layout sends them the user's data whenever it changes, and empties them after signing out. The widgets themselves never read Firebase.
+`expo-widgets` draws one widget, `TrainingWidget`: a grid of the last weeks. `useTrainingWidget` in the root layout sends it the user's days whenever they change, and empties it after signing out. The widget itself never reads Firebase.
 
-- Each has two layouts, `...Ios.tsx` (SwiftUI) and `...Android.tsx` (Jetpack Compose). Change both together.
+- It has two layouts, `TrainingWidgetIos.tsx` (SwiftUI) and `TrainingWidgetAndroid.tsx` (Jetpack Compose). Change both together.
 - Only the body of the function marked `"widget"` reaches the widget. Declare every constant and helper inside it, and pass everything else in as props, colours included.
 - Import with relative paths in `widgets/`: the native build leaves `@/` imports empty.
 - Load the widget only through `lib/trainingWidget.ts`: importing it fails in a build without the native module.
-- On Android a row or column holds at most ten children, and only a few components and modifiers work (see the Expo docs). `plugins/android/withWidgetRefresh.js` makes Android draw them again every hour, for the change of day; add a new widget's file there. An iPhone gets the next 14 days in advance.
+- On Android a row or column holds at most ten children, and only a few components and modifiers work (see the Expo docs). `plugins/android/withWidgetRefresh.js` makes Android draw it again every hour, for the change of day. An iPhone gets the next 14 days in advance.
 - The grid fills the widget: 15 weeks on iOS, and 10 to 15 on Android, whichever fits its size. `WIDGET_WEEKS` is the most either shows. `plugins/android/withWidgetSize.js` patches `expo-widgets` during prebuild so that Android passes on `environment.widgetSize`; remove it once the package does that itself. On iOS the squares stretch by themselves.
 - Changing a layout needs only a reload of the app. Changing the widget's entry in `app.config.js` needs a native build.
 
