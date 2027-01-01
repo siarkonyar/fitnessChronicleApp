@@ -1,7 +1,12 @@
-import { EMPTY_WIDGET } from "@/widgets/types";
+import {
+  EMPTY_STREAK_WIDGET,
+  EMPTY_TRAINING_WIDGET,
+  EMPTY_WIDGETS,
+} from "@/widgets/types";
 
 const mockUpdateTimeline = jest.fn();
 const mockUpdateSnapshot = jest.fn();
+const mockUpdateStreak = jest.fn();
 const mockNativeModule = jest.fn();
 
 jest.mock("expo", () => ({
@@ -19,9 +24,17 @@ jest.mock("@/widgets/TrainingWidgetAndroid", () => ({
   __esModule: true,
   default: mockWidget,
 }));
+jest.mock("@/widgets/StreakWidgetIos", () => ({
+  __esModule: true,
+  default: { updateSnapshot: mockUpdateStreak },
+}));
+jest.mock("@/widgets/StreakWidgetAndroid", () => ({
+  __esModule: true,
+  default: { updateSnapshot: mockUpdateStreak },
+}));
 
 const { Platform } = jest.requireActual("react-native");
-const { refreshTimes, showInWidget } =
+const { refreshTimes, showInWidgets } =
   jest.requireActual<typeof import("@/lib/trainingWidget")>(
     "@/lib/trainingWidget",
   );
@@ -50,7 +63,7 @@ test("refreshes now and at the start of each of the next days", () => {
 test("gives an iPhone the coming days too", () => {
   Platform.OS = "ios";
 
-  showInWidget(EMPTY_WIDGET);
+  showInWidgets(EMPTY_WIDGETS);
 
   expect(mockUpdateTimeline.mock.calls[0][0]).toHaveLength(15);
   expect(mockUpdateSnapshot).not.toHaveBeenCalled();
@@ -59,15 +72,26 @@ test("gives an iPhone the coming days too", () => {
 test("gives Android only the data", () => {
   Platform.OS = "android";
 
-  showInWidget(EMPTY_WIDGET);
+  showInWidgets(EMPTY_WIDGETS);
 
-  expect(mockUpdateSnapshot).toHaveBeenCalledWith(EMPTY_WIDGET);
+  expect(mockUpdateSnapshot).toHaveBeenCalledWith(EMPTY_TRAINING_WIDGET);
+});
+
+test.each(["ios", "android"])("gives the streak its own widget on %s", (os) => {
+  Platform.OS = os;
+
+  showInWidgets({ ...EMPTY_WIDGETS, streakWeeks: 6 });
+
+  expect(mockUpdateStreak).toHaveBeenCalledWith({
+    ...EMPTY_STREAK_WIDGET,
+    streakWeeks: 6,
+  });
 });
 
 test("does nothing in a build without the widget", () => {
   mockNativeModule.mockReturnValue(null);
 
-  showInWidget(EMPTY_WIDGET);
+  showInWidgets(EMPTY_WIDGETS);
 
   expect(mockUpdateTimeline).not.toHaveBeenCalled();
 });
@@ -79,6 +103,6 @@ test("reports a failure without throwing", () => {
     throw new Error("no app group");
   });
 
-  expect(() => showInWidget(EMPTY_WIDGET)).not.toThrow();
+  expect(() => showInWidgets(EMPTY_WIDGETS)).not.toThrow();
   expect(error).toHaveBeenCalled();
 });

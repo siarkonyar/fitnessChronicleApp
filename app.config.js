@@ -97,7 +97,7 @@ export default {
         }
       ],
       "expo-web-browser",
-      // Before expo-widgets, because it changes a file that expo-widgets writes.
+      // Before expo-widgets, because it changes files that expo-widgets writes.
       "./plugins/android/withWidgetRefresh",
       "./plugins/android/withWidgetSize",
       [
@@ -108,7 +108,7 @@ export default {
             {
               name: "TrainingWidget",
               displayName: "Training days",
-              description: "Your last ten weeks and your streak.",
+              description: "The days you trained in the last weeks.",
               ios: {
                 supportedFamilies: ["systemMedium"],
                 // The grid needs the full height of the smallest iPhones.
@@ -121,6 +121,22 @@ export default {
                 targetCellWidth: 4,
                 targetCellHeight: 2,
                 initialLayout: "./widgets/TrainingWidgetAndroid.tsx"
+              }
+            },
+            {
+              name: "StreakWidget",
+              displayName: "Streak",
+              description: "How many weeks in a row you trained.",
+              ios: {
+                supportedFamilies: ["systemSmall"],
+                initialLayout: "./widgets/StreakWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 2,
+                targetCellHeight: 2,
+                initialLayout: "./widgets/StreakWidgetAndroid.tsx"
               }
             }
           ]

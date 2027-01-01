@@ -1,7 +1,7 @@
 # Show training days in a Home Screen widget built with expo-widgets
 
 - Date: 2026-12-31
-- Status: Accepted
+- Status: Superseded by 2027-01-01-separate-streak-widget.md
 - Related: issue #93
 
 ## Context

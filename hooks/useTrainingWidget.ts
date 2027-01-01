@@ -6,11 +6,11 @@ import { getTodayString } from "@/lib/dateUtils";
 import { exerciseLogsByMonthQuery } from "@/lib/queries/exercise";
 import { labelAssignmentsByMonthQuery, labelsQuery } from "@/lib/queries/label";
 import { streakQuery } from "@/lib/queries/streak";
-import { showInWidget } from "@/lib/trainingWidget";
+import { showInWidgets } from "@/lib/trainingWidget";
 import {
-  EMPTY_WIDGET,
+  EMPTY_WIDGETS,
   WIDGET_WEEKS,
-  type TrainingWidgetProps,
+  type WidgetData,
 } from "@/widgets/types";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -41,7 +41,7 @@ function useToday(): string {
 }
 
 /**
- * Keeps the Home Screen widget equal to the user's days, and empties it when
+ * Keeps the Home Screen widgets equal to the user's data, and empties them when
  * nobody is signed in. For the root of the app.
  */
 export function useTrainingWidget(): void {
@@ -85,11 +85,11 @@ export function useTrainingWidget(): void {
   // Compared as text, so that the widget is drawn again only for a change.
   let content: string | null = null;
   if (!uid) {
-    content = JSON.stringify(EMPTY_WIDGET);
+    content = JSON.stringify(EMPTY_WIDGETS);
   } else if (logs && assignments && labels && streakWeeks !== undefined) {
     const symbolById = new Map(labels.map(({ id, label }) => [id, label]));
-    const props: TrainingWidgetProps = {
-      ...EMPTY_WIDGET,
+    const props: WidgetData = {
+      ...EMPTY_WIDGETS,
       trainedDates: [
         ...new Set([...logs, ...pending.map(({ log }) => log.date)]),
       ].sort(),
@@ -108,6 +108,6 @@ export function useTrainingWidget(): void {
   // Android draws the widget in the theme of that moment and does not follow a
   // later change by itself, so a new theme sends the same content again.
   useEffect(() => {
-    if (content) showInWidget(JSON.parse(content));
+    if (content) showInWidgets(JSON.parse(content));
   }, [content, today, theme]);
 }

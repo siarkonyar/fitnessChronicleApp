@@ -2,14 +2,14 @@
  * The build turns each widget into the text of a function, which runs without
  * any import. These tests run that text the same way, for both phones.
  */
-import { EMPTY_WIDGET, WIDGET_WEEKS, type TrainingWidgetProps } from "../types";
+import { EMPTY_WIDGETS, WIDGET_WEEKS, type WidgetData } from "../types";
 
 interface Node {
   type: string;
   key?: string;
   props: { children?: unknown; modifiers?: unknown[]; [name: string]: unknown };
 }
-type Layout = (props: TrainingWidgetProps, environment: object) => Node;
+type Layout = (props: WidgetData, environment: object) => Node;
 
 const mockLayouts: string[] = [];
 jest.mock("expo-widgets", () => ({
@@ -51,12 +51,14 @@ const nodesIn = (value: unknown): Node[] => {
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("../TrainingWidgetIos");
 require("../TrainingWidgetAndroid");
+require("../StreakWidgetIos");
+require("../StreakWidgetAndroid");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // A Thursday.
 const NOW = new Date(2026, 11, 31, 18);
-const PROPS: TrainingWidgetProps = {
-  ...EMPTY_WIDGET,
+const PROPS: WidgetData = {
+  ...EMPTY_WIDGETS,
   trainedDates: ["2026-12-28", "2026-12-29"],
   symbols: { "2026-12-29": "💪", "2026-12-30": "🦵" },
   streakWeeks: 6,
@@ -65,24 +67,26 @@ const PROPS: TrainingWidgetProps = {
 describe.each([
   ["iPhone", 0],
   ["Android", 1],
-])("the widget on %s", (_phone, index) => {
+])("the training days on %s", (_phone, index) => {
   const draw = (props = PROPS, environment: object = {}) =>
     nodesIn(
       compile(mockLayouts[index])(props, {
         date: NOW,
         colorScheme: "light",
+        // Wide enough on Android for the most weeks.
+        widgetSize: { width: 373, height: 180 },
         ...environment,
       }),
     );
   const dayOf = (nodes: Node[], date: string) =>
     nodes.find(({ key }) => key === date)!;
-  const { trained, untrained } = EMPTY_WIDGET.colors.light;
+  const { trained, untrained } = EMPTY_WIDGETS.colors.light;
 
   test("ends with this week and starts on a Monday", () => {
     const days = draw().filter(({ key }) => /^\d{4}-/.test(String(key)));
 
     expect(days).toHaveLength(WIDGET_WEEKS * 7);
-    expect(days[0].key).toBe("2026-10-26");
+    expect(days[0].key).toBe("2026-09-21");
     expect(days.at(-1)!.key).toBe("2027-01-03");
   });
 
@@ -114,23 +118,9 @@ describe.each([
     expect(text).not.toContain(untrained);
   });
 
-  test("keeps ten children at most in a row, the limit on Android", () => {
-    for (const { props } of draw()) {
-      expect([props.children].flat(2).length).toBeLessThanOrEqual(10);
-    }
-  });
-
-  test("writes the streak", () => {
-    const texts = (props: TrainingWidgetProps) =>
-      draw(props).map(({ props: { children } }) => children);
-
-    expect(texts(PROPS)).toEqual(expect.arrayContaining(["6", "weeks\nin a row"]));
-    expect(texts({ ...PROPS, streakWeeks: 1 })).toContain("week\nin a row");
-  });
-
   test("uses the dark colours", () => {
     expect(JSON.stringify(draw(PROPS, { colorScheme: "dark" }))).toContain(
-      EMPTY_WIDGET.colors.dark.untrained,
+      EMPTY_WIDGETS.colors.dark.untrained,
     );
   });
 });
@@ -144,11 +134,42 @@ test.each([
   const nodes = nodesIn(
     compile(mockLayouts[1])(PROPS, { date: NOW, widgetSize: { width, height } }),
   );
-  const slot = nodes.find(({ key }) => key === "2026-12-28")!;
-  const [, side] = slot.props.modifiers![0] as [string, number];
-  const roomLeft = [width - 12 - 72 - side * WIDGET_WEEKS, height - 12 - side * 7];
+  const days = nodes.filter(({ key }) => /^\d{4}-/.test(String(key)));
+  const weeks = days.length / 7;
+  const [, side] = days[0].props.modifiers![0] as [string, number];
+  const roomLeft = [width - 12 - side * weeks, height - 12 - side * 7];
 
+  expect(weeks).toBeGreaterThanOrEqual(10);
+  expect(weeks).toBeLessThanOrEqual(WIDGET_WEEKS);
   expect(Math.min(...roomLeft)).toBeGreaterThanOrEqual(0);
   // One more dp would not fit in both directions.
-  expect(roomLeft[0] < WIDGET_WEEKS || roomLeft[1] < 7).toBe(true);
+  expect(roomLeft[0] < weeks || roomLeft[1] < 7).toBe(true);
+});
+
+test("keeps ten children at most in a row on Android, its limit", () => {
+  const nodes = nodesIn(
+    compile(mockLayouts[1])(PROPS, {
+      date: NOW,
+      widgetSize: { width: 373, height: 180 },
+    }),
+  );
+
+  for (const { props } of nodes) {
+    expect([props.children].flat(2).length).toBeLessThanOrEqual(10);
+  }
+});
+
+describe.each([
+  ["iPhone", 2],
+  ["Android", 3],
+])("the streak on %s", (_phone, index) => {
+  const textsOf = (streakWeeks: number) =>
+    nodesIn(
+      compile(mockLayouts[index])({ ...PROPS, streakWeeks }, { date: NOW }),
+    ).map(({ props: { children } }) => children);
+
+  test("writes the number of weeks", () => {
+    expect(textsOf(6)).toEqual(expect.arrayContaining(["6", "weeks in a row"]));
+    expect(textsOf(1)).toContain("week in a row");
+  });
 });

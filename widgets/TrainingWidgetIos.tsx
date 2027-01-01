@@ -1,12 +1,11 @@
 import {
-  EMPTY_WIDGET,
+  EMPTY_TRAINING_WIDGET,
   TRAINING_WIDGET_NAME,
   type TrainingWidgetProps,
 } from "./types";
 import {
   HStack,
   RoundedRectangle,
-  Spacer,
   Text,
   VStack,
   ZStack,
@@ -16,8 +15,6 @@ import {
   containerBackground,
   font,
   foregroundStyle,
-  frame,
-  layoutPriority,
   opacity,
   padding,
   widgetURL,
@@ -25,7 +22,7 @@ import {
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
 /**
- * The last weeks as a grid, one column per week, next to the streak.
+ * The last weeks as a grid, one column per week.
  *
  * Keep the dates and the colours of a day the same as in
  * TrainingWidgetAndroid. Everything it uses must be declared inside it: only
@@ -36,7 +33,7 @@ const TrainingWidget = (
   environment: WidgetEnvironment,
 ) => {
   "widget";
-  const WEEKS = 10;
+  const WEEKS = 15;
   const DAYS = 7;
 
   const colors = props.colors[environment.colorScheme ?? "light"];
@@ -48,9 +45,6 @@ const TrainingWidget = (
   const now = environment.date ?? new Date();
   const daysSinceMonday = (now.getDay() + 6) % DAYS;
   const pad = (value: number) => String(value).padStart(2, "0");
-
-  // Three digits must fit the same column.
-  const streakSize = props.streakWeeks > 99 ? 32 : 44;
 
   const day = (week: number, weekday: number) => {
     const fromToday =
@@ -98,48 +92,19 @@ const TrainingWidget = (
     <HStack
       spacing={0}
       modifiers={[
+        aspectRatio({ ratio: WEEKS / DAYS, contentMode: "fit" }),
         padding({ all: 6 }),
         containerBackground(colors.background, "widget"),
         widgetURL("fitnesschronicle://calendar"),
       ]}
     >
-      <VStack
-        alignment="leading"
-        modifiers={[
-          padding({ leading: 8 }),
-          frame({ width: 76, alignment: "leading" }),
-        ]}
-      >
-        <Text
-          modifiers={[
-            font({ size: streakSize, weight: "heavy" }),
-            foregroundStyle(colors.trained),
-          ]}
-        >
-          {String(props.streakWeeks)}
-        </Text>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle(colors.text)]}>
-          {props.streakWeeks === 1 ? "week\nin a row" : "weeks\nin a row"}
-        </Text>
-      </VStack>
-      <Spacer minLength={0} />
-      <HStack
-        spacing={0}
-        modifiers={[
-          aspectRatio({ ratio: WEEKS / DAYS, contentMode: "fit" }),
-          layoutPriority(1),
-        ]}
-      >
-        {Array.from({ length: WEEKS }, (_, week) => (
-          <VStack key={week} spacing={0}>
-            {Array.from({ length: DAYS }, (_day, weekday) =>
-              day(week, weekday),
-            )}
-          </VStack>
-        ))}
-      </HStack>
+      {Array.from({ length: WEEKS }, (_, week) => (
+        <VStack key={week} spacing={0}>
+          {Array.from({ length: DAYS }, (_day, weekday) => day(week, weekday))}
+        </VStack>
+      ))}
     </HStack>
   );
 };
 
-export default createWidget(TRAINING_WIDGET_NAME, TrainingWidget, EMPTY_WIDGET);
+export default createWidget(TRAINING_WIDGET_NAME, TrainingWidget, EMPTY_TRAINING_WIDGET);

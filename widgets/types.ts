@@ -15,25 +15,35 @@ export interface TrainingWidgetColors {
   untrained: string;
 }
 
-export interface TrainingWidgetProps {
-  /** Days with an exercise, as YYYY-MM-DD. */
-  trainedDates: string[];
-  /** The emoji or letter of the label on each labelled day, by date. */
-  symbols: Record<string, string>;
-  streakWeeks: number;
-  /** Text size of the phone. Symbols must fit their square at any size. */
+interface SharedWidgetProps {
+  /** Text size of the phone. Text must fit its place at any size. */
   fontScale: number;
   colors: { light: TrainingWidgetColors; dark: TrainingWidgetColors };
 }
 
-/** Must match the name in app.config.js. */
+export interface StreakWidgetProps extends SharedWidgetProps {
+  streakWeeks: number;
+}
+
+export interface TrainingWidgetProps extends SharedWidgetProps {
+  /** Days with an exercise, as YYYY-MM-DD. */
+  trainedDates: string[];
+  /** The emoji or letter of the label on each labelled day, by date. */
+  symbols: Record<string, string>;
+}
+
+/** What the app sends to all its widgets. */
+export type WidgetData = TrainingWidgetProps & StreakWidgetProps;
+
+/** Must match the names in app.config.js. */
 export const TRAINING_WIDGET_NAME = "TrainingWidget";
+export const STREAK_WIDGET_NAME = "StreakWidget";
 
 /**
- * Weeks in the grid, this one included. Android draws at most ten children in
- * a row, and both widgets write this number again, as they cannot import it.
+ * The most weeks the grid shows, this one included. Both layouts write this
+ * number again, as they cannot import it.
  */
-export const WIDGET_WEEKS = 10;
+export const WIDGET_WEEKS = 15;
 
 const colorsOf = (
   theme: "light" | "dark",
@@ -45,14 +55,25 @@ const colorsOf = (
   untrained: Colors[theme].skeleton,
 });
 
-/** What the widget shows before the first data, and after signing out. */
-export const EMPTY_WIDGET: TrainingWidgetProps = {
-  trainedDates: [],
-  symbols: {},
-  streakWeeks: 0,
+const SHARED: SharedWidgetProps = {
   fontScale: 1,
   colors: {
     light: colorsOf("light", Colors.light.background),
     dark: colorsOf("dark", Colors.dark.cardBackground),
   },
+};
+
+/** What the widgets show before the first data, and after signing out. */
+export const EMPTY_TRAINING_WIDGET: TrainingWidgetProps = {
+  ...SHARED,
+  trainedDates: [],
+  symbols: {},
+};
+export const EMPTY_STREAK_WIDGET: StreakWidgetProps = {
+  ...SHARED,
+  streakWeeks: 0,
+};
+export const EMPTY_WIDGETS: WidgetData = {
+  ...EMPTY_TRAINING_WIDGET,
+  ...EMPTY_STREAK_WIDGET,
 };

@@ -4,8 +4,8 @@ import {
 } from "@/hooks/__tests__/queryWrapper";
 import { useTrainingWidget, widgetMonths } from "@/hooks/useTrainingWidget";
 import { getExerciseLogsByMonth } from "@/lib/firebase/exercise";
-import { showInWidget } from "@/lib/trainingWidget";
-import { EMPTY_WIDGET } from "@/widgets/types";
+import { showInWidgets } from "@/lib/trainingWidget";
+import { EMPTY_WIDGETS } from "@/widgets/types";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
 let mockUser: { uid: string } | null = { uid: "u1" };
@@ -19,7 +19,7 @@ jest.mock("@/hooks/useColorScheme", () => ({ useColorScheme: () => mockTheme }))
 jest.mock("@/hooks/usePendingExercises", () => ({
   usePendingExercises: () => mockPending,
 }));
-jest.mock("@/lib/trainingWidget", () => ({ showInWidget: jest.fn() }));
+jest.mock("@/lib/trainingWidget", () => ({ showInWidgets: jest.fn() }));
 jest.mock("@/lib/dateUtils", () => ({
   ...jest.requireActual("@/lib/dateUtils"),
   getTodayString: () => "2026-12-31",
@@ -43,7 +43,7 @@ jest.mock("@/lib/firebase/label", () => ({
 }));
 jest.mock("@/lib/firebase/streaks", () => ({ getStreak: jest.fn(async () => 6) }));
 
-const show = jest.mocked(showInWidget);
+const show = jest.mocked(showInWidgets);
 const renderWidget = () =>
   renderHook(() => useTrainingWidget(), {
     wrapper: queryWrapper(createTestQueryClient()),
@@ -57,8 +57,14 @@ beforeEach(() => {
 });
 
 test("reads every month that the grid can reach", () => {
-  expect(widgetMonths("2026-12-31")).toEqual(["2026-10", "2026-11", "2026-12"]);
+  expect(widgetMonths("2026-12-31")).toEqual([
+    "2026-09",
+    "2026-10",
+    "2026-11",
+    "2026-12",
+  ]);
   expect(widgetMonths("2027-01-05")).toEqual([
+    "2026-09",
     "2026-10",
     "2026-11",
     "2026-12",
@@ -94,7 +100,7 @@ test("empties the widget when nobody is signed in", async () => {
 
   await renderWidget();
 
-  await waitFor(() => expect(show).toHaveBeenCalledWith(EMPTY_WIDGET));
+  await waitFor(() => expect(show).toHaveBeenCalledWith(EMPTY_WIDGETS));
   expect(getExerciseLogsByMonth).not.toHaveBeenCalled();
 });
 
@@ -102,7 +108,7 @@ test("keeps what the widget shows when a request fails", async () => {
   jest.mocked(getExerciseLogsByMonth).mockRejectedValueOnce(new Error("offline"));
 
   await renderWidget();
-  await waitFor(() => expect(getExerciseLogsByMonth).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(getExerciseLogsByMonth).toHaveBeenCalledTimes(4));
 
   expect(show).not.toHaveBeenCalled();
 });
