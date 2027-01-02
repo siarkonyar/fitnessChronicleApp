@@ -47,6 +47,24 @@ const DATA: ProgramWidgetData = {
   logs: [],
 };
 
+const log = (date: string, activity = "dips") => ({
+  date,
+  activity,
+  sets: reps("8"),
+});
+const withoutProgram = (
+  today: string,
+  logs: ProgramWidgetData["logs"],
+  assignments: ProgramWidgetData["assignments"] = [],
+) =>
+  programWidgetDays({
+    ...DATA,
+    today,
+    settings: { measure: "kg" },
+    assignments,
+    logs,
+  });
+
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 11, 31, 12) });
 });
@@ -77,12 +95,20 @@ test("shows today's workout and the next two days", () => {
       symbol: "💪",
       exercises: [{ name: "Bench Press", sets: "2 × 8" }],
     },
-    last: null,
     next: [
       { when: "Tomorrow", title: "Legs" },
       { when: "In 2 days", title: "Rest", symbol: "", exercises: [] },
     ],
   });
+});
+
+test("leaves values out instead of sending null, which Android refuses", () => {
+  const sent = JSON.stringify([
+    programWidgetDays(DATA),
+    withoutProgram(TODAY, [log("2026-12-28")]),
+  ]);
+
+  expect(sent).not.toContain("null");
 });
 
 test("follows the program on the coming days", () => {
@@ -91,7 +117,7 @@ test("follows the program on the coming days", () => {
   expect(Object.keys(days)).toHaveLength(PROGRAM_DAYS_AHEAD + 1);
   expect(days["2027-01-02"]).toMatchObject({
     position: "Day 3 of 3",
-    today: null,
+    today: undefined,
     last: { when: "Yesterday", title: "Legs", symbol: "🦵" },
   });
   expect(days["2027-01-03"]).toMatchObject({ position: "Day 1 of 3" });
@@ -103,10 +129,13 @@ test("names the last labelled day on a rest day", () => {
     programWidgetDays({ ...DATA, settings, assignments })[TODAY];
 
   expect(on([{ date: "2026-12-29", labelId: "push" }])).toMatchObject({
-    today: null,
+    today: undefined,
     last: { when: "Tuesday", title: "Push" },
   });
-  expect(on([])).toMatchObject({ today: null, last: null });
+  expect(on([])).toMatchObject({
+    today: undefined,
+    last: undefined,
+  });
 });
 
 test("keeps to the program after it was made shorter", () => {
@@ -118,21 +147,17 @@ test("keeps to the program after it was made shorter", () => {
 });
 
 test("shows the latest workouts without a program", () => {
-  const log = (date: string, activity: string) => ({
-    date,
-    activity,
-    sets: reps("8"),
-  });
-  const content = programWidgetDays({
-    ...DATA,
-    settings: { measure: "kg" },
-    assignments: [{ date: "2026-12-30", labelId: "legs" }],
-    logs: [
+  const content = withoutProgram(
+    TODAY,
+    [
       log("2026-12-30", "squat"),
       log("2026-12-30", "Squat"),
-      log("2026-12-22", "dips"),
+      log("2026-12-22"),
+      log("2026-12-21"),
+      log("2026-12-20"),
     ],
-  })[TODAY];
+    [{ date: "2026-12-30", labelId: "legs" }],
+  )[TODAY];
 
   expect(content).toMatchObject({
     kind: "recent",
@@ -142,11 +167,35 @@ test("shows the latest workouts without a program", () => {
       title: "Legs",
       exercises: [{ name: "Squat", sets: "2 × 8" }],
     },
-    earlier: { when: "22 Dec", title: "Workout", symbol: "" },
+    earlier: [
+      { when: "Last Tuesday", title: "Workout", symbol: "" },
+      { when: "Last Monday" },
+    ],
   });
   expect(content.kind === "recent" && content.week.map(({ state }) => state)).toEqual([
     "untrained", "untrained", "trained", "untrained", "coming", "coming", "coming",
   ]);
+});
+
+test("counts last week until the first workout of this one", () => {
+  const monday = "2027-01-04";
+  const logs = [log("2026-12-30"), log("2026-12-28"), log("2026-12-27")];
+
+  expect(withoutProgram(monday, logs)[monday]).toMatchObject({
+    summary: "2 days last week",
+    latest: { when: "Last Wednesday" },
+    earlier: [{ when: "Last Monday" }],
+  });
+});
+
+test("invites to choose a program when the last workout is before last week", () => {
+  const days = withoutProgram(TODAY, [log("2026-12-28")]);
+
+  expect(days["2027-01-10"]).toMatchObject({ kind: "recent" });
+  expect(days["2027-01-11"]).toMatchObject({
+    kind: "message",
+    title: "No program yet",
+  });
 });
 
 test("invites to choose a program when nothing is logged", () => {

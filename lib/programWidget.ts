@@ -29,10 +29,6 @@ const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const WEEKDAYS = [
   "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
 ];
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 export interface ProgramWidgetData {
   today: string;
@@ -65,18 +61,23 @@ export const summarizeSets = (sets: WorkoutSet[]): string => {
   return `${sets.length} × ${formatReps(range.join("-"))}`;
 };
 
+const mondayOf = (date: string): string => addDays(date, -weekdayOf(date));
+
+const countDays = (count: number): string =>
+  `${count} ${count === 1 ? "day" : "days"}`;
+
+/** For a day of this week or the last one. */
 const whenPast = (date: string, today: string): string => {
   const ago = daysBetween(date, today);
   if (ago === 0) return "Today";
   if (ago === 1) return "Yesterday";
-  if (ago < DAYS_IN_WEEK) return WEEKDAYS[weekdayOf(date)];
-  const [, month, day] = date.split("-").map(Number);
-  return `${day} ${MONTHS[month - 1]}`;
+  const weekday = WEEKDAYS[weekdayOf(date)];
+  return date < mondayOf(today) ? `Last ${weekday}` : weekday;
 };
 
-const toWorkout = (program: Program, index: number): WidgetWorkout | null => {
+const toWorkout = (program: Program, index: number): WidgetWorkout | undefined => {
   const day = program.days[index];
-  if (day.isRestDay) return null;
+  if (day.isRestDay) return undefined;
   return {
     title: day.label?.description ?? `Day ${index + 1}`,
     symbol: day.label?.label ?? "",
@@ -144,12 +145,12 @@ export function programWidgetDays(
           return { when, title: label.description, symbol: label.label };
         }
         // Days to come have no label in the calendar yet.
-        const planned = day >= today ? toWorkout(active, indexOn(day)) : null;
+        const planned = day >= today ? toWorkout(active, indexOn(day)) : undefined;
         if (planned) {
           return { when, title: planned.title, symbol: planned.symbol };
         }
       }
-      return null;
+      return undefined;
     };
 
     return {
@@ -157,7 +158,7 @@ export function programWidgetDays(
       program: active.name,
       position: `Day ${index + 1} of ${count}`,
       today: workout,
-      last: workout ? null : findLast(),
+      last: workout ? undefined : findLast(),
       next: [1, 2].map((ahead) => ({
         when: ahead === 1 ? "Tomorrow" : `In ${ahead} days`,
         ...(toWorkout(active, indexOn(addDays(date, ahead))) ?? {
@@ -169,7 +170,10 @@ export function programWidgetDays(
     };
   };
 
-  const recentContent = (date: string): ProgramWidgetContent => {
+  const recentContent = (
+    date: string,
+    recentDates: string[],
+  ): ProgramWidgetContent => {
     const toDated = (day: string): DatedWorkout => ({
       when: whenPast(day, date),
       title: labelByDate.get(day)?.description ?? "Workout",
@@ -177,7 +181,7 @@ export function programWidgetDays(
       exercises: toExercises(logs.filter((log) => log.date === day)),
     });
     const week = WEEKDAY_LETTERS.map((letter, weekday) => {
-      const day = addDays(date, weekday - weekdayOf(date));
+      const day = addDays(mondayOf(date), weekday);
       const isComing = day > date;
       return {
         letter,
@@ -192,16 +196,22 @@ export function programWidgetDays(
     const trained = week.filter(({ state }) => state === "trained").length;
     return {
       kind: "recent",
-      summary: `${trained} ${trained === 1 ? "day" : "days"} trained`,
+      summary:
+        trained > 0
+          ? `${countDays(trained)} trained`
+          : `${countDays(recentDates.length)} last week`,
       week,
-      latest: toDated(trainedDates[0]),
-      earlier: trainedDates[1] ? toDated(trainedDates[1]) : null,
+      latest: toDated(recentDates[0]),
+      earlier: recentDates.slice(1, 3).map(toDated),
     };
   };
 
   const contentOn = (date: string): ProgramWidgetContent => {
     if (program && program.days.length > 0) return programContent(program, date);
-    if (trainedDates.length > 0) return recentContent(date);
+    // Workouts from before last week say nothing about now.
+    const lastMonday = addDays(mondayOf(date), -DAYS_IN_WEEK);
+    const recentDates = trainedDates.filter((day) => day >= lastMonday);
+    if (recentDates.length > 0) return recentContent(date, recentDates);
     return {
       kind: "message",
       title: "No program yet",

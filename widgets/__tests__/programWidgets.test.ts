@@ -70,11 +70,11 @@ const program = (count: number | null): ProgramWidgetContent => ({
   kind: "program",
   program: "Push Pull Legs",
   position: "Day 5 of 7",
-  today: count === null ? null : workout("", "Push", count),
-  last: count === null ? { when: "Yesterday", title: "Legs", symbol: "🦵" } : null,
+  today: count === null ? undefined : workout("", "Push", count),
+  last: count === null ? { when: "Yesterday", title: "Legs", symbol: "🦵" } : undefined,
   next: [workout("Tomorrow", "Pull", 9), workout("In 2 days", "Rest", 0)],
 });
-const RECENT: ProgramWidgetContent = {
+const RECENT: Extract<ProgramWidgetContent, { kind: "recent" }> = {
   kind: "recent",
   summary: "1 day trained",
   week: ["M", "T", "W", "T", "F", "S", "S"].map((letter, i) => ({
@@ -83,7 +83,7 @@ const RECENT: ProgramWidgetContent = {
     symbol: i === 0 ? "💪" : "",
   })),
   latest: workout("Yesterday", "Legs", 9),
-  earlier: workout("Monday", "Push", 2),
+  earlier: [workout("Monday", "Push", 2), workout("Last Friday", "Pull", 9)],
 };
 const CONTENTS: [string, ProgramWidgetContent][] = [
   ["a workout", program(6)],
@@ -91,6 +91,8 @@ const CONTENTS: [string, ProgramWidgetContent][] = [
   ["a workout without exercises", program(0)],
   ["a rest day", program(null)],
   ["the latest workouts", RECENT],
+  ["one workout", { ...RECENT, earlier: [] }],
+  ["two workouts", { ...RECENT, earlier: RECENT.earlier.slice(0, 1) }],
   ["a message", EMPTY_PROGRAM_WIDGET.fallback],
 ];
 
@@ -126,7 +128,7 @@ describe.each([
   test("shows the rest day with only the label of the last workout", () => {
     const text = textIn(draw(index, program(null)));
 
-    expect(text).toContain("Rest|Yesterday|Legs|🦵|Tomorrow");
+    expect(text).toContain("Today|Rest|Yesterday|Legs|🦵|Tomorrow");
   });
 
   test("falls back to opening the app when a day is missing", () => {

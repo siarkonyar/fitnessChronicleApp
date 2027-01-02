@@ -30,26 +30,28 @@ export interface WeekSquare {
   symbol: string;
 }
 
+/** Without null anywhere: Android refuses it. Leave a value out instead. */
 export type ProgramWidgetContent =
   | {
       kind: "program";
       program: string;
       /** Such as "Day 5 of 7". */
       position: string;
-      /** Null on a rest day. */
-      today: WidgetWorkout | null;
+      /** Missing on a rest day. */
+      today?: WidgetWorkout;
       /** The workout before a rest day, without its exercises. */
-      last: { when: string; title: string; symbol: string } | null;
+      last?: { when: string; title: string; symbol: string };
       /** The next two days. A rest day has no exercises and says "Rest". */
       next: DatedWorkout[];
     }
   | {
       kind: "recent";
-      /** Such as "4 days trained". */
+      /** Such as "4 days trained", or "3 days last week" before the first. */
       summary: string;
       week: WeekSquare[];
       latest: DatedWorkout;
-      earlier: DatedWorkout | null;
+      /** Up to two more. An iPhone has room for one. */
+      earlier: DatedWorkout[];
     }
   | { kind: "message"; title: string; text: string; button: string };
 

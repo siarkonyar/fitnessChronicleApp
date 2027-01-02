@@ -301,7 +301,8 @@ const ProgramWidget = (
                 <ZStack
                   modifiers={[
                     aspectRatio({ ratio: 1, contentMode: "fit" }),
-                    opacity(state === "coming" ? 0 : 1),
+                    // Days to come are a faint version of one without training.
+                    opacity(state === "coming" ? 0.4 : 1),
                   ]}
                 >
                   {glass(
@@ -339,7 +340,7 @@ const ProgramWidget = (
                 {latest.exercises.length < 4 ? <Spacer minLength={0} /> : null}
               </>,
             )}
-            {earlier ? side(sideTile(earlier)) : null}
+            {earlier.length > 0 ? side(sideTile(earlier[0])) : null}
           </HStack>
         </>
       );
@@ -366,7 +367,10 @@ const ProgramWidget = (
                 false,
                 13,
                 <>
-                  {moon}
+                  <ZStack alignment="topLeading">
+                    {moon}
+                    {text("Today", 11, "regular", colors.muted)}
+                  </ZStack>
                   {text("Rest", 30, "bold")}
                   {last ? (
                     <RoundedRectangle

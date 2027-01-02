@@ -213,10 +213,24 @@ const ProgramWidget = (
       const weekHeight = slot + 16;
       const h = height - HEADER - weekHeight - GAP;
       const edge = 12;
-      const wide = earlier ? mainWidth : width;
+      const wide = earlier.length > 0 ? mainWidth : width;
       const w = wide - 2 * edge;
       const room = Math.min(6, Math.floor((h - 2 * edge - 46) / 20));
       const shown = shownOf(latest.exercises.length, room);
+      const rows = Math.min(latest.exercises.length, room);
+      // Shared out over the tile, but not pulled apart for a short workout.
+      const rowHeight = Math.max(
+        20,
+        Math.min(34, Math.floor((h - 2 * edge - 46) / Math.max(1, rows))),
+      );
+      // Two below each other, each with room for some exercises.
+      const beside = earlier.slice(0, h >= 220 ? 2 : 1);
+      const besideHeight = Math.floor(
+        (h - GAP * (beside.length - 1)) / Math.max(1, beside.length),
+      );
+      /** Days to come are a faint version of a day without training. */
+      const strength = (state: string, usual: number) =>
+        state === "trained" ? 1 : state === "coming" ? usual * 0.4 : usual;
       return (
         <Column>
           {header("This week", content.summary)}
@@ -233,23 +247,19 @@ const ProgramWidget = (
                   contentAlignment="center"
                   modifiers={[size(Math.floor(width / 7), slot)]}
                 >
-                  {state === "coming" ? null : (
-                    <Image
-                      source={{ uri: "training_widget_square" }}
-                      tint={
-                        state === "trained" ? colors.trained : colors.untrained
-                      }
-                      alpha={state === "trained" ? 1 : colors.untrainedStrength}
-                      modifiers={[size(side, side)]}
-                    />
-                  )}
-                  {state === "coming" ? null : (
-                    <Image
-                      source={{ uri: "training_widget_square_light" }}
-                      alpha={state === "trained" ? 1 : colors.untrainedLight}
-                      modifiers={[size(side, side)]}
-                    />
-                  )}
+                  <Image
+                    source={{ uri: "training_widget_square" }}
+                    tint={
+                      state === "trained" ? colors.trained : colors.untrained
+                    }
+                    alpha={strength(state, colors.untrainedStrength)}
+                    modifiers={[size(side, side)]}
+                  />
+                  <Image
+                    source={{ uri: "training_widget_square_light" }}
+                    alpha={strength(state, colors.untrainedLight)}
+                    modifiers={[size(side, side)]}
+                  />
                   {symbol ? text(symbol, side * 0.5) : null}
                 </Box>
               </Column>
@@ -269,7 +279,7 @@ const ProgramWidget = (
                   <Box key={i}>
                     {line(
                       w,
-                      20,
+                      rowHeight,
                       text(name, 13, "500"),
                       text(sets, 13, "400", colors.muted),
                       58,
@@ -279,14 +289,21 @@ const ProgramWidget = (
                 {room > 0 && shown < latest.exercises.length
                   ? line(
                       w,
-                      20,
+                      rowHeight,
                       text(more(latest.exercises.length - shown), 13),
                     )
                   : null}
               </Column>,
             )}
-            {earlier ? space(GAP, h) : null}
-            {earlier ? sideTile(earlier, h) : null}
+            {beside.length > 0 ? space(GAP, h) : null}
+            <Column>
+              {beside.map((day, i) => (
+                <Column key={i}>
+                  {i > 0 ? space(sideWidth, GAP) : null}
+                  {sideTile(day, besideHeight)}
+                </Column>
+              ))}
+            </Column>
           </Row>
         </Column>
       );
@@ -365,6 +382,7 @@ const ProgramWidget = (
               source={{ uri: "program_widget_moon_light" }}
               modifiers={[size(moon, moon)]}
             />
+            {text("Today", 11, "400", colors.muted)}
           </Box>
           {line(w, 40, text("Rest", 30, "700"))}
           {last ? space(w, 8) : null}
