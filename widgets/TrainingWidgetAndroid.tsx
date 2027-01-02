@@ -20,7 +20,7 @@ import { createWidget, type WidgetEnvironment } from "expo-widgets";
  * Everything it uses must be declared inside it: only its body reaches the
  * widget.
  */
-const TrainingWidget = (
+export const TrainingWidget = (
   props: TrainingWidgetProps,
   // In dp, from plugins/android/withWidgetSize.js.
   environment: WidgetEnvironment & {
@@ -30,7 +30,6 @@ const TrainingWidget = (
   "widget";
   const DAYS = 7;
   const EDGE = 6;
-  const MIN_WEEKS = 10;
   const MAX_WEEKS = 15;
   // Android draws no more children than this in a row.
   const MAX_CHILDREN = 10;
@@ -41,6 +40,8 @@ const TrainingWidget = (
     width: 310,
     height: 175,
   };
+  // The small widget is narrower than the large one can be made.
+  const MIN_WEEKS = fullWidth < 250 ? 4 : 10;
   const gridWidth = fullWidth - 2 * EDGE;
   const gridHeight = fullHeight - 2 * EDGE;
   const weeks = Math.min(

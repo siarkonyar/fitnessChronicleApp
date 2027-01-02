@@ -6,16 +6,24 @@ import { Platform } from "react-native";
 /** The iPhone moves the grid to the next day this often without the app. */
 const DAYS_AHEAD = 6;
 
-/** Null in a build made before the widget was added: importing it fails there. */
-const loadWidget = (): Widget<TrainingWidgetProps> | null => {
-  if (!requireOptionalNativeModule("ExpoWidgets")) return null;
+/**
+ * One widget on an iPhone, and one for each size on Android. None in a build
+ * made before they were added: importing them fails there.
+ */
+const loadWidgets = (): Widget<TrainingWidgetProps>[] => {
+  if (!requireOptionalNativeModule("ExpoWidgets")) return [];
   /* eslint-disable @typescript-eslint/no-require-imports */
-  if (Platform.OS === "ios") return require("@/widgets/TrainingWidgetIos").default;
+  if (Platform.OS === "ios") {
+    return [require("@/widgets/TrainingWidgetIos").default];
+  }
   if (Platform.OS === "android") {
-    return require("@/widgets/TrainingWidgetAndroid").default;
+    return [
+      require("@/widgets/TrainingWidgetAndroid").default,
+      require("@/widgets/TrainingWidgetSmallAndroid").default,
+    ];
   }
   /* eslint-enable @typescript-eslint/no-require-imports */
-  return null;
+  return [];
 };
 
 /** Now, and the start of each of the next days. */
@@ -29,21 +37,21 @@ export const refreshTimes = (now: Date): Date[] => [
 ];
 
 /**
- * Puts these days on the Home Screen. Android draws its widget again every
+ * Puts these days on the Home Screen. Android draws its widgets again every
  * hour (plugins/android/withWidgetRefresh.js), an iPhone at the given times.
  *
  * The widget is an extra, so a failure is reported and never stops the app.
  */
 export function showInWidget(props: TrainingWidgetProps): void {
   try {
-    const widget = loadWidget();
-    if (!widget) return;
-    if (Platform.OS === "ios") {
-      widget.updateTimeline(
-        refreshTimes(new Date()).map((date) => ({ date, props })),
-      );
-    } else {
-      widget.updateSnapshot(props);
+    for (const widget of loadWidgets()) {
+      if (Platform.OS === "ios") {
+        widget.updateTimeline(
+          refreshTimes(new Date()).map((date) => ({ date, props })),
+        );
+      } else {
+        widget.updateSnapshot(props);
+      }
     }
   } catch (error) {
     console.error("Could not update the Home Screen widget:", error);

@@ -52,6 +52,7 @@ const nodesIn = (value: unknown): Node[] => {
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("../TrainingWidgetIos");
 require("../TrainingWidgetAndroid");
+require("../TrainingWidgetSmallAndroid");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // A Thursday.
@@ -132,12 +133,29 @@ describe.each([
   });
 });
 
+test("shows the last seven weeks in the small iPhone widget", () => {
+  const days = nodesIn(
+    compile(mockLayouts[0])(PROPS, { date: NOW, widgetFamily: "systemSmall" }),
+  ).filter(({ key }) => /^\d{4}-/.test(String(key)));
+
+  expect(days).toHaveLength(7 * 7);
+  expect(days[0].key).toBe("2026-11-16");
+  expect(days.at(-1)!.key).toBe("2027-01-03");
+});
+
+test("draws the small Android widget with the same layout", () => {
+  expect(mockLayouts[2]).toBe(mockLayouts[1]);
+});
+
 test.each([
-  [373, 210],
-  [290, 150],
-  [373, 100],
-  [600, 400],
-])("fills an Android widget of %i by %i without leaving it", (width, height) => {
+  [373, 210, 10],
+  [290, 150, 10],
+  [373, 100, 10],
+  [600, 400, 10],
+  [110, 110, 4],
+  [160, 175, 4],
+  [180, 220, 4],
+])("fills an Android widget of %i by %i without leaving it", (width, height, fewestWeeks) => {
   const nodes = nodesIn(
     compile(mockLayouts[1])(PROPS, { date: NOW, widgetSize: { width, height } }),
   );
@@ -146,7 +164,7 @@ test.each([
   const [, side] = days[0].props.modifiers![0] as [string, number];
   const roomLeft = [width - 12 - side * weeks, height - 12 - side * 7];
 
-  expect(weeks).toBeGreaterThanOrEqual(10);
+  expect(weeks).toBeGreaterThanOrEqual(fewestWeeks);
   expect(weeks).toBeLessThanOrEqual(WIDGET_WEEKS);
   expect(Math.min(...roomLeft)).toBeGreaterThanOrEqual(0);
   // One more dp would not fit in both directions.

@@ -111,7 +111,7 @@ export default {
               displayName: "Training days",
               description: "The days you trained in the last weeks.",
               ios: {
-                supportedFamilies: ["systemMedium"],
+                supportedFamilies: ["systemSmall", "systemMedium"],
                 // The grid needs the full height of the smallest iPhones.
                 contentMarginsDisabled: true,
                 initialLayout: "./widgets/TrainingWidgetIos.tsx"
@@ -122,6 +122,20 @@ export default {
                 targetCellWidth: 4,
                 targetCellHeight: 2,
                 initialLayout: "./widgets/TrainingWidgetAndroid.tsx"
+              }
+            },
+            {
+              // On an iPhone this is a size of the widget above.
+              name: "TrainingWidgetSmall",
+              displayName: "Training days (small)",
+              description: "The days you trained in the last few weeks.",
+              ios: null,
+              android: {
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 2,
+                targetCellHeight: 2,
+                initialLayout: "./widgets/TrainingWidgetSmallAndroid.tsx"
               }
             }
           ]

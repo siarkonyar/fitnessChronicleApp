@@ -44,6 +44,8 @@ export interface TrainingWidgetProps {
 
 /** Must match the name in app.config.js. */
 export const TRAINING_WIDGET_NAME = "TrainingWidget";
+/** Only on Android, see TrainingWidgetSmallAndroid. */
+export const SMALL_TRAINING_WIDGET_NAME = "TrainingWidgetSmall";
 
 /**
  * The most weeks the grid shows, this one included. Both layouts write this

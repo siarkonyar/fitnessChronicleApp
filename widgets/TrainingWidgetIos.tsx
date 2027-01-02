@@ -36,7 +36,8 @@ const TrainingWidget = (
   environment: WidgetEnvironment,
 ) => {
   "widget";
-  const WEEKS = 15;
+  // The small widget is square, the medium one about twice as wide.
+  const WEEKS = environment.widgetFamily === "systemSmall" ? 7 : 15;
   const DAYS = 7;
   const CORNER = 6;
 

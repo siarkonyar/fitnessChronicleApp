@@ -19,6 +19,10 @@ jest.mock("@/widgets/TrainingWidgetAndroid", () => ({
   __esModule: true,
   default: mockWidget,
 }));
+jest.mock("@/widgets/TrainingWidgetSmallAndroid", () => ({
+  __esModule: true,
+  default: mockWidget,
+}));
 
 const { Platform } = jest.requireActual("react-native");
 const { refreshTimes, showInWidget } =
@@ -56,12 +60,12 @@ test("gives an iPhone the coming days too", () => {
   expect(mockUpdateSnapshot).not.toHaveBeenCalled();
 });
 
-test("gives Android only the data", () => {
+test("gives both Android widgets only the data", () => {
   Platform.OS = "android";
 
   showInWidget(EMPTY_WIDGET);
 
-  expect(mockUpdateSnapshot).toHaveBeenCalledWith(EMPTY_WIDGET);
+  expect(mockUpdateSnapshot.mock.calls).toEqual([[EMPTY_WIDGET], [EMPTY_WIDGET]]);
 });
 
 test("does nothing in a build without the widget", () => {

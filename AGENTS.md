@@ -389,14 +389,15 @@ A program is deleted only from the Edit program header (`useDeleteProgram`). A d
 
 ### Home Screen widget (`widgets/`)
 
-`expo-widgets` draws one widget, `TrainingWidget`: a grid of the last weeks. `useTrainingWidget` in the root layout sends it the user's days whenever they change, and empties it after signing out. The widget itself never reads Firebase.
+`expo-widgets` draws one widget, `TrainingWidget`: a grid of the last weeks, in a wide and a small (2x2) size. `useTrainingWidget` in the root layout sends it the user's days whenever they change, and empties it after signing out. The widget itself never reads Firebase.
 
 - It has two layouts, `TrainingWidgetIos.tsx` (SwiftUI) and `TrainingWidgetAndroid.tsx` (Jetpack Compose). Change both together.
+- The small size is a second family (`systemSmall`) of the same widget on iOS. Android needs a widget of its own for each size in its picker: `TrainingWidgetSmall` reuses the Android layout, and is listed in `app.config.js`, `lib/trainingWidget.ts` and `withWidgetRefresh.js`.
 - Only the body of the function marked `"widget"` reaches the widget. Declare every constant and helper inside it, and pass everything else in as props, colours included.
 - Import with relative paths in `widgets/`: the native build leaves `@/` imports empty.
 - Load the widget only through `lib/trainingWidget.ts`: importing it fails in a build without the native module.
 - On Android a row or column holds at most ten children, and only a few components and modifiers work (see the Expo docs). `plugins/android/withWidgetRefresh.js` makes Android draw it again every hour, for the change of day. An iPhone gets the next 6 days in advance; keep that number and the shapes per square low, because iOS gives a widget little memory.
-- The grid fills the widget: 15 weeks on iOS, and 10 to 15 on Android, whichever fits its size. `WIDGET_WEEKS` is the most either shows. `plugins/android/withWidgetSize.js` patches `expo-widgets` during prebuild so that Android passes on `environment.widgetSize`; remove it once the package does that itself. On iOS the squares stretch by themselves.
+- The grid fills the widget: 15 weeks on iOS (7 in the small size), and 10 to 15 on Android (from 4 in the small size), whichever fits. `WIDGET_WEEKS` is the most either shows. `plugins/android/withWidgetSize.js` patches `expo-widgets` during prebuild so that Android passes on `environment.widgetSize`; remove it once the package does that itself. On iOS the squares stretch by themselves.
 - The glass look is drawn: a sheen and a rim over each square. Android takes them from drawables that `plugins/android/withWidgetGlass.js` writes, white only; keep them equal to `trainedGlass` and `untrainedGlass` in `widgets/types.ts`, which iOS draws with one shape per square. Android cannot blur behind a widget, and iOS adds its own Liquid Glass only on a clear or tinted Home Screen.
 - Changing a layout needs only a reload of the app. Changing the widget's entry in `app.config.js`, or a drawable, needs a native build.
 
