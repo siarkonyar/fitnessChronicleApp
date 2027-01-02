@@ -362,17 +362,17 @@ const ProgramWidget = (
 
     const restTile = () => {
       const below = last ? 98 : 40;
-      const moon = Math.max(1, Math.min(w, inner - below));
+      // The moon lies in the middle of the room between "Today" and "Rest".
+      const between = Math.max(1, inner - 14 - below);
+      const moon = Math.min(w, between - 8);
       return tile(
         mainWidth,
         h,
         edge,
         false,
         <Column>
-          <Box
-            contentAlignment="topStart"
-            modifiers={[size(w, Math.max(1, inner - below))]}
-          >
+          {line(w, 14, text("Today", 11, "400", colors.muted))}
+          <Box contentAlignment="center" modifiers={[size(w, between)]}>
             <Image
               source={{ uri: "program_widget_moon" }}
               tint={colors.trained}
@@ -382,7 +382,6 @@ const ProgramWidget = (
               source={{ uri: "program_widget_moon_light" }}
               modifiers={[size(moon, moon)]}
             />
-            {text("Today", 11, "400", colors.muted)}
           </Box>
           {line(w, 40, text("Rest", 30, "700"))}
           {last ? space(w, 8) : null}

@@ -367,10 +367,14 @@ const ProgramWidget = (
                 false,
                 13,
                 <>
-                  <ZStack alignment="topLeading">
+                  {text("Today", 11, "regular", colors.muted)}
+                  <Spacer minLength={4} />
+                  <HStack spacing={0}>
+                    <Spacer minLength={0} />
                     {moon}
-                    {text("Today", 11, "regular", colors.muted)}
-                  </ZStack>
+                    <Spacer minLength={0} />
+                  </HStack>
+                  <Spacer minLength={4} />
                   {text("Rest", 30, "bold")}
                   {last ? (
                     <RoundedRectangle

@@ -14,7 +14,7 @@ Screenshots from the Android emulator showed the widget without a program. Early
 - Before the first workout of a week it counts last week instead of saying "0 days trained", and dates read "Last Wednesday".
 - Days to come are faint squares, so the week always has seven.
 - Android shows a third workout, because its 4x4 widget is taller. An iPhone has room for two.
-- The rest day says "Today" at the top left of the moon.
+- The rest day says "Today" on a line of its own, with the moon centred between it and "Rest". It first lay over the corner of the moon; the user wanted them apart.
 - Widget content leaves missing values out instead of using null. Android refuses an update with a null in it, so a followed program never appeared there.
 
 ## Alternatives considered
