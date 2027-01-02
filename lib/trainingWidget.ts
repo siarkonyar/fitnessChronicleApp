@@ -4,7 +4,7 @@ import type { Widget } from "expo-widgets";
 import { Platform } from "react-native";
 
 /** The iPhone moves the grid to the next day this often without the app. */
-const DAYS_AHEAD = 14;
+const DAYS_AHEAD = 6;
 
 /** Null in a build made before the widget was added: importing it fails there. */
 const loadWidget = (): Widget<TrainingWidgetProps> | null => {

@@ -117,26 +117,12 @@ describe.each([
   });
 
   test("lights a day without an exercise less than a trained one", () => {
-    const { untrainedLight } = EMPTY_WIDGET.colors.dark;
+    const { untrainedGlass, untrainedLight } = EMPTY_WIDGET.colors.dark;
+    const light = index === 0 ? untrainedGlass.rim[0] : String(untrainedLight);
     const nodes = draw(PROPS, { colorScheme: "dark" });
 
-    expect(JSON.stringify(dayOf(nodes, "2026-12-30"))).toContain(
-      String(untrainedLight),
-    );
-    expect(JSON.stringify(dayOf(nodes, "2026-12-28"))).not.toContain(
-      String(untrainedLight),
-    );
-  });
-
-  test("fades a day without an exercise, not its colour", () => {
-    const { untrainedStrength } = EMPTY_WIDGET.colors.light;
-
-    // Android ignores the opacity of a colour that tints an image.
-    expect(trained).toMatch(/^#\w{6}$/);
-    expect(untrained).toMatch(/^#\w{6}$/);
-    expect(JSON.stringify(dayOf(draw(), "2026-12-30"))).toContain(
-      String(untrainedStrength),
-    );
+    expect(JSON.stringify(dayOf(nodes, "2026-12-30"))).toContain(light);
+    expect(JSON.stringify(dayOf(nodes, "2026-12-28"))).not.toContain(light);
   });
 
   test("uses the dark colours", () => {
@@ -165,6 +151,26 @@ test.each([
   expect(Math.min(...roomLeft)).toBeGreaterThanOrEqual(0);
   // One more dp would not fit in both directions.
   expect(roomLeft[0] < weeks || roomLeft[1] < 7).toBe(true);
+});
+
+test("fades a day without an exercise on Android, not its colour", () => {
+  const { trained, untrained, untrainedStrength } = EMPTY_WIDGET.colors.light;
+  const text = JSON.stringify(
+    compile(mockLayouts[1])(PROPS, { date: NOW, colorScheme: "light" }),
+  );
+
+  // Android ignores the opacity of a colour that tints an image.
+  expect(trained).toMatch(/^#\w{6}$/);
+  expect(untrained).toMatch(/^#\w{6}$/);
+  expect(text).toContain(`"alpha":${untrainedStrength}`);
+});
+
+test("draws each iPhone square with one shape, to save memory", () => {
+  const shapes = nodesIn(
+    compile(mockLayouts[0])(PROPS, { date: NOW, colorScheme: "light" }),
+  ).filter(({ type }) => type === "RoundedRectangle");
+
+  expect(shapes).toHaveLength(WIDGET_WEEKS * 7);
 });
 
 test("keeps ten children at most in a row on Android, its limit", () => {

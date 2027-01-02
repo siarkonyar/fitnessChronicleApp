@@ -21,11 +21,14 @@ export interface TrainingWidgetColors {
    * Android ignores the opacity of a colour that tints an image.
    */
   untrainedStrength: number;
-  /** Light falling on a square, from top to bottom. */
-  sheen: string[];
-  /** Light caught by the edge of a square, from corner to corner. */
-  rim: string[];
-  /** How much of the sheen and rim a day without an exercise gets. */
+  /**
+   * The iPhone's squares, light included: the fill from top to bottom, the rim
+   * from corner to corner. One shape draws both, because iOS gives a widget
+   * little memory and prepares every coming day at once.
+   */
+  trainedGlass: { fill: string[]; rim: string[] };
+  untrainedGlass: { fill: string[]; rim: string[] };
+  /** How much light Android puts on a day without an exercise. */
   untrainedLight: number;
 }
 
@@ -55,7 +58,19 @@ const withAlpha = (color: string, alpha: number): string =>
     .padStart(2, "0")
     .toUpperCase()}`;
 
+/** The colour with this much white over it. */
+const lighten = (color: string, amount: number): string =>
+  `#${[1, 3, 5]
+    .map((i) => parseInt(color.slice(i, i + 2), 16))
+    .map((part) => Math.round(part + (255 - part) * amount))
+    .map((part) => part.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
+
 const WHITE = Colors.light.cardBackground;
+
+const rimOf = (light: number): string[] =>
+  [0.75, 0.08, 0.4].map((alpha) => withAlpha(WHITE, alpha * light));
 
 const colorsOf = (
   theme: "light" | "dark",
@@ -69,8 +84,17 @@ const colorsOf = (
   untrained: Colors[theme].text,
   untrainedStrength: 0.09,
   // Android draws the same light with plugins/android/withWidgetGlass.js.
-  sheen: [withAlpha(WHITE, 0.34), withAlpha(WHITE, 0)],
-  rim: [withAlpha(WHITE, 0.75), withAlpha(WHITE, 0.08), withAlpha(WHITE, 0.4)],
+  trainedGlass: {
+    fill: [lighten(Colors[theme].highlight, 0.34), Colors[theme].highlight],
+    rim: rimOf(1),
+  },
+  untrainedGlass: {
+    fill: [
+      withAlpha(Colors[theme].text, 0.06),
+      withAlpha(Colors[theme].text, 0.09),
+    ],
+    rim: rimOf(untrainedLight),
+  },
   untrainedLight,
 });
 

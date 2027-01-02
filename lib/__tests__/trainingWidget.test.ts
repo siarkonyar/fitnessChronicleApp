@@ -44,7 +44,7 @@ test("refreshes now and at the start of each of the next days", () => {
   expect(times[0]).toBe(now);
   expect(times[1]).toEqual(new Date(2027, 0, 1));
   expect(times[2]).toEqual(new Date(2027, 0, 2));
-  expect(times).toHaveLength(15);
+  expect(times).toHaveLength(7);
 });
 
 test("gives an iPhone the coming days too", () => {
@@ -52,7 +52,7 @@ test("gives an iPhone the coming days too", () => {
 
   showInWidget(EMPTY_WIDGET);
 
-  expect(mockUpdateTimeline.mock.calls[0][0]).toHaveLength(15);
+  expect(mockUpdateTimeline.mock.calls[0][0]).toHaveLength(7);
   expect(mockUpdateSnapshot).not.toHaveBeenCalled();
 });
 

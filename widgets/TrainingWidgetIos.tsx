@@ -61,11 +61,8 @@ const TrainingWidget = (
     const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const symbol = props.symbols[key];
     const isTrained = props.trainedDates.includes(key);
-    const fill = isTrained ? colors.trained : colors.untrained;
-    const strength = isTinted
-      ? isTrained ? 0.6 : 0.15
-      : isTrained ? 1 : colors.untrainedStrength;
-    const light = isTrained ? 1 : colors.untrainedLight;
+    const glass = isTrained ? colors.trainedGlass : colors.untrainedGlass;
+    const strength = !isTinted ? 1 : isTrained ? 0.6 : 0.15;
 
     return (
       <ZStack key={key}>
@@ -79,38 +76,28 @@ const TrainingWidget = (
                 ? colors.panel[1]
                 : isTinted
                   ? colors.text
-                  : fill,
+                  : {
+                      type: "linearGradient",
+                      colors: glass.fill,
+                      startPoint: { x: 0.5, y: 0 },
+                      endPoint: { x: 0.5, y: 0.6 },
+                    },
             ),
+            strokeBorder({
+              content: {
+                type: "linearGradient",
+                colors: glass.rim,
+                startPoint: { x: 0, y: 0 },
+                endPoint: { x: 1, y: 1 },
+              },
+              style: { lineWidth: 0.75 },
+              shape: "roundedRectangle",
+              cornerRadius: CORNER,
+            }),
             padding({ all: 1.5 }),
             opacity(fromToday > 0 ? 0 : strength),
           ]}
         />
-        {fromToday > 0 ? null : (
-          <RoundedRectangle
-            cornerRadius={CORNER}
-            modifiers={[
-              foregroundStyle({
-                type: "linearGradient",
-                colors: colors.sheen,
-                startPoint: { x: 0.5, y: 0 },
-                endPoint: { x: 0.5, y: 0.6 },
-              }),
-              strokeBorder({
-                content: {
-                  type: "linearGradient",
-                  colors: colors.rim,
-                  startPoint: { x: 0, y: 0 },
-                  endPoint: { x: 1, y: 1 },
-                },
-                style: { lineWidth: 0.75 },
-                shape: "roundedRectangle",
-                cornerRadius: CORNER,
-              }),
-              padding({ all: 1.5 }),
-              opacity(light),
-            ]}
-          />
-        )}
         {symbol && fromToday <= 0 ? (
           <Text
             modifiers={[font({ size: 11 }), foregroundStyle(colors.text)]}
