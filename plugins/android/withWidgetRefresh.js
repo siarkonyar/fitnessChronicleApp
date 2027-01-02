@@ -6,6 +6,7 @@ const WIDGET_INFOS = [
   "training_widget_info.xml",
   "training_widget_small_info.xml",
   "month_widget_info.xml",
+  "program_widget_info.xml",
 ];
 const NEVER = 'android:updatePeriodMillis="0"';
 const HOURLY = 'android:updatePeriodMillis="3600000"';

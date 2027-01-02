@@ -1,98 +1,30 @@
-import { useAuth } from "@/context/AuthContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
-import { usePendingExercises } from "@/hooks/usePendingExercises";
-import { monthsOf } from "@/lib/ai/readDays";
-import { getTodayString } from "@/lib/dateUtils";
-import { exerciseLogsByMonthQuery } from "@/lib/queries/exercise";
-import { labelAssignmentsByMonthQuery, labelsQuery } from "@/lib/queries/label";
+import { useWidgetDays } from "@/hooks/useWidgetDays";
 import { showInWidget } from "@/lib/trainingWidget";
-import {
-  EMPTY_WIDGET,
-  WIDGET_WEEKS,
-  type TrainingWidgetProps,
-} from "@/widgets/types";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { AppState, useWindowDimensions } from "react-native";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The months that the grid can reach, up to the one of today. */
-export const widgetMonths = (today: string): string[] => {
-  const [year, month, day] = today.split("-").map(Number);
-  const start = new Date(year, month - 1, day - WIDGET_WEEKS * 7, 12);
-  return monthsOf({
-    startDate: start.toLocaleDateString("en-CA"),
-    endDate: today,
-  });
-};
-
-/** Today's date, read again whenever the app comes to the front. */
-function useToday(): string {
-  const [today, setToday] = useState(getTodayString);
-  useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") setToday(getTodayString());
-    });
-    return () => subscription.remove();
-  }, []);
-  return today;
-}
+import { EMPTY_WIDGET, type TrainingWidgetProps } from "@/widgets/types";
+import { useEffect } from "react";
+import { useWindowDimensions } from "react-native";
 
 /**
- * Keeps the Home Screen widget equal to the user's days, and empties it when
- * nobody is signed in. For the root of the app.
+ * Keeps the Home Screen widgets with the user's days up to date, and empties
+ * them when nobody is signed in. For the root of the app.
  */
 export function useTrainingWidget(): void {
-  const uid = useAuth().user?.uid;
-  const today = useToday();
+  const { uid, today, days } = useWidgetDays();
   const { fontScale } = useWindowDimensions();
   const theme = useColorScheme();
-  const months = widgetMonths(today);
-  const pending = usePendingExercises();
-
-  // Earlier months hardly change, and saving a log reloads its month anyway.
-  // Reading them once a day keeps every start of the app from doing it.
-  const staleTimeOf = (month: string) =>
-    today.startsWith(month) ? undefined : { staleTime: DAY_MS };
-
-  const logs = useQueries({
-    queries: months.map((month) => ({
-      ...exerciseLogsByMonthQuery(month),
-      ...staleTimeOf(month),
-      enabled: !!uid,
-    })),
-    combine: (results) =>
-      results.every(({ data }) => data)
-        ? results.flatMap(({ data }) => data?.uniqueDates ?? [])
-        : undefined,
-  });
-  const assignments = useQueries({
-    queries: months.map((month) => ({
-      ...labelAssignmentsByMonthQuery(month),
-      ...staleTimeOf(month),
-      enabled: !!uid,
-    })),
-    combine: (results) =>
-      results.every(({ data }) => data)
-        ? results.flatMap(({ data }) => data ?? [])
-        : undefined,
-  });
-  const { data: labels } = useQuery({ ...labelsQuery(), enabled: !!uid });
 
   // Compared as text, so that the widget is drawn again only for a change.
   let content: string | null = null;
   if (!uid) {
     content = JSON.stringify(EMPTY_WIDGET);
-  } else if (logs && assignments && labels) {
-    const symbolById = new Map(labels.map(({ id, label }) => [id, label]));
+  } else if (days) {
+    const symbolById = new Map(days.labels.map(({ id, label }) => [id, label]));
     const props: TrainingWidgetProps = {
       ...EMPTY_WIDGET,
-      trainedDates: [
-        ...new Set([...logs, ...pending.map(({ log }) => log.date)]),
-      ].sort(),
+      trainedDates: days.trainedDates,
       symbols: Object.fromEntries(
-        assignments.flatMap(({ date, labelId }) => {
+        days.assignments.flatMap(({ date, labelId }) => {
           const symbol = symbolById.get(labelId);
           return symbol ? [[date, symbol]] : [];
         }),

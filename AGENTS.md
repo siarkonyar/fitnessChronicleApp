@@ -389,9 +389,10 @@ A program is deleted only from the Edit program header (`useDeleteProgram`). A d
 
 ### Home Screen widget (`widgets/`)
 
-`expo-widgets` draws two widgets from the same data: `TrainingWidget`, a grid of the last weeks in a wide and a small (2x2) size, and `MonthWidget`, a large (4x4) calendar of the current month. `useTrainingWidget` in the root layout sends them the user's days whenever they change, and empties them after signing out. The widgets never read Firebase.
+`expo-widgets` draws three widgets. Two share their data: `TrainingWidget`, a grid of the last weeks in a wide and a small (2x2) size, and `MonthWidget`, a large (4x4) calendar of the current month. `useTrainingWidget` in the root layout sends them the user's days whenever they change, and empties them after signing out. The third, `ProgramWidget` (4x4), shows today's workout. The widgets never read Firebase.
 
 - Each has two layouts, such as `TrainingWidgetIos.tsx` (SwiftUI) and `TrainingWidgetAndroid.tsx` (Jetpack Compose). Change both together, and keep the squares of both widgets alike.
+- `ProgramWidget` has data of its own: `lib/programWidget.ts` works out what it shows on each of the next 14 days (workout, rest day, latest workouts without a program, or an invitation), and `useProgramWidget` sends it. The layouts only draw the content of the day. Both hooks read through `useWidgetDays`. Orange means a workout today; a rest day shows a moon of glass squares, whose grid `MOON` is in both `ProgramWidgetIos.tsx` and `withWidgetGlass.js`.
 - The small size is a second family (`systemSmall`) of the same widget on iOS. Android needs a widget of its own for each size in its picker: `TrainingWidgetSmall` reuses the Android layout, and is listed in `app.config.js`, `lib/trainingWidget.ts` and `withWidgetRefresh.js`.
 - Only the body of the function marked `"widget"` reaches the widget. Declare every constant and helper inside it, and pass everything else in as props, colours included.
 - Import with relative paths in `widgets/`: the native build leaves `@/` imports empty.

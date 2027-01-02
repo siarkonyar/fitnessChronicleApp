@@ -49,6 +49,7 @@ jest.mock("@/hooks/usePendingExercises", () => ({
 }));
 jest.mock("@/hooks/useScreenTracking", () => ({ useScreenTracking: jest.fn() }));
 jest.mock("@/hooks/useSplashHandoff", () => ({ useSplashHandoff: jest.fn() }));
+jest.mock("@/hooks/useProgramWidget", () => ({ useProgramWidget: jest.fn() }));
 jest.mock("@/hooks/useTrainingWidget", () => ({ useTrainingWidget: jest.fn() }));
 jest.mock("@/hooks/useColorScheme", () => ({ useColorScheme: () => "light" }));
 jest.mock("@/lib/splashScreen", () => ({ holdSplash: jest.fn() }));

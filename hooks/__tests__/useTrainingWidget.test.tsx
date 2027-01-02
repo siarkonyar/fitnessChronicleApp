@@ -2,7 +2,8 @@ import {
   createTestQueryClient,
   queryWrapper,
 } from "@/hooks/__tests__/queryWrapper";
-import { useTrainingWidget, widgetMonths } from "@/hooks/useTrainingWidget";
+import { useTrainingWidget } from "@/hooks/useTrainingWidget";
+import { widgetMonths } from "@/hooks/useWidgetDays";
 import { getExerciseLogsByMonth } from "@/lib/firebase/exercise";
 import { showInWidget } from "@/lib/trainingWidget";
 import { EMPTY_WIDGET } from "@/widgets/types";

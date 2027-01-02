@@ -56,7 +56,7 @@ export const MONTH_WIDGET_NAME = "MonthWidget";
 export const WIDGET_WEEKS = 15;
 
 /** The colour with an opacity from 0 to 1. */
-const withAlpha = (color: string, alpha: number): string =>
+export const withAlpha = (color: string, alpha: number): string =>
   `${color.slice(0, 7)}${Math.round(alpha * 255)
     .toString(16)
     .padStart(2, "0")

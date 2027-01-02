@@ -154,6 +154,23 @@ export default {
                 targetCellHeight: 4,
                 initialLayout: "./widgets/MonthWidgetAndroid.tsx"
               }
+            },
+            {
+              name: "ProgramWidget",
+              displayName: "Today's workout",
+              description: "Today's workout of your program and the next two days.",
+              ios: {
+                supportedFamilies: ["systemLarge"],
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/ProgramWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 250,
+                minHeight: 250,
+                targetCellWidth: 4,
+                targetCellHeight: 4,
+                initialLayout: "./widgets/ProgramWidgetAndroid.tsx"
+              }
             }
           ]
         }

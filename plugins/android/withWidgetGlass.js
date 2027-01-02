@@ -19,6 +19,56 @@ const roundedSquare = (inset) => {
   ].join("");
 };
 
+// The moon of a rest day: each digit is the size of a square in tenths of its
+// place, and each letter a star. The same as in widgets/ProgramWidgetIos.tsx.
+const MOON = [
+  "...674......",
+  "..89.....c..",
+  ".897........",
+  "6995...a....",
+  "8994......b.",
+  "9996..d.....",
+  "9998........",
+  "89996.......",
+  "699997....66",
+  ".8999998898.",
+  "..89999998..",
+  "...689986...",
+];
+const STARS = { a: 0.55, b: 0.41, c: 0.34, d: 0.27 };
+const MOON_PLACE = 2;
+
+/** One path with every square of the moon that passes the filter. */
+const moonPath = (isIncluded, height = 1) =>
+  MOON.flatMap((line, y) =>
+    [...line].map((mark, x) => {
+      const side = (STARS[mark] ?? (Number(mark) || 0) / 10) * MOON_PLACE;
+      if (side === 0 || !isIncluded(mark)) return "";
+      const left = x * MOON_PLACE + (MOON_PLACE - side) / 2;
+      const top = y * MOON_PLACE + (MOON_PLACE - side) / 2;
+      const radius = side * 0.3;
+      const wide = side - 2 * radius;
+      const tall = side * height - 2 * radius;
+      const arc = (dx, dy) =>
+        `a${radius.toFixed(2)},${radius.toFixed(2)} 0 0 1 ${dx.toFixed(2)},${dy.toFixed(2)}`;
+      return [
+        `M${(left + radius).toFixed(2)},${top.toFixed(2)}`,
+        `h${wide.toFixed(2)}${arc(radius, radius)}`,
+        `v${tall.toFixed(2)}${arc(-radius, radius)}`,
+        `h${(-wide).toFixed(2)}${arc(-radius, -radius)}`,
+        `v${(-tall).toFixed(2)}${arc(radius, -radius)}z`,
+      ].join("");
+    }),
+  ).join("");
+const isStar = (mark) => mark in STARS;
+
+const tile = (content) => `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+${content}
+  <corners android:radius="18dp" />
+</shape>
+`;
+
 const vector = (paths) => `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:aapt="http://schemas.android.com/aapt"
@@ -61,6 +111,21 @@ ${gradient("fillColor", [0, 14.4], [[0, "#57FFFFFF"], [1, "#00FFFFFF"]])}
 ${gradient("strokeColor", [24, 24], [[0, "#BFFFFFFF"], [0.5, "#14FFFFFF"], [1, "#66FFFFFF"]])}
   </path>`,
   ),
+  "drawable/program_widget_tile.xml": tile(
+    `  <solid android:color="#FFFFFFFF" />`,
+  ),
+  "drawable/program_widget_tile_light.xml": tile(
+    `  <gradient android:type="linear" android:angle="270"
+    android:startColor="#57FFFFFF" android:centerColor="#0AFFFFFF" android:endColor="#00FFFFFF" />
+  <stroke android:width="1dp" android:color="#59FFFFFF" />`,
+  ),
+  "drawable/program_widget_moon.xml": vector(
+    `  <path android:fillColor="#FFFFFFFF" android:pathData="${moonPath((mark) => !isStar(mark))}" />
+  <path android:fillColor="#BFFFFFFF" android:pathData="${moonPath(isStar)}" />`,
+  ),
+  "drawable/program_widget_moon_light.xml": vector(
+    `  <path android:fillColor="#40FFFFFF" android:pathData="${moonPath((mark) => !isStar(mark), 0.6)}" />`,
+  ),
   "drawable/training_widget_panel_light.xml": panel(""),
   // Android 12 and newer round the widget, so there its edge catches light too.
   "drawable-v31/training_widget_panel_light.xml": panel(
@@ -90,3 +155,4 @@ const withWidgetGlass = (config) =>
 
 module.exports = withWidgetGlass;
 module.exports.DRAWABLES = DRAWABLES;
+module.exports.MOON = MOON;
