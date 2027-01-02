@@ -137,6 +137,23 @@ export default {
                 targetCellHeight: 2,
                 initialLayout: "./widgets/TrainingWidgetSmallAndroid.tsx"
               }
+            },
+            {
+              name: "MonthWidget",
+              displayName: "Training month",
+              description: "The days you trained this month.",
+              ios: {
+                supportedFamilies: ["systemLarge"],
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/MonthWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 250,
+                minHeight: 250,
+                targetCellWidth: 4,
+                targetCellHeight: 4,
+                initialLayout: "./widgets/MonthWidgetAndroid.tsx"
+              }
             }
           ]
         }

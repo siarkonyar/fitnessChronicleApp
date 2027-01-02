@@ -53,7 +53,7 @@ Settings shows your server-reported plan, AI usage percentage, allowance reset d
 
 Every logged day is marked. Tap a date to see exactly what you did, tag days with emoji labels that render right on the calendar grid, and share a day as an image straight from the app. Weekly streaks are tracked on write, so the number is correct the moment you save.
 
-The same days are on your Home Screen: a widget for iOS and Android, wide or small, shows your last weeks.
+The same days are on your Home Screen: a widget for iOS and Android, wide or small, shows your last weeks, and a large one shows the current month.
 
 ### Local logging while offline
 

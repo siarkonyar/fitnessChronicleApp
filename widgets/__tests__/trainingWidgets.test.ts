@@ -53,6 +53,8 @@ const nodesIn = (value: unknown): Node[] => {
 require("../TrainingWidgetIos");
 require("../TrainingWidgetAndroid");
 require("../TrainingWidgetSmallAndroid");
+require("../MonthWidgetIos");
+require("../MonthWidgetAndroid");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // A Thursday.
@@ -199,6 +201,80 @@ test("keeps ten children at most in a row on Android, its limit", () => {
     }),
   );
 
+  for (const { props } of nodes) {
+    expect([props.children].flat(2).length).toBeLessThanOrEqual(10);
+  }
+});
+
+describe.each([
+  ["iPhone", 3],
+  ["Android", 4],
+])("the month on %s", (_phone, index) => {
+  const draw = (date = NOW, widgetSize = { width: 340, height: 360 }) =>
+    nodesIn(
+      compile(mockLayouts[index])(PROPS, {
+        date,
+        colorScheme: "light",
+        widgetSize,
+      }),
+    );
+  const daysIn = (nodes: Node[]) =>
+    nodes.filter(({ key }) => /^\d{4}-/.test(String(key)));
+  const textOf = (nodes: Node[], date: string) =>
+    JSON.stringify(nodes.find(({ key }) => key === date));
+  const { trained } = EMPTY_WIDGET.colors.light;
+
+  test.each([
+    // Starts on a Monday and fills four weeks exactly.
+    [new Date(2027, 1, 10), "February 2027", 28, 28],
+    // Starts on a Sunday and needs six weeks.
+    [new Date(2026, 10, 10), "November 2026", 30, 42],
+    [new Date(2028, 1, 10), "February 2028", 29, 35],
+  ])("shows every day of the month under its weekday: %s", (date, title, days, slots) => {
+    const nodes = draw(date);
+
+    expect(daysIn(nodes)).toHaveLength(days);
+    expect(nodes.filter(({ key }) => String(key).startsWith("empty-"))).toHaveLength(
+      slots - days,
+    );
+    expect(JSON.stringify(nodes[0])).toContain(title);
+  });
+
+  test("shows the date, the label and whether it was trained", () => {
+    const nodes = draw();
+
+    expect(textOf(nodes, "2026-12-29")).toContain("💪");
+    expect(textOf(nodes, "2026-12-29")).toContain('"29"');
+    expect(textOf(nodes, "2026-12-29")).toContain(trained);
+    expect(textOf(nodes, "2026-12-30")).not.toContain(trained);
+  });
+
+  test("shows only the date of a coming day", () => {
+    const text = textOf(draw(new Date(2026, 11, 28)), "2026-12-29");
+
+    expect(text).toContain('"29"');
+    expect(text).not.toContain("💪");
+    expect(text).not.toContain(trained);
+  });
+});
+
+test.each([
+  [250, 250],
+  [340, 360],
+  [400, 260],
+])("keeps the Android month inside a widget of %i by %i", (width, height) => {
+  // Six weeks, the tallest month.
+  const nodes = nodesIn(
+    compile(mockLayouts[4])(PROPS, {
+      date: new Date(2026, 10, 10),
+      widgetSize: { width, height },
+    }),
+  );
+  const day = nodes.find(({ key }) => key === "2026-11-01")!;
+  const [, slot] = day.props.modifiers![0] as [string, number];
+
+  expect(slot * 7).toBeLessThanOrEqual(width - 20);
+  expect(slot * 6 + 48).toBeLessThanOrEqual(height - 20);
   for (const { props } of nodes) {
     expect([props.children].flat(2).length).toBeLessThanOrEqual(10);
   }

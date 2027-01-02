@@ -46,6 +46,8 @@ export interface TrainingWidgetProps {
 export const TRAINING_WIDGET_NAME = "TrainingWidget";
 /** Only on Android, see TrainingWidgetSmallAndroid. */
 export const SMALL_TRAINING_WIDGET_NAME = "TrainingWidgetSmall";
+/** The current month as a calendar, with the same data. */
+export const MONTH_WIDGET_NAME = "MonthWidget";
 
 /**
  * The most weeks the grid shows, this one included. Both layouts write this

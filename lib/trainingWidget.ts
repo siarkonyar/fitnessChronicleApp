@@ -7,19 +7,24 @@ import { Platform } from "react-native";
 const DAYS_AHEAD = 6;
 
 /**
- * One widget on an iPhone, and one for each size on Android. None in a build
- * made before they were added: importing them fails there.
+ * The grid of weeks, which needs a widget for each size on Android, and the
+ * month. None in a build made before expo-widgets was added: importing them
+ * fails there.
  */
 const loadWidgets = (): Widget<TrainingWidgetProps>[] => {
   if (!requireOptionalNativeModule("ExpoWidgets")) return [];
   /* eslint-disable @typescript-eslint/no-require-imports */
   if (Platform.OS === "ios") {
-    return [require("@/widgets/TrainingWidgetIos").default];
+    return [
+      require("@/widgets/TrainingWidgetIos").default,
+      require("@/widgets/MonthWidgetIos").default,
+    ];
   }
   if (Platform.OS === "android") {
     return [
       require("@/widgets/TrainingWidgetAndroid").default,
       require("@/widgets/TrainingWidgetSmallAndroid").default,
+      require("@/widgets/MonthWidgetAndroid").default,
     ];
   }
   /* eslint-enable @typescript-eslint/no-require-imports */
