@@ -100,6 +100,7 @@ export default {
       // Before expo-widgets, because it changes a file that expo-widgets writes.
       "./plugins/android/withWidgetRefresh",
       "./plugins/android/withWidgetSize",
+      "./plugins/android/withWidgetGlass",
       [
         "expo-widgets",
         {

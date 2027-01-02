@@ -1,7 +1,7 @@
 # Draw the training days widget like GitHub's graph
 
 - Date: 2027-01-02
-- Status: Accepted
+- Status: Superseded by 2027-01-02-glass-widget-plain-labels.md
 - Related: issue #93; replaces 2027-01-02-glass-training-widget.md
 
 ## Context
