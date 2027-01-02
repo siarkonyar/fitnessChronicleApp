@@ -3,9 +3,10 @@ import {
   TRAINING_WIDGET_NAME,
   type TrainingWidgetProps,
 } from "./types";
-import { Box, Column, Image, Row, Text } from "@expo/ui/jetpack-compose";
+import { Box, Column, Row, Text } from "@expo/ui/jetpack-compose";
 import {
   background,
+  cornerRadius,
   fillMaxSize,
   openURL,
   size,
@@ -13,8 +14,8 @@ import {
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
 /**
- * The last weeks as a grid of small glass squares, one column per week. Android
- * cannot blur what is behind a widget, so the panel only lets it show through.
+ * The last weeks as a grid like GitHub's, one column per week. A labelled day
+ * shows its emoji alone, any other day a flat square.
  *
  * Keep the dates and the colours of a day the same as in TrainingWidgetIos.
  * Everything it uses must be declared inside it: only its body reaches the
@@ -30,6 +31,8 @@ const TrainingWidget = (
   "widget";
   const DAYS = 7;
   const EDGE = 6;
+  const GAP = 4;
+  const CORNER = 4;
   const MIN_WEEKS = 10;
   const MAX_WEEKS = 15;
   // Android draws no more children than this in a row.
@@ -51,7 +54,7 @@ const TrainingWidget = (
     1,
     Math.floor(Math.min(gridWidth / weeks, gridHeight / DAYS)),
   );
-  const side = Math.max(1, slot - 3);
+  const side = Math.max(1, slot - GAP);
 
   const colors = props.colors[environment.colorScheme ?? "light"];
   const now = environment.date ?? new Date();
@@ -68,7 +71,9 @@ const TrainingWidget = (
     );
     const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const symbol = props.symbols[key];
-    const isTrained = props.trainedDates.includes(key);
+    const color = props.trainedDates.includes(key)
+      ? colors.trained
+      : colors.untrained;
 
     return (
       <Box
@@ -76,33 +81,26 @@ const TrainingWidget = (
         contentAlignment="center"
         modifiers={[size(slot, slot)]}
       >
-        {fromToday > 0 ? null : (
-          <Image
-            source={{ uri: "training_widget_square" }}
-            tint={isTrained ? colors.trained : colors.untrained}
-            alpha={isTrained ? 1 : colors.untrainedStrength}
-            modifiers={[size(side, side)]}
-          />
-        )}
-        {fromToday > 0 ? null : (
-          <Image
-            source={{ uri: "training_widget_square_light" }}
-            alpha={isTrained ? 1 : colors.untrainedLight}
-            modifiers={[size(side, side)]}
-          />
-        )}
-        {symbol && fromToday <= 0 ? (
+        {fromToday > 0 ? null : symbol ? (
           <Text
             color={colors.text}
             maxLines={1}
             style={{
-              fontSize: (side * 0.62) / props.fontScale,
+              fontSize: (side * 0.8) / props.fontScale,
               textAlign: "center",
             }}
           >
             {symbol}
           </Text>
-        ) : null}
+        ) : (
+          <Box
+            modifiers={[
+              size(side, side),
+              background(color),
+              cornerRadius(CORNER),
+            ]}
+          />
+        )}
       </Box>
     );
   };
@@ -112,15 +110,10 @@ const TrainingWidget = (
       contentAlignment="center"
       modifiers={[
         fillMaxSize(),
-        background(colors.glass),
+        background(colors.background),
         openURL("fitnesschronicle://calendar"),
       ]}
     >
-      <Image
-        source={{ uri: "training_widget_panel_light" }}
-        contentScale="fillBounds"
-        modifiers={[fillMaxSize()]}
-      />
       <Row>
         {[0, MAX_CHILDREN].map((start) => (
           <Row key={start}>

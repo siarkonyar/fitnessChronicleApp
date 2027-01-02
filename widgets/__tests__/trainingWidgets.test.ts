@@ -22,12 +22,11 @@ jest.mock("@expo/ui/jetpack-compose/modifiers", () => ({}));
 
 const COMPONENTS = [
   "Box", "Column", "Row", "Text", "HStack", "VStack", "ZStack", "RoundedRectangle", "Spacer",
-  "Image",
 ];
 const MODIFIERS = [
   "background", "cornerRadius", "fillMaxSize", "openURL", "size", "width",
   "containerBackground", "font", "foregroundStyle", "frame", "opacity", "widgetURL",
-  "aspectRatio", "layoutPriority", "padding", "strokeBorder",
+  "aspectRatio", "layoutPriority", "padding",
 ];
 
 const compile = (layout: string): Layout => {
@@ -88,18 +87,21 @@ describe.each([
     expect(days.at(-1)!.key).toBe("2027-01-03");
   });
 
-  test("colours a trained day and mutes the others, with the label on top", () => {
+  test("colours a trained day, and shows a labelled one as its emoji alone", () => {
     const nodes = draw();
     const plain = JSON.stringify(dayOf(nodes, "2026-12-28"));
     const labelled = JSON.stringify(dayOf(nodes, "2026-12-29"));
     const onlyLabel = JSON.stringify(dayOf(nodes, "2026-12-30"));
+    const neither = JSON.stringify(dayOf(nodes, "2026-12-31"));
 
     expect(plain).toContain(trained);
-    expect(labelled).toContain(trained);
+    expect(neither).toContain(untrained);
     expect(labelled).toContain("💪");
-    expect(onlyLabel).toContain(untrained);
-    expect(onlyLabel).not.toContain(trained);
     expect(onlyLabel).toContain("🦵");
+    for (const day of [labelled, onlyLabel]) {
+      expect(day).not.toContain(trained);
+      expect(day).not.toContain(untrained);
+    }
   });
 
   test("draws today like any other day", () => {
@@ -114,29 +116,6 @@ describe.each([
 
     expect(text).not.toContain(trained);
     expect(text).not.toContain(untrained);
-  });
-
-  test("lights a day without an exercise less than a trained one", () => {
-    const { untrainedLight } = EMPTY_WIDGET.colors.dark;
-    const nodes = draw(PROPS, { colorScheme: "dark" });
-
-    expect(JSON.stringify(dayOf(nodes, "2026-12-30"))).toContain(
-      String(untrainedLight),
-    );
-    expect(JSON.stringify(dayOf(nodes, "2026-12-28"))).not.toContain(
-      String(untrainedLight),
-    );
-  });
-
-  test("fades a day without an exercise, not its colour", () => {
-    const { untrainedStrength } = EMPTY_WIDGET.colors.light;
-
-    // Android ignores the opacity of a colour that tints an image.
-    expect(trained).toMatch(/^#\w{6}$/);
-    expect(untrained).toMatch(/^#\w{6}$/);
-    expect(JSON.stringify(dayOf(draw(), "2026-12-30"))).toContain(
-      String(untrainedStrength),
-    );
   });
 
   test("uses the dark colours", () => {

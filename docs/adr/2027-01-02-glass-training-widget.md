@@ -1,7 +1,7 @@
 # Give the training days widget a glass look
 
 - Date: 2027-01-02
-- Status: Accepted
+- Status: Superseded by 2027-01-02-github-style-training-widget.md
 - Related: issue #93; changes only the look decided in 2026-12-31-training-days-widget.md
 
 ## Context
