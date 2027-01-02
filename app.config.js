@@ -96,7 +96,85 @@ export default {
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      // Before expo-widgets, because it changes a file that expo-widgets writes.
+      "./plugins/android/withWidgetRefresh",
+      "./plugins/android/withWidgetSize",
+      "./plugins/android/withWidgetGlass",
+      [
+        "expo-widgets",
+        {
+          enableAndroid: true,
+          widgets: [
+            {
+              name: "TrainingWidget",
+              displayName: "Training days",
+              description: "The days you trained in the last weeks.",
+              ios: {
+                supportedFamilies: ["systemSmall", "systemMedium"],
+                // The grid needs the full height of the smallest iPhones.
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/TrainingWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 300,
+                minHeight: 145,
+                targetCellWidth: 4,
+                targetCellHeight: 2,
+                initialLayout: "./widgets/TrainingWidgetAndroid.tsx"
+              }
+            },
+            {
+              // On an iPhone this is a size of the widget above.
+              name: "TrainingWidgetSmall",
+              displayName: "Training days (small)",
+              description: "The days you trained in the last few weeks.",
+              ios: null,
+              android: {
+                minWidth: 110,
+                minHeight: 110,
+                targetCellWidth: 2,
+                targetCellHeight: 2,
+                initialLayout: "./widgets/TrainingWidgetSmallAndroid.tsx"
+              }
+            },
+            {
+              name: "MonthWidget",
+              displayName: "Training month",
+              description: "The days you trained this month.",
+              ios: {
+                supportedFamilies: ["systemLarge"],
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/MonthWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 250,
+                minHeight: 250,
+                targetCellWidth: 4,
+                targetCellHeight: 4,
+                initialLayout: "./widgets/MonthWidgetAndroid.tsx"
+              }
+            },
+            {
+              name: "ProgramWidget",
+              displayName: "Today's workout",
+              description: "Today's workout of your program and the next two days.",
+              ios: {
+                supportedFamilies: ["systemLarge"],
+                contentMarginsDisabled: true,
+                initialLayout: "./widgets/ProgramWidgetIos.tsx"
+              },
+              android: {
+                minWidth: 250,
+                minHeight: 250,
+                targetCellWidth: 4,
+                targetCellHeight: 4,
+                initialLayout: "./widgets/ProgramWidgetAndroid.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     experiments: {
       typedRoutes: true
