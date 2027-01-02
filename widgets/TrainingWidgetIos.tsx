@@ -23,8 +23,7 @@ import {
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
 /**
- * The last weeks as a grid of small glass squares, one column per week. A
- * labelled day shows its emoji alone. The
+ * The last weeks as a grid of small glass squares, one column per week. The
  * system shows an opaque panel behind them, or its own Liquid Glass when the
  * Home Screen is set to clear or tinted icons.
  *
@@ -63,7 +62,6 @@ const TrainingWidget = (
     const symbol = props.symbols[key];
     const isTrained = props.trainedDates.includes(key);
     const fill = isTrained ? colors.trained : colors.untrained;
-    const isHidden = fromToday > 0 || !!symbol;
     const strength = isTinted
       ? isTrained ? 0.6 : 0.15
       : isTrained ? 1 : colors.untrainedStrength;
@@ -72,22 +70,22 @@ const TrainingWidget = (
     return (
       <ZStack key={key}>
         {/* A shape takes all the room it gets, so the squares fill the grid.
-            Labelled and coming days keep theirs, invisible. */}
+            The coming days keep theirs, invisible. */}
         <RoundedRectangle
           cornerRadius={CORNER}
           modifiers={[
             foregroundStyle(
-              isHidden
+              fromToday > 0
                 ? colors.panel[1]
                 : isTinted
                   ? colors.text
                   : fill,
             ),
             padding({ all: 1.5 }),
-            opacity(isHidden ? 0 : strength),
+            opacity(fromToday > 0 ? 0 : strength),
           ]}
         />
-        {isHidden ? null : (
+        {fromToday > 0 ? null : (
           <RoundedRectangle
             cornerRadius={CORNER}
             modifiers={[
@@ -115,7 +113,7 @@ const TrainingWidget = (
         )}
         {symbol && fromToday <= 0 ? (
           <Text
-            modifiers={[font({ size: 14 }), foregroundStyle(colors.text)]}
+            modifiers={[font({ size: 11 }), foregroundStyle(colors.text)]}
           >
             {symbol}
           </Text>

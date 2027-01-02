@@ -1,7 +1,7 @@
 # Bring back the glass widget, with plain emojis on labelled days
 
 - Date: 2027-01-02
-- Status: Accepted
+- Status: Superseded by 2027-01-02-glass-widget-label-boxes.md
 - Related: issue #93; replaces 2027-01-02-github-style-training-widget.md
 
 ## Context

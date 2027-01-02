@@ -13,8 +13,7 @@ import {
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
 /**
- * The last weeks as a grid of small glass squares, one column per week. A
- * labelled day shows its emoji alone. Android
+ * The last weeks as a grid of small glass squares, one column per week. Android
  * cannot blur what is behind a widget, so the panel only lets it show through.
  *
  * Keep the dates and the colours of a day the same as in TrainingWidgetIos.
@@ -69,7 +68,6 @@ const TrainingWidget = (
     );
     const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const symbol = props.symbols[key];
-    const isHidden = fromToday > 0 || !!symbol;
     const isTrained = props.trainedDates.includes(key);
 
     return (
@@ -78,7 +76,7 @@ const TrainingWidget = (
         contentAlignment="center"
         modifiers={[size(slot, slot)]}
       >
-        {isHidden ? null : (
+        {fromToday > 0 ? null : (
           <Image
             source={{ uri: "training_widget_square" }}
             tint={isTrained ? colors.trained : colors.untrained}
@@ -86,7 +84,7 @@ const TrainingWidget = (
             modifiers={[size(side, side)]}
           />
         )}
-        {isHidden ? null : (
+        {fromToday > 0 ? null : (
           <Image
             source={{ uri: "training_widget_square_light" }}
             alpha={isTrained ? 1 : colors.untrainedLight}
@@ -98,7 +96,7 @@ const TrainingWidget = (
             color={colors.text}
             maxLines={1}
             style={{
-              fontSize: (side * 0.8) / props.fontScale,
+              fontSize: (side * 0.62) / props.fontScale,
               textAlign: "center",
             }}
           >
